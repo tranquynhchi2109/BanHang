@@ -471,10 +471,11 @@ if ($page==='dashboard') {
     stat_card('Khách hàng',(string)$customersCount,'Tài khoản đã đăng ký');
     echo '</div>';
 
-    $range=(string)($_GET['range']??'30d');
-    echo '<div class="surface chart-panel">';
-    render_revenue_chart($range,'dashboard');
-    echo '</div>';
+    // Revenue chart temporarily hidden; keep the original renderer for re-enabling.
+    // $range=(string)($_GET['range']??'30d');
+    // echo '<div class="surface chart-panel">';
+    // render_revenue_chart($range,'dashboard');
+    // echo '</div>';
 
     echo '<div class="admin-grid admin-grid--spaced"><div class="surface"><h2>Đơn hàng gần đây</h2>';
     admin_table_start(['Mã đơn','Khách hàng','Tổng tiền','Thanh toán','Trạng thái']);
@@ -1124,10 +1125,15 @@ elseif ($page==='revenue') {
     stat_card('Giá trị đơn phát sinh',money((int)$t['ordered_total']),(int)$t['active_orders'].' đơn chưa hủy (theo created_at)');
     stat_card('Khoản chưa thanh toán',money((int)$t['unpaid_total']),'BANK chờ TT: '.money((int)$t['bank_unpaid']).' · COD chưa thu: '.money((int)$t['cod_unpaid']),'warning');
     echo '</div>';
-    echo '<div class="surface chart-panel">';
-    render_revenue_chart($range,'revenue',$report);
-    echo '</div>';
-    echo '<div class="surface admin-grid--spaced"><h2>Chi tiết theo kỳ (khớp biểu đồ · '.$periodLabel.')</h2>';
+    // Revenue chart temporarily hidden.
+    // echo '<div class="surface chart-panel">';
+    // render_revenue_chart($range,'revenue',$report);
+    // echo '</div>';
+    echo '<div class="surface admin-grid--spaced"><div class="chart-head"><h2>Chi tiết theo kỳ ('.h($periodLabel).')</h2><div class="filter-tabs">';
+    foreach (['7d'=>'7 ngày qua','30d'=>'30 ngày qua','12m'=>'12 tháng qua'] as $k=>$label) {
+        echo '<a class="'.($range===$k?'active':'').'" href="'.admin_to('revenue',['range'=>$k]).'">'.h($label).'</a>';
+    }
+    echo '</div></div>';
     admin_table_start(['Kỳ (Ngày/Tháng)','Đơn phát sinh (chưa hủy)','Giá trị đơn phát sinh','BANK đã đối soát','COD đã thu','Tổng thực nhận (PAID)','Chưa thanh toán']);
     foreach (array_reverse($report['series']) as $m) {
         echo '<tr><td><strong>'.h($m['bucket']).'</strong></td><td>'.(int)$m['active_orders'].'</td><td>'.money((int)$m['ordered_total']).'</td><td>'.money((int)$m['bank_paid']).'</td><td>'.money((int)$m['cod_paid']).'</td><td><strong>'.money((int)$m['paid_total']).'</strong></td><td>'.money((int)$m['unpaid_total']).'</td></tr>';
