@@ -15,6 +15,17 @@ $reply=bh_chat_answer($guest,'Điện thoại dưới 30 triệu');
 ca(count($reply['products'])>0&&!preg_match('/MySQL|database|backend|API/i',$reply['text']),'natural catalog reply without technical jargon');
 ca(!str_contains(bh_chat_refresh_reply_copy(['text'=>'Đây là các sản phẩm phù hợp trong danh mục BanHang. Giá và tình trạng hàng lấy từ MySQL; thông số chưa có thì cần kiểm tra trang chi tiết.'])['text'],'MySQL'),'old chat history copy updated');
 ca(count(bh_chat_products('Điện thoại dưới 1 triệu'))===0,'budget filtering');
+// Isolated database fixture: never depend on production catalog contents.
+$fixtureCategory=0;$fixtureProducts=[];
+try{
+    run('INSERT INTO tbl_danhmuc(tendanhmuc,thutu) VALUES (?,999)',['Điện thoại kiểm thử chatbot']);
+    $fixtureCategory=(int)db()->lastInsertId();
+    foreach([['Samsung CI accessory',199000,199000,10],['Samsung CI phone',20990000,34990000,5],['Samsung CI unavailable',99990000,99990000,0]] as [$name,$base,$high,$stock]){
+        run('INSERT INTO tbl_sanpham(tensanpham,masp,giasp,soluong,hinhanh,tomtat,noidung,tinhtrang,id_danhmuc) VALUES (?,?,?,?,?,?,?,1,?)',[$name,'CI-CHAT-'.bin2hex(random_bytes(6)),$base,$stock,'','','',$fixtureCategory]);
+        $id=(int)db()->lastInsertId();$fixtureProducts[]=$id;
+        run('INSERT INTO tbl_product_variants(product_id,variant_code,price,is_active) VALUES (?,?,?,1)',[$id,'128GB',$base]);
+        run('INSERT INTO tbl_product_variants(product_id,variant_code,price,is_active) VALUES (?,?,?,1)',[$id,'256GB',$high]);
+    }
 $catalog=bh_chat_catalog();
 $samsung=array_values(array_filter($catalog,static fn($c)=>preg_match('/\bsamsung\b/',bh_chat_norm($c['name']))&&$c['stock']==='Còn hàng'&&$c['price']>0));
 $maxPrice=max(array_map(static fn($c)=>max(array_merge([(int)$c['price']],array_values($c['variants']))),$samsung));
@@ -39,6 +50,11 @@ ca($called===1,'private admin query never forwarded to AI');
 $general=bh_chat_answer($guest,'OLED có ưu điểm gì?',['allow_ai'=>true],static fn()=>json_encode(['answer'=>'OLED có độ tương phản cao và màu đen sâu.','product_ids'=>[]],JSON_UNESCAPED_UNICODE));
 ca($general['source']==='ai'&&str_contains($general['text'],'tương phản'),'natural question uses AI without trigger keywords');
 
+    ca(bh_chat_model_reply(json_encode(['answer'=>'Giá là 123.456.789 đ','product_ids'=>[$top['products'][0]['id']]],JSON_UNESCAPED_UNICODE),$top['products'])===null,'invented explicit price rejected');
+}finally{
+    foreach($fixtureProducts as$id){run('DELETE FROM tbl_product_variants WHERE product_id=?',[$id]);run('DELETE FROM tbl_sanpham WHERE id_sanpham=?',[$id]);}
+    if($fixtureCategory)run('DELETE FROM tbl_danhmuc WHERE id_danhmuc=?',[$fixtureCategory]);
+}
 ca(str_contains(bh_chat_answer($guest,'Đơn hàng của tôi')['text'],'đăng nhập'),'guest private data blocked');
 $uid=0;$other=0;$admin=0;$ticket=0;$order=0;
 try{

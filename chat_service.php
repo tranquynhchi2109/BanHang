@@ -211,7 +211,7 @@ function bh_chat_public_answer(array $p,string $q,array $ctx,?callable $provider
     $cards=bh_chat_products($q,$contextId,$catalog,120);
     $required=bh_chat_superlative($n)&&count($cards)===1?(int)$cards[0]['id']:null;
     // A superlative with no matches must not silently broaden to another brand.
-    $allowed=$cards?:((bh_chat_superlative($n)||bh_chat_budget($n)!==null)?[]:$catalog);
+    $allowed=array_slice($cards?:((bh_chat_superlative($n)||bh_chat_budget($n)!==null)?[]:$catalog),0,120);
     // Always try AI for eligible public questions when enabled and consented.
     if(!empty($ctx['allow_ai'])&&bh_chat_can_send_public($q)&&($provider!==null||(chat_configured()&&getenv('CHAT_AI_ENABLED')==='1'))){
         try{
