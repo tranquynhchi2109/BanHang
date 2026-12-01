@@ -280,8 +280,8 @@ function require_admin(): array
 }
 function sign_out(string $area): void
 {
-    if ($area === 'admin') unset($_SESSION['admin_id']);
-    else unset($_SESSION['customer_id'], $_SESSION['cart']);
+    if ($area === 'admin') unset($_SESSION['admin_id'], $_SESSION['dangnhap']);
+    else unset($_SESSION['customer_id'], $_SESSION['id_khachhang'], $_SESSION['cart'], $_SESSION['checkout_after_login']);
     session_regenerate_id(true);
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }

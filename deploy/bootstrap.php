@@ -54,6 +54,43 @@ function restoreBankSettings(PDO $pdo): void {
     }
 }
 
+
+function productionSetup(PDO $pdo): void {
+    // Never reset an existing admin or password on subsequent deployments.
+    if (getenv('BANHANG_INIT_ADMIN') === '1') {
+        $name = trim((string)getenv('BANHANG_INIT_ADMIN_USER'));
+        $hash = (string)getenv('BANHANG_INIT_ADMIN_HASH');
+        if (!preg_match('/^[A-Za-z0-9_.-]{3,60}$/D', $name) || !in_array(password_get_info($hash)['algoName'], ['bcrypt','argon2id','argon2i'], true) || strlen($hash)>100) {
+            throw new RuntimeException('Invalid initial admin credentials.');
+        }
+        $pdo->beginTransaction();
+        try {
+            if ((int)$pdo->query('SELECT COUNT(*) FROM tbl_admin')->fetchColumn()===0) {
+                $pdo->prepare('INSERT INTO tbl_admin(username,password,admin_status) VALUES (?,?,1)')->execute([$name,$hash]);
+                echo "Initial admin created; change the initial password after login.\n";
+            } else {
+                echo "Admin already exists; no credentials overwritten.\n";
+            }
+            $pdo->commit();
+        } catch(Throwable $e) {
+            if($pdo->inTransaction())$pdo->rollBack();
+            throw $e;
+        }
+    }
+    // Editorial content is safe to add only to an empty news catalog.
+    if ((int)$pdo->query('SELECT COUNT(*) FROM tbl_tintuc')->fetchColumn() === 0) {
+        $articles = [
+            ['Chọn laptop theo nhu cầu học tập','Ưu tiên pin, bàn phím và bộ nhớ phù hợp với công việc.','Hãy xác định phần mềm cần dùng trước khi chọn laptop. Với học tập và văn phòng, ưu tiên bàn phím thoải mái, màn hình dễ nhìn, RAM đủ dùng và thời lượng pin. Đối với đồ họa hoặc trò chơi, kiểm tra GPU và khả năng tản nhiệt. Xem thông số từng sản phẩm trước khi quyết định.','Asus TUF Gaming A15.jpg'],
+            ['Chọn dung lượng điện thoại phù hợp','Cân nhắc dung lượng lưu trữ cho ảnh, video và ứng dụng.','Nếu thường xuyên quay video hoặc cài nhiều ứng dụng, hãy chọn dung lượng phù hợp với nhu cầu lâu dài. Kiểm tra giá của từng phiên bản trong danh mục, thay vì giả định mọi dung lượng có cùng giá.','iphone-17-pro.webp'],
+            ['Tai nghe không dây: những điều nên cân nhắc','Độ vừa tai, thời lượng pin và khả năng kết nối.','Hãy cân nhắc môi trường sử dụng, độ vừa tai, khả năng chống ồn và tương thích với thiết bị hiện tại. Kiểm tra thông số và điều kiện bảo hành của model trước khi mua.','airpods-pro-3.webp'],
+        ];
+        $q=$pdo->prepare('INSERT INTO tbl_tintuc(tenbaiviet,tomtat,noidung,hinhanh,trangthai) VALUES (?,?,?,?,1)');
+        foreach($articles as $article)$q->execute($article);
+        echo "Added 3 original technology buying guides.\n";
+    }
+    echo 'Production checks: active_admins='.(int)$pdo->query('SELECT COUNT(*) FROM tbl_admin WHERE admin_status=1')->fetchColumn().'; products='.(int)$pdo->query('SELECT COUNT(*) FROM tbl_sanpham')->fetchColumn().'; articles='.(int)$pdo->query('SELECT COUNT(*) FROM tbl_tintuc')->fetchColumn()."\n";
+}
+
 $pdo = null;
 $locked = false;
 try {
@@ -84,6 +121,7 @@ try {
             $q->execute(['deployment_bootstrap_v1']);
             if ($q->fetchColumn() === 'complete') {
                 restoreBankSettings($pdo);
+    productionSetup($pdo);
                 echo "BanHang database already initialized; no other changes.\n";
                 exit(0);
             }
@@ -97,6 +135,7 @@ try {
     }
     $pdo->prepare("INSERT INTO tbl_settings(setting_key,setting_value) VALUES (?,?)")->execute(['deployment_bootstrap_v1','complete']);
     restoreBankSettings($pdo);
+    productionSetup($pdo);
     echo 'BanHang demo initialized: '.count($cfg['tables']).' tables; '.(int)$pdo->query('SELECT COUNT(*) FROM tbl_sanpham')->fetchColumn()." products.\n";
 } catch (Throwable $ex) {
     // Avoid exposing connection credentials or SQL contents in build logs.

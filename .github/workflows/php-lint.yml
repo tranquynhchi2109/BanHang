@@ -50,6 +50,9 @@ jobs:
           php -l api.php
           php -l index.php
           php -l pages/main.php
+          php -l pages/electro.php
+          php -l deploy/bootstrap.php
+          php deploy/test-storefront-redirects.php
           php -l admin/index.php
           php -l admin/config/config.php
           php -l scripts/email_worker.php

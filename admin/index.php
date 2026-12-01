@@ -63,6 +63,18 @@ try {
         $adminUser = require_admin();
         $adminId = (int)$adminUser['id_admin'];
         switch ($action) {
+            case 'change_admin_password':
+                $old=(string)($_POST['current_password']??'');
+                $new=(string)($_POST['new_password']??'');
+                $confirmation=(string)($_POST['confirm_password']??'');
+                $record=row('SELECT password FROM tbl_admin WHERE id_admin=? AND admin_status=1',[$adminId]);
+                if(!$record || !verify_legacy_password($old,$record['password'])) throw new DomainException('Mật khẩu hiện tại không đúng.');
+                if(strlen($new)<12 || strlen($new)>72 || $new!==$confirmation || $new===$old) throw new DomainException('Mật khẩu mới phải khác mật khẩu cũ, dài 12–72 ký tự và khớp xác nhận.');
+                if(run('UPDATE tbl_admin SET password=? WHERE id_admin=? AND password=?',[password_hash($new,PASSWORD_DEFAULT),$adminId,$record['password']])!==1) throw new DomainException('Mật khẩu đã thay đổi, vui lòng đăng nhập lại.');
+                sign_out('admin');
+                notice('Đã đổi mật khẩu quản trị. Vui lòng đăng nhập lại.','success');
+                redirect_to(admin_to('login'));
+
             case 'save_product':
                 $id=as_int($_POST['id']??0,0,2147483647);
                 $name=trim((string)($_POST['name']??''));
@@ -304,7 +316,7 @@ try {
         'login_admin'=>'login','save_product'=>'product_form','save_category'=>'categories',
         'order_status','decline_cancel_request','save_order_notes','mark_paid','reject_bank_report','expire_unpaid','confirm_cod_paid'=>'orders',
         'legacy_order_seen'=>'legacy_orders','send_customer_notification'=>'customers',
-        'save_settings','retry_email_outbox','retry_skipped_email_outbox'=>'settings','save_article'=>'article_form',
+        'change_admin_password','save_settings','retry_email_outbox','retry_skipped_email_outbox'=>'settings','save_article'=>'article_form',
         default=>'dashboard'
     };
     redirect_to(admin_to($target));
@@ -1184,6 +1196,8 @@ elseif ($page==='settings') {
     $contactRow=row('SELECT thongtinlienhe FROM tbl_lienhe WHERE id=1');
     echo '<label class="field-group">Thông tin liên hệ hiển thị trên website <textarea class="field" name="contact_info" rows="5" maxlength="2000">'.h(strip_tags((string)($contactRow['thongtinlienhe']??''))).'</textarea></label>';
     echo '<button class="button" type="submit">Lưu cấu hình</button></form>';
+
+    echo '<section class="surface admin-grid--spaced"><h2>Đổi mật khẩu quản trị</h2><form method="post">'.csrf_field().'<input type="hidden" name="action" value="change_admin_password"><label class="field-group">Mật khẩu hiện tại<input class="field" type="password" name="current_password" required autocomplete="current-password"></label><label class="field-group">Mật khẩu mới<input class="field" type="password" name="new_password" required minlength="12" maxlength="72" autocomplete="new-password"></label><label class="field-group">Xác nhận mật khẩu mới<input class="field" type="password" name="confirm_password" required minlength="12" maxlength="72" autocomplete="new-password"></label><button class="button" type="submit">Đổi mật khẩu</button></form></section>';
 
     // SMTP & Email Outbox monitoring panel
     $smtpCfg=smtp_config();

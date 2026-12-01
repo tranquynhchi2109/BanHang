@@ -479,3 +479,8 @@ Bạn có thể mở [Issue](https://github.com/tranquynhchi2109/BanHang/issues)
 <sub>© BanHang contributors · Documentation for the open GitHub repository</sub>
 
 </div>
+
+
+## Production (Railway)
+
+The live service uses Nginx + PHP-FPM 8.3 and MySQL. `banhang.sql` is the additive schema migration; `web_mysqli.sql` is a sanitized snapshot for an empty database only. Never import it over an active shop. The optional demo orders seed is for an isolated demo/test database, not actual revenue. No default admin credentials are committed. To initialize an empty admin table, configure `BANHANG_INIT_ADMIN=1`, `BANHANG_INIT_ADMIN_USER`, and `BANHANG_INIT_ADMIN_HASH` (a PHP password_hash value) for the pre-deploy bootstrap, then disable and clear them after verification. Admin can change their password in Cấu hình. Mount a persistent volume at `/data` for uploads and sessions. SMTP remains optional and needs credentials plus a scheduled worker. Existing bank settings and orders are not overwritten by the bootstrap. Rotate any old credentials previously committed to Git; history is not rewritten.

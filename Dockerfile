@@ -7,6 +7,7 @@ RUN apt-get update \
     && php -r 'foreach (["mysqli","pdo_mysql","mbstring","fileinfo"] as $ext) { if (!extension_loaded($ext)) exit(1); }'
 
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf "upload_max_filesize=3M\npost_max_size=8M\n" > "$PHP_INI_DIR/conf.d/zz-banhang-upload.ini" \
     && printf '[www]\nlisten = 127.0.0.1:9000\nclear_env = no\n' > /usr/local/etc/php-fpm.d/zz-banhang.conf
 
 COPY deploy/nginx-banhang.conf /etc/nginx/sites-available/default
@@ -17,7 +18,7 @@ RUN chmod 755 /usr/local/bin/banhang-start \
 
 WORKDIR /var/www/html
 COPY . /var/www/html/
-RUN php -l deploy/bootstrap.php && php -l index.php && php -l pages/electro.php && php -l pages/main.php && php -l pages/header.php && php -l pages/footer.php \
+RUN php -l deploy/bootstrap.php && php -l app.php && php -l admin/index.php && php -l index.php && php -l pages/electro.php && php -l pages/main.php && php -l pages/header.php && php -l pages/footer.php \
     && php deploy/test-storefront-redirects.php
 RUN mkdir -p /opt/banhang-bootstrap \
     && mv deploy/bootstrap.php deploy/bootstrap-statements.json /opt/banhang-bootstrap/ \
