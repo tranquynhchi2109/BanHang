@@ -492,3 +492,7 @@ Customers sign in to submit support requests (5 per 24 hours); Admin replies und
 ### Đổi tài khoản Admin
 
 Đăng nhập quản trị, chọn Cấu hình → Tài khoản quản trị (hoặc nhấn tên Admin trên thanh trên cùng). Nhập tên đăng nhập mới và mật khẩu hiện tại; nếu chỉ đổi tên thì để trống mật khẩu mới và xác nhận. Mật khẩu mới tối thiểu 12 ký tự ASCII, tối đa 72 byte. Sau khi lưu, đăng nhập lại bằng thông tin mới. ID quản trị, quyền và lịch sử nghiệp vụ giữ nguyên.
+
+## BanHang Assistant
+
+Floating widget across storefront and authenticated admin routes. The backend derives role from PHP session; customer order/ticket lookups are owner-scoped, admin reports are read-only. Session history keeps 12 turns and is cleared on login/logout; support tickets remain in MySQL. Public catalog, order status, aggregate reports, FAQ and CSKH do not need AI. Optional 9Router generic technology advice requires `CHAT_API_URL` (trusted HTTPS /v1/chat/completions endpoint), `CHAT_API_KEY`, `CHAT_MODEL`, `CHAT_AI_ENABLED=1`. No private database rows or tools are sent to the model. Limits: 12 chat requests/minute per actor, 40/IP, 120 global; AI 30/customer/day, 100 global. Do not commit secrets. Guest requests for human support require login. Chat is asynchronous support, not live staffed chat. No autonomous payments, cancellations or refunds.

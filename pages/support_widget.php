@@ -1,19 +1,18 @@
 <?php
-$user=current_user();
-$ai=$user && chat_configured();
+// Rendered on every active storefront page and authenticated admin page.
+$chatSurface=($chatAdminWidget??false)?'admin':'shop';
+$chatPrincipal=bh_chat_principal($chatSurface);
+$chatPage=(string)($page??'home');
+$chatContext=['page'=>$chatPage,'product_id'=>$chatPage==='product'?(int)($_GET['id']??0):0,'code'=>$chatPage==='order'?(string)($_GET['code']??''):''];
 ?>
-<dialog class="ep-chat-dialog" id="ep-chat-dialog" aria-labelledby="ep-chat-title">
-  <header><div><span class="ep-kicker">BANHANG SUPPORT</span><h2 id="ep-chat-title">Hỗ trợ mua sắm</h2></div><button type="button" data-chat-close aria-label="Đóng"><?=ep_icon('close')?></button></header>
-  <div class="ep-chat-body">
-    <p>Chọn một chủ đề để xem hướng dẫn chính thức của cửa hàng.</p>
-    <details><summary>Thanh toán chuyển khoản</summary><p>Mã VietQR hiển thị theo từng đơn BANK. Chỉ báo đã chuyển khoản khi đã chuyển tiền; Admin xác nhận sau đối soát.</p></details>
-    <details><summary>Đổi phương thức / hủy đơn</summary><p>Vào Đơn hàng, chọn đơn và thao tác theo trạng thái. Chỉ hủy được khi đơn còn chờ xác nhận. Hủy có hiệu lực ngay; nếu đã chuyển tiền, liên hệ cửa hàng để đối soát hoàn tiền thủ công.</p><a href="<?=h(link_to('orders'))?>">Xem đơn hàng →</a></details>
-    <details><summary>Giá bán và tồn kho</summary><p>Giá và dung lượng hiển thị trực tiếp ở trang sản phẩm.</p><a href="<?=h(link_to('products'))?>">Xem danh mục →</a></details>
-    <?php if($ai): ?>
-    <form data-ep-ai action="<?=h(project_url('api.php'))?>" method="post"><?=csrf_field()?><input type="hidden" name="action" value="support_ai"><label class="field-group">Tư vấn AI về thiết bị<input class="field" name="question" required minlength="3" maxlength="300" placeholder="Ví dụ: chọn RAM laptop thế nào?"></label><p class="hint">Câu hỏi được gửi đến dịch vụ AI bên ngoài. Không nhập dữ liệu riêng tư. AI chỉ tư vấn chung, không xác nhận thanh toán.</p><button class="button">Hỏi AI</button><p data-ep-ai-answer role="status" class="ep-ai-answer"></p></form>
-    <?php else: ?>
-    <p class="hint"><?= $user?'AI chưa kết nối; bạn có thể dùng hướng dẫn nhanh hoặc gửi yêu cầu.':'Đăng nhập để gửi yêu cầu riêng cho cửa hàng.' ?></p>
-    <?php endif; ?>
-    <a class="button full" href="<?=h(link_to('contact'))?>">Gửi yêu cầu cho cửa hàng</a>
-  </div>
-</dialog>
+<div class="bh-chat" data-bh-chat data-surface="<?=h($chatSurface)?>" data-role="<?=h($chatPrincipal['role'])?>" data-context="<?=h(json_encode($chatContext,JSON_UNESCAPED_UNICODE))?>" data-api="<?=h(project_url('api.php'))?>">
+ <button type="button" class="bh-chat-launch" aria-label="Mở trợ lý BanHang" aria-expanded="false" data-bh-toggle><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 12h8M8 8h5"/></svg><span data-bh-badge hidden></span></button>
+ <section class="bh-chat-panel" hidden aria-label="Trợ lý BanHang">
+ <header><div><strong><?= $chatSurface==='admin'?'BanHang Admin':'BanHang Assistant' ?></strong><small><?= $chatSurface==='admin'?'Trợ lý quản trị':'Tư vấn · Đơn hàng · CSKH' ?></small></div><button type="button" data-bh-reset title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">＋</button><button type="button" data-bh-toggle aria-label="Thu nhỏ">−</button></header>
+ <div class="bh-chat-tabs"><button type="button" data-bh-mode="chat" aria-pressed="true">Trợ lý</button><?php if($chatPrincipal['role']==='customer'):?><button type="button" data-bh-mode="tickets" aria-pressed="false">CSKH</button><?php elseif($chatSurface==='admin'):?><a href="<?=h(admin_to('support'))?>">CSKH</a><?php else:?><a href="<?=h(link_to('login'))?>">Gửi hỗ trợ</a><?php endif;?></div>
+ <div class="bh-chat-log" data-bh-log role="log" aria-live="polite"><p class="bh-chat-msg bot">Xin chào! Mình có thể giúp gì cho bạn?</p></div>
+ <div data-bh-quick class="bh-chat-quick"></div>
+ <form data-bh-form><textarea rows="1" maxlength="1000" required placeholder="Nhập câu hỏi..." aria-label="Nội dung chat"></textarea><button type="submit" aria-label="Gửi câu hỏi">➤</button></form>
+ <small class="bh-chat-note">Không gửi mật khẩu, OTP hay dữ liệu nhạy cảm.</small>
+ </section>
+</div>

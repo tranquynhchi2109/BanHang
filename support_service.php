@@ -22,6 +22,30 @@ function support_reply(int $adminId,int $id,string $reply): void {
     try{
         if(!row('SELECT id_admin FROM tbl_admin WHERE id_admin=? AND admin_status=1 FOR UPDATE',[$adminId]))throw new DomainException('Không có quyền quản trị.');
         if(run("UPDATE tbl_support_requests SET reply=?,status='ANSWERED',replied_by=?,replied_at=NOW() WHERE id=? AND status='OPEN'",[$reply,$adminId,$id])!==1)throw new DomainException('Yêu cầu đã được trả lời hoặc không tồn tại.');
+        run("INSERT INTO tbl_support_messages(ticket_id,actor,body) VALUES (?,'ADMIN',?)",[$id,$reply]);
+        $ticket=row('SELECT user_id FROM tbl_support_requests WHERE id=?',[$id]);
+        create_notification((int)$ticket['user_id'],null,'SUPPORT_REPLY','BanHang đã phản hồi yêu cầu hỗ trợ','Mở hộp chat hoặc mục Liên hệ để đọc phản hồi.',link_to('contact'));
+        $pdo->commit();
+    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+}
+function support_thread(array $ticket): array {
+    $messages=rows('SELECT actor,body,created_at FROM tbl_support_messages WHERE ticket_id=? ORDER BY id DESC LIMIT 50',[(int)$ticket['id']]);
+    $out=[['actor'=>'CUSTOMER','body'=>$ticket['message'],'created_at'=>$ticket['created_at']]];
+    if(!$messages && !empty($ticket['reply']))$out[]=['actor'=>'ADMIN','body'=>$ticket['reply'],'created_at'=>$ticket['replied_at']];
+    return array_merge($out,array_reverse($messages));
+}
+function support_followup(int $uid,int $id,string $message): void {
+    $message=trim($message);
+    if(mb_strlen($message)<3||mb_strlen($message)>1000)throw new DomainException('Nội dung từ 3–1000 ký tự.');
+    $pdo=db();$pdo->beginTransaction();
+    try{
+        $ticket=row('SELECT * FROM tbl_support_requests WHERE id=? AND user_id=? FOR UPDATE',[$id,$uid]);
+        if(!$ticket)throw new DomainException('Không tìm thấy yêu cầu hỗ trợ.');
+        $count=(int)row('SELECT COUNT(*) AS n FROM tbl_support_messages WHERE ticket_id=?',[$id])['n'];
+        if($count>=48)throw new DomainException('Hội thoại đã đạt giới hạn. Vui lòng tạo yêu cầu mới.');
+        if(!$count&&!empty($ticket['reply']))run("INSERT INTO tbl_support_messages(ticket_id,actor,body,created_at) VALUES (?,'ADMIN',?,COALESCE(?,NOW()))",[$id,$ticket['reply'],$ticket['replied_at']]);
+        run("INSERT INTO tbl_support_messages(ticket_id,actor,body) VALUES (?,'CUSTOMER',?)",[$id,$message]);
+        run("UPDATE tbl_support_requests SET status='OPEN' WHERE id=?",[$id]);
         $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }

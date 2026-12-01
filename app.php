@@ -291,6 +291,7 @@ function require_admin(): array
 }
 function sign_out(string $area): void
 {
+    unset($_SESSION['bh_chat']);
     if ($area === 'admin') unset($_SESSION['admin_id'], $_SESSION['dangnhap'], $_SESSION['admin_credential_stamp']);
     else unset($_SESSION['customer_id'], $_SESSION['id_khachhang'], $_SESSION['cart'], $_SESSION['checkout_after_login']);
     session_regenerate_id(true);
@@ -337,6 +338,7 @@ function login_customer(string $email, string $password): bool
     }
     successful_login('customer', $email);
     session_regenerate_id(true);
+    unset($_SESSION['bh_chat']);
     $_SESSION['customer_id'] = (int)$user['id_dangky'];
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
     return true;
@@ -388,6 +390,7 @@ function login_admin(string $username, string $password): bool
     }
     successful_login('admin', $username);
     session_regenerate_id(true);
+    unset($_SESSION['bh_chat']);
     $_SESSION['admin_id'] = (int)$admin['id_admin'];
     $_SESSION['admin_credential_stamp']=hash('sha256',(string)$admin['password']);
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
@@ -877,7 +880,7 @@ function page_head(string $title, bool $admin = false): void
     echo '<title>' . $full . '</title><meta name="description" content="BanHang — công nghệ cho cuộc sống hiện đại.">';
     echo '<meta name="csrf-token" content="' . h(csrf_token()) . '">';
     echo '<meta name="api-url" content="' . h(project_url('api.php')) . '">';
-    echo '<link rel="stylesheet" href="' . h(asset_url('css/style.css')) . '"><script src="' . h(asset_url('js/app.js')) . '" defer></script>' . ($admin ? '<link rel="stylesheet" href="'.h(asset_url('css/retail-admin.css')).'">' : '') . '</head><body'.($admin?' class="ret-admin"':'').'>';
+    echo '<link rel="stylesheet" href="' . h(asset_url('css/style.css')) . '"><script src="' . h(asset_url('js/app.js')) . '" defer></script>' . ($admin ? '<link rel="stylesheet" href="'.h(asset_url('css/retail-admin.css')).'"><link rel="stylesheet" href="'.h(asset_url('css/chat.css')).'"><script src="'.h(asset_url('js/chat.js')).'" defer></script>' : '') . '</head><body'.($admin?' class="ret-admin"':'').'>';
     if ($admin) return;
     $user = current_user();
     $count = array_sum(array_map('intval', $_SESSION['cart'] ?? []));

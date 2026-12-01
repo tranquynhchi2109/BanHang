@@ -139,7 +139,7 @@ function ep_cart_drawer(): void {
     }
     echo '</div><footer><div><strong>Tạm tính</strong><strong>'.($missing?'Chưa thể tính':money($total)).'</strong></div><a class="button full" href="'.h(link_to('cart')).'">Xem giỏ hàng '.ep_icon('arrow').'</a>';
     if($items&&!$missing)echo '<a class="button ep-orange full" href="'.h(link_to('checkout')).'">Thanh toán</a>';
-    echo '</footer></div></dialog><a class="ep-support" href="'.h(link_to('contact')).'" aria-label="Liên hệ hỗ trợ">'.ep_icon('head').'</a>';
+    echo '</footer></div></dialog>';
 }
 
 function ep_page_head(string $title): void
@@ -149,7 +149,7 @@ function ep_page_head(string $title): void
     echo '<title>' . $full . '</title><meta name="description" content="BanHang — công nghệ cho cuộc sống hiện đại.">';
     echo '<meta name="csrf-token" content="' . h(csrf_token()) . '">';
     echo '<meta name="api-url" content="' . h(project_url('api.php')) . '">';
-    echo '<link rel="stylesheet" href="' . h(asset_url('css/style.css')) . '"><script src="' . h(asset_url('js/app.js')) . '" defer></script><link rel="stylesheet" href="' . h(asset_url('css/electro.css')) . '"><link rel="stylesheet" href="' . h(asset_url('css/retail.css')) . '"><script src="' . h(asset_url('js/electro.js')) . '" defer></script></head><body class="ep">';
+    echo '<link rel="stylesheet" href="' . h(asset_url('css/style.css')) . '"><script src="' . h(asset_url('js/app.js')) . '" defer></script><link rel="stylesheet" href="' . h(asset_url('css/electro.css')) . '"><link rel="stylesheet" href="' . h(asset_url('css/retail.css')) . '"><script src="' . h(asset_url('js/electro.js')) . '" defer></script><link rel="stylesheet" href="'.h(asset_url('css/chat.css')).'"><script src="'.h(asset_url('js/chat.js')).'" defer></script></head><body class="ep">';
     $user = current_user();
     $count = array_sum(array_map('intval', $_SESSION['cart'] ?? []));
     $unreadCount = 0;

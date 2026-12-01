@@ -374,6 +374,7 @@ function admin_page_head(string $title): void
 function admin_page_foot(): void
 {
     echo '</main></div></div>';
+    if(current_admin()){require_once dirname(__DIR__).'/chat_service.php';$chatAdminWidget=true; $page=(string)($_GET['page']??'dashboard');require dirname(__DIR__).'/pages/support_widget.php';}
     page_foot(true);
 }
 function admin_title(string $title,string $desc,string $button=''): void
@@ -1203,9 +1204,10 @@ elseif ($page==='support') {
     $tickets=rows('SELECT t.*,u.tenkhachhang FROM tbl_support_requests t LEFT JOIN tbl_dangky u ON u.id_dangky=t.user_id WHERE t.status=? ORDER BY t.id DESC LIMIT 100',[$state]);
     if(!$tickets)echo '<div class="surface empty-state">Không có yêu cầu ở trạng thái này.</div>';
     foreach($tickets as $ticket){
-        echo '<article class="surface admin-grid--spaced"><h2>#'.(int)$ticket['id'].' · '.h($ticket['subject']).'</h2><p class="hint">'.h($ticket['tenkhachhang']??'Tài khoản cũ').' · '.h($ticket['created_at']).'</p><p>'.nl2br(h($ticket['message'])).'</p>';
+        echo '<article class="surface admin-grid--spaced"><h2>#'.(int)$ticket['id'].' · '.h($ticket['subject']).'</h2><p class="hint">'.h($ticket['tenkhachhang']??'Tài khoản cũ').' · '.h($ticket['created_at']).'</p>';
+        foreach(support_thread($ticket) as $message)echo '<div class="payment-status-note"><strong>'.($message['actor']==='ADMIN'?'Admin':'Khách hàng').'</strong> · '.h($message['created_at']).'<p>'.nl2br(h($message['body'])).'</p></div>';
         if($ticket['status']==='OPEN')echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="support_reply"><input type="hidden" name="id" value="'.(int)$ticket['id'].'"><label class="field-group">Phản hồi<textarea class="field" name="reply" required minlength="3" maxlength="2000"></textarea></label><button class="button">Gửi phản hồi</button></form>';
-        else echo '<p><strong>Phản hồi:</strong> '.nl2br(h($ticket['reply'])).'</p>';
+
         echo '</article>';
     }
 }
@@ -1229,6 +1231,7 @@ elseif ($page==='settings') {
     echo '<label class="field-group">Mật khẩu hiện tại<input class="field" type="password" name="current_password" required autocomplete="current-password"></label><hr><h3>Đổi mật khẩu quản trị (tùy chọn)</h3><p class="hint">Nếu chỉ đổi tên đăng nhập, để trống hai ô dưới. Mật khẩu mới phải có ít nhất 12 ký tự ASCII hoặc độ dài tương đương 12–72 byte.</p>';
     echo '<label class="field-group">Mật khẩu mới<input class="field" type="password" name="new_password" minlength="12" maxlength="72" autocomplete="new-password"></label><label class="field-group">Xác nhận mật khẩu mới<input class="field" type="password" name="confirm_password" minlength="12" maxlength="72" autocomplete="new-password"></label><button class="button" type="submit">Lưu tài khoản quản trị</button></form></section>';
 
+    echo '<section class="surface admin-grid--spaced"><h2>BanHang Assistant</h2><p>AI bên ngoài: '.(chat_configured()&&getenv('CHAT_AI_ENABLED')!=='0'?'Đã có cấu hình (chưa xác nhận kết nối)':'Chưa bật').'. Tra cứu MySQL và CSKH luôn hoạt động độc lập.</p><p>Chỉ cấu hình CHAT_API_URL, CHAT_API_KEY, CHAT_MODEL và CHAT_AI_ENABLED trên máy chủ. Không hiển thị API key.</p></section>';
     // SMTP & Email Outbox monitoring panel
     $smtpCfg=smtp_config();
     $smtpErr=smtp_validate_config($smtpCfg);

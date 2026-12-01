@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/app.php';
 require_once __DIR__ . '/support_service.php';
+require_once __DIR__ . '/chat_service.php';
 migrate_legacy_session();
 
 header('Content-Type: application/json; charset=utf-8');
@@ -30,18 +31,47 @@ if ($bucket['count'] > 45) {
 $action = (string)($_GET['action'] ?? $_POST['action'] ?? '');
 
 try {
-    if ($action === 'support_ai' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-        $user=current_user();
-        if(!$user)json_out(['ok'=>false,'error'=>'Vui lòng đăng nhập.'],401);
+    if ($action==='bh_chat' && $_SERVER['REQUEST_METHOD']==='POST') {
         $token=$_POST['_csrf']??'';
-        if(!is_string($token)||!hash_equals(csrf_token(),$token))json_out(['ok'=>false,'error'=>'Phiên không hợp lệ.'],403);
+        if(!is_string($token)||!hash_equals(csrf_token(),$token))json_out(['ok'=>false,'error'=>'Phiên không hợp lệ. Tải lại trang.'],403);
         try {
-            $id=(int)$user['id_dangky'];
-            $question=$_POST['question']??'';
-            if(!is_string($question))throw new DomainException('Câu hỏi không hợp lệ.');
-            // Release the session lock before external network I/O.
-            session_write_close();
-            json_out(['ok'=>true,'answer'=>chat_answer($id,$question)]);
+            $surface=$_POST['surface']??'';$op=$_POST['op']??'';
+            if(!is_string($surface)||!is_string($op))throw new DomainException('Yêu cầu không hợp lệ.');
+            $p=bh_chat_principal($surface);$key=$surface.':'.$p['role'].':'.$p['id'];
+            bh_chat_rate_request($p);
+            $state=$_SESSION['bh_chat'][$key]??['history'=>[],'requests'=>[]];
+            $contextRaw=$_POST['context']??'{}';$ctx=is_string($contextRaw)&&strlen($contextRaw)<=500?json_decode($contextRaw,true):[];
+            if(!is_array($ctx))$ctx=[];
+            if($op==='history')json_out(['ok'=>true,'history'=>$state['history']]);
+            if($op==='reset'){unset($_SESSION['bh_chat'][$key]);json_out(['ok'=>true]);}
+            if($op==='ask'){
+                $q=$_POST['question']??'';if(!is_string($q))throw new DomainException('Câu hỏi không hợp lệ.');
+                $reply=bh_chat_answer($p,$q,$ctx);
+                $safeQ=bh_chat_sensitive($q)||bh_chat_guard($q)?'[Nội dung không được lưu]':mb_substr($q,0,1000);
+                $state['history'][]=['q'=>$safeQ,'reply'=>$reply];
+                $state['history']=array_slice($state['history'],-12);
+                $_SESSION['bh_chat'][$key]=$state;
+                json_out(['ok'=>true,'reply'=>$reply]);
+            }
+            if($p['role']!=='customer')json_out(['ok'=>false,'error'=>'Chỉ khách đã đăng nhập được xem/gửi yêu cầu riêng.'],403);
+            $uid=$p['id'];
+            if($op==='tickets')json_out(['ok'=>true,'tickets'=>array_map(fn($t)=>['id'=>(int)$t['id'],'subject'=>$t['subject'],'status'=>$t['status']],support_for_user($uid))]);
+            $id=filter_var($_POST['id']??0,FILTER_VALIDATE_INT);
+            if($op==='thread'){
+                $t=row('SELECT * FROM tbl_support_requests WHERE id=? AND user_id=?',[$id,$uid]);
+                if(!$t)json_out(['ok'=>false,'error'=>'Không tìm thấy yêu cầu.'],404);
+                json_out(['ok'=>true,'messages'=>support_thread($t)]);
+            }
+            if(in_array($op,['handoff','followup'],true)){
+                $q=$_POST['question']??'';$rid=$_POST['request_id']??'';
+                if(!is_string($q)||mb_strlen(trim($q))<3||mb_strlen($q)>1000||bh_chat_sensitive($q)||!is_string($rid)||!preg_match('/^[a-f0-9-]{36}$/D',$rid))throw new DomainException('Nội dung không hợp lệ hoặc có dữ liệu nhạy cảm.');
+                if(isset($state['requests'][$rid]))json_out(['ok'=>true,'id'=>$state['requests'][$rid]]);
+                if($op==='handoff')$id=support_create($uid,'Hỗ trợ từ chatbot',mb_strlen(trim($q))<10?'Yêu cầu: '.trim($q):trim($q));
+                else support_followup($uid,(int)$id,$q);
+                $state['requests'][$rid]=(int)$id;$state['requests']=array_slice($state['requests'],-20,null,true);$_SESSION['bh_chat'][$key]=$state;
+                json_out(['ok'=>true,'id'=>(int)$id]);
+            }
+            json_out(['ok'=>false,'error'=>'Thao tác không hỗ trợ.'],400);
         }catch(DomainException $e){json_out(['ok'=>false,'error'=>$e->getMessage()],400);}
     }
     if ($action === 'notifications' && $_SERVER['REQUEST_METHOD'] === 'GET') {
