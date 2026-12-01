@@ -422,8 +422,6 @@
           box.appendChild(sm);
         }
         payBody.appendChild(box);
-      } else if (payBody && data.order_status === 'CANCELLED') {
-        payBody.textContent = '';
       }
     };
 

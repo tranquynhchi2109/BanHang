@@ -368,7 +368,9 @@ elseif ($page==='orders' || $page==='order') {
             echo '<p class="detail-price">'.money((int)$order['total_amount']).'</p>';
             echo '<div data-order-payment-body>';
 
-            if ($order['payment_method']==='BANK' && $order['payment_status']==='PAID') {
+            if ($curStatus==='CANCELLED') {
+                if ($order['payment_method']==='BANK') echo '<div class="payment-alert"><strong>Không chuyển khoản cho đơn đã hủy.</strong><p>Nếu đã chuyển tiền, liên hệ cửa hàng để đối soát và xử lý hoàn tiền thủ công. Hủy đơn không đồng nghĩa đã hoàn tiền.</p></div>';
+            } elseif ($order['payment_method']==='BANK' && $order['payment_status']==='PAID') {
                 echo '<div class="order-banner order-banner--success"><strong>Thanh toán thành công!</strong>';
                 echo '<p>BanHang đã đối soát sao kê MB Bank và xác nhận nhận đủ <strong>'.money((int)$order['total_amount']).'</strong> cho đơn hàng '.h($order['order_code']).'.</p>';
                 if (!empty($order['payment_verified_at'])) echo '<small>Xác nhận lúc: '.h($order['payment_verified_at']).'</small>';

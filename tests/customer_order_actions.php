@@ -117,6 +117,7 @@ try {
     $after=row('SELECT * FROM tbl_orders WHERE id=?',[$paid['id']]);
     action_ok($after['order_status']==='CANCELLED'&&$after['payment_status']==='PAID'&&$after['payment_review_status']==='VERIFIED','payment receipt remains recorded, no fake refund');
     action_ok(revenue_report_data()['totals']['paid_total']===$beforeRevenue-1250000,'cancelled paid order excluded from sales revenue');
+    action_ok(payment_state_summary($after)['tone']==='warning','cancelled paid order has refund review warning, not payment success');
 
     // Historical pending requests are resolved by immediate cancellation.
     $legacy=$makeOrder('LEG','COD');

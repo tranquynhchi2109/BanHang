@@ -992,7 +992,7 @@ function pending_cancel_request_order_ids(array $orderIds, bool &$schemaMissing 
     }
 }
 
-function approve_pending_cancel_request_if_present(int $orderId, int $adminId, string $adminNote): void
+function approve_pending_cancel_request_if_present(int $orderId, ?int $adminId, string $adminNote): void
 {
     try {
         run(
@@ -1010,7 +1010,7 @@ function approve_pending_cancel_request_if_present(int $orderId, int $adminId, s
 }
 
 /**
- * Decide whether the current customer can cancel immediately or must ask Admin.
+ * Customer may cancel immediately before Admin confirmation, never request approval.
  * This is presentation-only; every write rechecks the locked DB row.
  */
 function customer_order_action_options(array $order): array
@@ -1070,7 +1070,7 @@ function customer_cancel_order(string $code, int $customerId, string $reason, bo
                 );
             }
             run("UPDATE tbl_orders SET order_status='CANCELLED', cancel_reason=? WHERE id=?", [$reason,$orderId]);
-            approve_pending_cancel_request_if_present($orderId, 0, 'Khách đã tự hủy đơn theo quy trình mới; hoàn kho thành công.');
+            approve_pending_cancel_request_if_present($orderId, null, 'Khách đã tự hủy đơn theo quy trình mới; hoàn kho thành công.');
             $paymentNote = $order['payment_method']==='BANK' ? ' Không chuyển tiền thêm; nếu đã chuyển, liên hệ cửa hàng để đối soát và xử lý hoàn tiền thủ công.' : '';
             record_order_history($orderId,'PENDING','CANCELLED','CUSTOMER',$customerId,
                 'Khách hàng tự hủy đơn: '.$reason.$paymentNote,true);
