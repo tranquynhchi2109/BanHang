@@ -1201,7 +1201,7 @@ elseif ($page==='support') {
     $state=(string)($_GET['state']??'OPEN');
     if(!in_array($state,['OPEN','ANSWERED'],true))$state='OPEN';
     echo '<div class="inline-form"><a class="button button--light" href="'.h(admin_to('support',['state'=>'OPEN'])).'">Đang chờ</a><a class="button button--light" href="'.h(admin_to('support',['state'=>'ANSWERED'])).'">Đã trả lời</a></div>';
-    $tickets=rows('SELECT t.*,u.tenkhachhang FROM tbl_support_requests t LEFT JOIN tbl_dangky u ON u.id_dangky=t.user_id WHERE t.status=? ORDER BY CASE WHEN t.subject LIKE '[KHẨN]%' THEN 0 WHEN t.subject LIKE '[ƯU TIÊN]%' THEN 1 ELSE 2 END,t.id DESC LIMIT 100',[$state]);
+    $tickets=rows("SELECT t.*,u.tenkhachhang FROM tbl_support_requests t LEFT JOIN tbl_dangky u ON u.id_dangky=t.user_id WHERE t.status=? ORDER BY CASE WHEN t.subject LIKE '[KHẨN]%' THEN 0 WHEN t.subject LIKE '[ƯU TIÊN]%' THEN 1 ELSE 2 END,t.id DESC LIMIT 100",[$state]);
     if(!$tickets)echo '<div class="surface empty-state">Không có yêu cầu ở trạng thái này.</div>';
     foreach($tickets as $ticket){
         echo '<article class="surface admin-grid--spaced"><h2>#'.(int)$ticket['id'].' · '.h($ticket['subject']).'</h2><p class="hint">'.h($ticket['tenkhachhang']??'Tài khoản cũ').' · '.h($ticket['created_at']).'</p>';
