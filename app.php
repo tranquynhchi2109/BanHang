@@ -970,13 +970,18 @@ function as_int(mixed $value, int $min = 1, int $max = 2147483647): int
 /** Public specifications shared by product detail and assistant. Only recognized fields. */
 function catalog_product_specs(string $summary): array {
     $summary=html_entity_decode(strip_tags(str_ireplace(['<br>','<br/>','<br />'],"\n",$summary)),ENT_QUOTES|ENT_HTML5,'UTF-8');
-    $keys=['CPU','Chip','GPU','RAM','SSD','Màn hình','Camera','Pin','Sạc','Cổng kết nối','Kết nối','Kiểu máy','Tính năng','Chống ồn','Tương thích','Chất liệu','Màu sắc','Trọng lượng','Cấu hình tùy phiên bản','Dung lượng','Công suất tối đa','Cổng sạc','Card đồ họa','Camera sau','Thời lượng pin','Công nghệ'];
+    $keys=['CPU','Chip','GPU','RAM','SSD','Màn hình','Camera','Pin','Sạc','Cổng kết nối','Kết nối','Kiểu máy','Tính năng','Chống ồn','Tương thích','Chất liệu','Màu sắc','Trọng lượng','Cấu hình tùy phiên bản','Dung lượng','Công suất tối đa','Cổng sạc','Card đồ họa','Camera sau','Thời lượng pin','Công nghệ','Kích thước'];
     $out=[];
     foreach(preg_split('/\R/u',$summary)?:[] as $line){
         if(!str_contains($line,':'))continue;
         [$key,$value]=array_map('trim',explode(':',$line,2));
-        if(!in_array($key,$keys,true)||$value===''||mb_strlen($value)>220||preg_match('/https?:|www\.|[<>]|\p{C}/u',$value))continue;
+        $base=str_ends_with($key,' (dòng máy)')?substr($key,0,-strlen(' (dòng máy)')):$key;
+        if(!in_array($base,$keys,true)||$value===''||mb_strlen($value)>220||preg_match('/https?:|www\.|[<>]|\p{C}/u',$value))continue;
         $out[$key]=$value;
     }
     return $out;
+}
+
+function catalog_display_specs(string $summary): array {
+    return array_filter(catalog_product_specs($summary),static fn($v,$k)=>$k!=='Cấu hình tùy phiên bản'&&!preg_match('/cần xác nhận|kiểm tra kích thước|xác nhận mã|theo mã ảnh/iu',$v),ARRAY_FILTER_USE_BOTH);
 }

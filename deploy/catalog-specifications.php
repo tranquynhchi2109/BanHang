@@ -16,7 +16,9 @@ function enrichProductContent(PDO $pdo): void {
                 $spec=[];foreach($data['spec']as$k=>$v)$spec[]=$k.': '.$v;
                 $summary=implode('<br>',$spec);$description=$data['description'];
                 // Do not overwrite descriptions that the owner has customized.
-                $nextSummary=$p['tomtat']===$data['old_summary']?$summary:$p['tomtat'];
+                $knownSummaries=array_merge([$data['old_summary']],$data['previous_summaries']??[]);
+                $normalized=static fn($s)=>trim(str_ireplace(['<br>','<br/>','<br />'],"\n",$s));
+                $nextSummary=in_array($normalized($p['tomtat']),array_map($normalized,$knownSummaries),true)?$summary:$p['tomtat'];
                 $nextDescription=in_array($p['noidung'],[$data['old_description'],$data['previous_description']??$data['old_description']],true)?$description:$p['noidung'];
                 $nextSummary=str_replace(['Giá tham khảo phục vụ đồ án thương mại điện tử.','Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.'],'',$nextSummary);
                 $nextDescription=str_replace(['Giá tham khảo phục vụ đồ án thương mại điện tử.','Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.','Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.'],'',$nextDescription);

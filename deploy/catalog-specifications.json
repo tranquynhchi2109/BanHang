@@ -12,7 +12,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình Dynamic Island và camera chính độ phân giải cao, phù hợp chụp ảnh và sử dụng hằng ngày."
+    "previous_description": "Màn hình Dynamic Island và camera chính độ phân giải cao, phù hợp chụp ảnh và sử dụng hằng ngày.",
+    "previous_summaries": [
+      "Chip: Apple A16 Bionic<br>Màn hình: 6,1 inch OLED Super Retina XDR<br>Camera: 48 MP chính, 12 MP góc rộng<br>Cổng kết nối: USB-C<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P002": {
     "name": "iPhone 16",
@@ -27,7 +30,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Thiết kế nhỏ gọn, có nút Điều khiển camera và nút Tác vụ."
+    "previous_description": "Thiết kế nhỏ gọn, có nút Điều khiển camera và nút Tác vụ.",
+    "previous_summaries": [
+      "Chip: Apple A18<br>Màn hình: 6,1 inch OLED Super Retina XDR<br>Camera: 48 MP Fusion, 12 MP góc rộng<br>Cổng kết nối: USB-C<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P003": {
     "name": "Samsung Galaxy S24",
@@ -36,13 +42,16 @@
       "Camera": "50 MP chính, 12 MP góc rộng, 10 MP tele",
       "Pin": "4000 mAh",
       "Kết nối": "5G, USB-C",
-      "Cấu hình tùy phiên bản": "Exynos 2400 hoặc Snapdragon 8 Gen 3 theo thị trường"
+      "Chip (dòng máy)": "Exynos 2400 / Snapdragon 8 Gen 3 for Galaxy"
     },
     "description": "Galaxy S24 sở hữu thiết kế gọn gàng, màn hình Dynamic AMOLED 2X với tần số quét thích ứng. Hệ thống camera gồm ống kính chính, góc rộng và tele giúp linh hoạt lựa chọn góc chụp.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Điện thoại flagship nhỏ gọn với màn hình tần số quét thích ứng và camera tele."
+    "previous_description": "Điện thoại flagship nhỏ gọn với màn hình tần số quét thích ứng và camera tele.",
+    "previous_summaries": [
+      "Màn hình: 6,2 inch Dynamic AMOLED 2X, 120 Hz<br>Camera: 50 MP chính, 12 MP góc rộng, 10 MP tele<br>Pin: 4000 mAh<br>Kết nối: 5G, USB-C<br>Cấu hình tùy phiên bản: Exynos 2400 hoặc Snapdragon 8 Gen 3 theo thị trường"
+    ]
   },
   "BH-TECH-P004": {
     "name": "Samsung Galaxy S25",
@@ -57,7 +66,10 @@
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Hiệu năng cao trong thiết kế nhỏ gọn, phù hợp đa nhiệm và chụp ảnh."
+    "previous_description": "Hiệu năng cao trong thiết kế nhỏ gọn, phù hợp đa nhiệm và chụp ảnh.",
+    "previous_summaries": [
+      "Chip: Snapdragon 8 Elite for Galaxy<br>Màn hình: 6,2 inch Dynamic AMOLED 2X, 120 Hz<br>Camera: 50 MP chính, 12 MP góc rộng, 10 MP tele<br>Pin: 4000 mAh<br>Kết nối: 5G, USB-C"
+    ]
   },
   "BH-TECH-P005": {
     "name": "OPPO Reno 14",
@@ -72,7 +84,10 @@
     "source": "https://www.oppo.com/vn/smartphones/series-reno/reno14/specs/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Tập trung vào ảnh chân dung, thời lượng pin và sạc nhanh."
+    "previous_description": "Tập trung vào ảnh chân dung, thời lượng pin và sạc nhanh.",
+    "previous_summaries": [
+      "Chip: MediaTek Dimensity 8350<br>Màn hình: AMOLED 6,59 inch, 120 Hz<br>Pin: 6000 mAh<br>Sạc: SUPERVOOC 80 W<br>Camera: Camera chính 50 MP, camera tele 50 MP"
+    ]
   },
   "BH-TECH-P006": {
     "name": "Samsung Galaxy Z Flip7",
@@ -87,60 +102,81 @@
     "source": "https://www.samsung.com/us/support/answer/ANS10006876/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình ngoài hỗ trợ thao tác nhanh khi gập máy, thiết kế thuận tiện bỏ túi."
+    "previous_description": "Màn hình ngoài hỗ trợ thao tác nhanh khi gập máy, thiết kế thuận tiện bỏ túi.",
+    "previous_summaries": [
+      "Kiểu máy: Điện thoại gập vỏ sò<br>Màn hình: 6,9 inch bên trong; 4,1 inch bên ngoài<br>Camera: 50 MP chính, 12 MP góc rộng<br>Pin: 4300 mAh<br>Kết nối: 5G, USB-C"
+    ]
   },
   "BH-TECH-P007": {
     "name": "ASUS TUF Gaming A15",
     "spec": {
       "CPU": "AMD Ryzen 7 7435HS",
       "GPU": "NVIDIA GeForce RTX 2050 4GB",
-      "Màn hình": "15,6 inch Full HD",
-      "Cấu hình tùy phiên bản": "RAM, SSD và tần số quét cần xác nhận theo mã máy"
+      "RAM (dòng máy)": "16 GB (FA506NFR-HN113W)",
+      "SSD (dòng máy)": "512 GB (FA506NFR-HN113W)",
+      "Màn hình (dòng máy)": "15,6 inch Full HD 144 Hz (FA506NFR-HN113W)"
     },
     "description": "ASUS TUF Gaming A15 kết hợp thiết kế gaming với đồ họa rời, phù hợp nhu cầu học tập kỹ thuật, giải trí và sáng tạo nội dung. Màn hình 15,6 inch mang đến không gian làm việc thoải mái.",
-    "source": "https://www.asus.com/us/laptops/for-gaming/tuf-gaming/asus-tuf-gaming-a15/techspec/",
+    "source": "https://www.thegioididong.com/laptop/asus-fa506nfr-r7-hn113w",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Laptop gaming với card đồ họa rời, phù hợp học tập kỹ thuật, game và đồ họa. Cấu hình CPU/GPU theo ảnh niêm yết; xác nhận RAM và SSD trước khi mua."
+    "previous_description": "Laptop gaming với card đồ họa rời, phù hợp học tập kỹ thuật, game và đồ họa. Cấu hình CPU/GPU theo ảnh niêm yết; xác nhận RAM và SSD trước khi mua.",
+    "previous_summaries": [
+      "CPU: AMD Ryzen 7 7435HS<br>GPU: NVIDIA GeForce RTX 2050 4GB<br>Màn hình: 15,6 inch Full HD<br>Cấu hình tùy phiên bản: RAM, SSD và tần số quét cần xác nhận theo mã máy"
+    ]
   },
   "BH-TECH-P008": {
     "name": "ASUS Vivobook Go 15",
     "spec": {
       "Kiểu máy": "Laptop văn phòng",
-      "Màn hình": "15,6 inch",
-      "Cấu hình tùy phiên bản": "CPU AMD Ryzen hoặc Intel tùy mã máy; RAM và SSD cần xác nhận"
+      "CPU (dòng máy)": "AMD Ryzen 3 7320U / Ryzen 5 7520U (E1504F)",
+      "RAM (dòng máy)": "8 GB LPDDR5 (E1504FA-AS54-S)",
+      "SSD (dòng máy)": "512 GB M.2 NVMe PCIe (E1504F)",
+      "GPU (dòng máy)": "AMD Radeon Graphics (E1504F)",
+      "Màn hình (dòng máy)": "15,6 inch Full HD, LCD hoặc OLED (E1504F)"
     },
     "description": "ASUS Vivobook Go 15 hướng đến nhu cầu học tập và văn phòng. Màn hình 15,6 inch giúp bố trí tài liệu, bảng tính và các ứng dụng thường dùng thuận tiện.",
-    "source": "",
+    "source": "https://www.asus.com/laptops/for-home/vivobook/vivobook-go-15-oled-e1504f/techspec/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình lớn thuận tiện soạn thảo, học trực tuyến và công việc hằng ngày."
+    "previous_description": "Màn hình lớn thuận tiện soạn thảo, học trực tuyến và công việc hằng ngày.",
+    "previous_summaries": [
+      "Kiểu máy: Laptop văn phòng<br>Màn hình: 15,6 inch<br>Cấu hình tùy phiên bản: CPU AMD Ryzen hoặc Intel tùy mã máy; RAM và SSD cần xác nhận"
+    ]
   },
   "BH-TECH-P009": {
     "name": "Dell Inspiron 15 3530",
     "spec": {
-      "CPU": "Intel Core i5-1334U (theo mã ảnh niêm yết)",
-      "Màn hình": "15,6 inch",
-      "Cấu hình tùy phiên bản": "RAM, SSD, độ phân giải và GPU cần xác nhận"
+      "CPU": "Intel Core i5-1334U",
+      "RAM (dòng máy)": "16 GB (N5I5530W1)",
+      "SSD (dòng máy)": "512 GB (N5I5530W1)",
+      "Màn hình (dòng máy)": "15,6 inch Full HD 120 Hz (N5I5530W1)"
     },
     "description": "Dell Inspiron 15 3530 là lựa chọn hướng đến học tập và công việc văn phòng. Màn hình 15,6 inch tạo không gian thoải mái khi soạn thảo tài liệu, xử lý bảng tính hoặc học trực tuyến.",
-    "source": "https://www.dell.com/support/product-details/en-vn/product/inspiron-15-3530-laptop/resources/manuals",
+    "source": "https://www.thegioididong.com/laptop/dell-inspiron-15-3530-i5-n5i5530w1",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Laptop dành cho văn phòng, học tập và xử lý bảng tính. Cấu hình bộ xử lý theo ảnh niêm yết; liên hệ để xác nhận phiên bản."
+    "previous_description": "Laptop dành cho văn phòng, học tập và xử lý bảng tính. Cấu hình bộ xử lý theo ảnh niêm yết; liên hệ để xác nhận phiên bản.",
+    "previous_summaries": [
+      "CPU: Intel Core i5-1334U (theo mã ảnh niêm yết)<br>Màn hình: 15,6 inch<br>Cấu hình tùy phiên bản: RAM, SSD, độ phân giải và GPU cần xác nhận"
+    ]
   },
   "BH-TECH-P010": {
     "name": "Dell Latitude 3450",
     "spec": {
-      "CPU": "Intel Core i7-1355U (theo mã ảnh niêm yết)",
-      "Màn hình": "14 inch",
-      "Cấu hình tùy phiên bản": "RAM và SSD cần xác nhận"
+      "CPU": "Intel Core i7-1355U",
+      "RAM (dòng máy)": "16 GB (71058806)",
+      "SSD (dòng máy)": "512 GB (71058806)",
+      "Màn hình (dòng máy)": "14 inch Full HD (71058806)"
     },
     "description": "Dell Latitude 3450 mang phong cách laptop doanh nghiệp với màn hình 14 inch. Thiết kế gọn gàng phù hợp làm việc di động, soạn thảo tài liệu và họp trực tuyến.",
-    "source": "https://www.dell.com/en-us/shop/cty/pdp/spd/latitude-14-3450-laptop",
+    "source": "https://www.thegioididong.com/laptop/dell-latitude-3450-i7-71058806",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Laptop doanh nghiệp nhỏ gọn cho công việc di động và họp trực tuyến."
+    "previous_description": "Laptop doanh nghiệp nhỏ gọn cho công việc di động và họp trực tuyến.",
+    "previous_summaries": [
+      "CPU: Intel Core i7-1355U (theo mã ảnh niêm yết)<br>Màn hình: 14 inch<br>Cấu hình tùy phiên bản: RAM và SSD cần xác nhận"
+    ]
   },
   "BH-TECH-P011": {
     "name": "AirPods 4 ANC",
@@ -155,7 +191,10 @@
     "source": "https://www.apple.com/airpods/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Thiết kế không nút silicone, hỗ trợ giảm tiếng ồn và chuyển đổi chế độ nghe."
+    "previous_description": "Thiết kế không nút silicone, hỗ trợ giảm tiếng ồn và chuyển đổi chế độ nghe.",
+    "previous_summaries": [
+      "Kiểu máy: Tai nghe true wireless dạng mở<br>Chip: Apple H2<br>Chống ồn: ANC, chế độ xuyên âm<br>Cổng kết nối: Hộp sạc USB-C<br>Kết nối: Bluetooth"
+    ]
   },
   "BH-TECH-P012": {
     "name": "AirPods Pro 3",
@@ -170,58 +209,73 @@
     "source": "https://www.apple.com/airpods/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Tai nghe có nút đệm, hỗ trợ chống ồn và nghe nhạc khi di chuyển."
+    "previous_description": "Tai nghe có nút đệm, hỗ trợ chống ồn và nghe nhạc khi di chuyển.",
+    "previous_summaries": [
+      "Kiểu máy: Tai nghe true wireless in-ear<br>Chip: Apple H2<br>Chống ồn: ANC, xuyên âm<br>Cổng kết nối: Hộp sạc USB-C<br>Tính năng: Theo dõi nhịp tim khi tập luyện"
+    ]
   },
   "BH-TECH-P013": {
     "name": "Củ sạc iPhone USB-C",
     "spec": {
       "Cổng kết nối": "USB-C",
       "Kiểu máy": "Củ sạc",
-      "Tương thích": "Thiết bị hỗ trợ sạc USB-C",
-      "Cấu hình tùy phiên bản": "Công suất cần xác nhận"
+      "Tương thích": "Thiết bị hỗ trợ sạc USB-C"
     },
     "description": "Củ sạc USB-C là phụ kiện tiện lợi để bổ sung nguồn điện cho thiết bị tương thích. Thiết kế nhỏ gọn thuận tiện sử dụng tại nhà, nơi làm việc hoặc mang theo trong túi.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Dùng kết hợp cáp sạc phù hợp với thiết bị; kiểm tra công suất trước khi chọn."
+    "previous_description": "Dùng kết hợp cáp sạc phù hợp với thiết bị; kiểm tra công suất trước khi chọn.",
+    "previous_summaries": [
+      "Cổng kết nối: USB-C<br>Kiểu máy: Củ sạc<br>Tương thích: Thiết bị hỗ trợ sạc USB-C<br>Cấu hình tùy phiên bản: Công suất cần xác nhận"
+    ]
   },
   "BH-TECH-P014": {
     "name": "Ốp lưng Samsung",
     "spec": {
       "Kiểu máy": "Ốp bảo vệ",
-      "Tương thích": "Điện thoại Samsung đúng model; cần xác nhận kích thước"
+      "Tương thích": "Điện thoại Samsung theo model ốp"
     },
     "description": "Ốp lưng Samsung hỗ trợ bảo vệ mặt lưng và các cạnh điện thoại trong quá trình sử dụng. Đây là phụ kiện thiết thực để giữ thiết bị gọn gàng khi mang theo mỗi ngày.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Bảo vệ mặt lưng và cạnh máy trong sử dụng hằng ngày."
+    "previous_description": "Bảo vệ mặt lưng và cạnh máy trong sử dụng hằng ngày.",
+    "previous_summaries": [
+      "Kiểu máy: Ốp bảo vệ<br>Tương thích: Điện thoại Samsung đúng model; cần xác nhận kích thước"
+    ]
   },
   "BH-TECH-P015": {
     "name": "Pin dự phòng Anker 335",
     "spec": {
       "Pin": "20000 mAh",
       "Kiểu máy": "Pin dự phòng",
-      "Cấu hình tùy phiên bản": "Công suất và số cổng theo mã sản phẩm"
+      "Công suất tối đa": "20 W",
+      "Cổng kết nối": "3 cổng USB"
     },
     "description": "Anker 335 có dung lượng 20.000 mAh, phù hợp bổ sung năng lượng cho thiết bị khi di chuyển. Thiết kế pin dự phòng giúp chủ động hơn trong những chuyến đi dài.",
-    "source": "",
+    "source": "https://www.anker.com/vn/products/a1288",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Bổ sung nguồn điện khi di chuyển, dùng với cáp phù hợp."
+    "previous_description": "Bổ sung nguồn điện khi di chuyển, dùng với cáp phù hợp.",
+    "previous_summaries": [
+      "Pin: 20000 mAh<br>Kiểu máy: Pin dự phòng<br>Cấu hình tùy phiên bản: Công suất và số cổng theo mã sản phẩm"
+    ]
   },
   "BH-TECH-P016": {
     "name": "Giá đỡ điện thoại",
     "spec": {
       "Kiểu máy": "Giá đỡ",
-      "Tương thích": "Điện thoại; kiểm tra kích thước và độ dày"
+      "Tương thích": "Điện thoại di động"
     },
     "description": "Giá đỡ điện thoại giúp bố trí thiết bị thuận tiện trên bàn làm việc. Phụ kiện hữu ích khi xem video, gọi video hoặc theo dõi nội dung mà không cần cầm máy liên tục.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Giữ điện thoại thuận tiện khi xem video, gọi video hoặc làm việc tại bàn."
+    "previous_description": "Giữ điện thoại thuận tiện khi xem video, gọi video hoặc làm việc tại bàn.",
+    "previous_summaries": [
+      "Kiểu máy: Giá đỡ<br>Tương thích: Điện thoại; kiểm tra kích thước và độ dày"
+    ]
   },
   "BH-TECH-P017": {
     "name": "iPhone 12",
@@ -236,7 +290,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Thiết kế cạnh phẳng, hỗ trợ mạng 5G và chụp ảnh hằng ngày."
+    "previous_description": "Thiết kế cạnh phẳng, hỗ trợ mạng 5G và chụp ảnh hằng ngày.",
+    "previous_summaries": [
+      "Chip: Apple A14 Bionic<br>Màn hình: 6,1 inch OLED Super Retina XDR<br>Camera: 12 MP chính, 12 MP góc rộng<br>Cổng kết nối: Lightning<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P018": {
     "name": "iPhone 12 Pro Max",
@@ -251,7 +308,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình lớn, hệ thống camera Pro với ống kính tele."
+    "previous_description": "Màn hình lớn, hệ thống camera Pro với ống kính tele.",
+    "previous_summaries": [
+      "Chip: Apple A14 Bionic<br>Màn hình: 6,7 inch OLED Super Retina XDR<br>Camera: Ba camera 12 MP, LiDAR<br>Cổng kết nối: Lightning<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P019": {
     "name": "iPhone 13",
@@ -266,7 +326,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Phù hợp liên lạc, xem nội dung và chụp ảnh với hệ thống camera kép."
+    "previous_description": "Phù hợp liên lạc, xem nội dung và chụp ảnh với hệ thống camera kép.",
+    "previous_summaries": [
+      "Chip: Apple A15 Bionic<br>Màn hình: 6,1 inch OLED Super Retina XDR<br>Camera: Hai camera 12 MP<br>Cổng kết nối: Lightning<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P020": {
     "name": "iPhone 13 Pro Max",
@@ -281,7 +344,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình lớn tần số quét thích ứng, hỗ trợ chụp ảnh và quay video."
+    "previous_description": "Màn hình lớn tần số quét thích ứng, hỗ trợ chụp ảnh và quay video.",
+    "previous_summaries": [
+      "Chip: Apple A15 Bionic<br>Màn hình: 6,7 inch OLED Super Retina XDR, ProMotion 120 Hz<br>Camera: Ba camera 12 MP, LiDAR<br>Cổng kết nối: Lightning<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P021": {
     "name": "iPhone 14 Plus",
@@ -296,7 +362,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình lớn phù hợp đọc, xem phim và sử dụng hằng ngày."
+    "previous_description": "Màn hình lớn phù hợp đọc, xem phim và sử dụng hằng ngày.",
+    "previous_summaries": [
+      "Chip: Apple A15 Bionic<br>Màn hình: 6,7 inch OLED Super Retina XDR<br>Camera: Hai camera 12 MP<br>Cổng kết nối: Lightning<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P022": {
     "name": "iPhone 14 Pro Max",
@@ -311,7 +380,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Dynamic Island, màn hình luôn bật và hệ thống camera Pro."
+    "previous_description": "Dynamic Island, màn hình luôn bật và hệ thống camera Pro.",
+    "previous_summaries": [
+      "Chip: Apple A16 Bionic<br>Màn hình: 6,7 inch OLED Super Retina XDR, ProMotion 120 Hz<br>Camera: 48 MP chính, 12 MP góc rộng, 12 MP tele<br>Cổng kết nối: Lightning<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P023": {
     "name": "iPhone 15 Plus",
@@ -326,7 +398,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình rộng và Dynamic Island, tiện xem nội dung."
+    "previous_description": "Màn hình rộng và Dynamic Island, tiện xem nội dung.",
+    "previous_summaries": [
+      "Chip: Apple A16 Bionic<br>Màn hình: 6,7 inch OLED Super Retina XDR<br>Camera: 48 MP chính, 12 MP góc rộng<br>Cổng kết nối: USB-C<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P024": {
     "name": "iPhone 15 Pro",
@@ -341,7 +416,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Khung titan, nút Tác vụ và hệ thống camera Pro."
+    "previous_description": "Khung titan, nút Tác vụ và hệ thống camera Pro.",
+    "previous_summaries": [
+      "Chip: Apple A17 Pro<br>Màn hình: 6,1 inch OLED Super Retina XDR, ProMotion 120 Hz<br>Camera: 48 MP chính, 12 MP góc rộng, 12 MP tele<br>Cổng kết nối: USB-C<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P025": {
     "name": "iPhone 15 Pro Max",
@@ -356,7 +434,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình lớn, khung titan và ống kính tele 5x."
+    "previous_description": "Màn hình lớn, khung titan và ống kính tele 5x.",
+    "previous_summaries": [
+      "Chip: Apple A17 Pro<br>Màn hình: 6,7 inch OLED Super Retina XDR, ProMotion 120 Hz<br>Camera: 48 MP chính, 12 MP góc rộng, 12 MP tele 5x<br>Cổng kết nối: USB-C<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P026": {
     "name": "iPhone 16 Pro",
@@ -371,7 +452,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Hỗ trợ Điều khiển camera và quay video chất lượng cao."
+    "previous_description": "Hỗ trợ Điều khiển camera và quay video chất lượng cao.",
+    "previous_summaries": [
+      "Chip: Apple A18 Pro<br>Màn hình: 6,3 inch OLED Super Retina XDR, ProMotion 120 Hz<br>Camera: 48 MP chính, 48 MP góc rộng, 12 MP tele 5x<br>Cổng kết nối: USB-C<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P027": {
     "name": "iPhone 16 Pro Max",
@@ -386,7 +470,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình rộng, hệ thống camera Pro và nút Điều khiển camera."
+    "previous_description": "Màn hình rộng, hệ thống camera Pro và nút Điều khiển camera.",
+    "previous_summaries": [
+      "Chip: Apple A18 Pro<br>Màn hình: 6,9 inch OLED Super Retina XDR, ProMotion 120 Hz<br>Camera: 48 MP chính, 48 MP góc rộng, 12 MP tele 5x<br>Cổng kết nối: USB-C<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P028": {
     "name": "iPhone 17",
@@ -401,7 +488,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình ProMotion và hệ thống camera kép, phù hợp nhu cầu đa dạng."
+    "previous_description": "Màn hình ProMotion và hệ thống camera kép, phù hợp nhu cầu đa dạng.",
+    "previous_summaries": [
+      "Chip: Apple A19<br>Màn hình: 6,3 inch OLED Super Retina XDR, ProMotion 120 Hz<br>Camera: 48 MP chính, 48 MP góc rộng<br>Cổng kết nối: USB-C<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P029": {
     "name": "iPhone 17 Pro",
@@ -416,7 +506,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Dòng Pro với hiệu năng cao và nhiều lựa chọn tiêu cự."
+    "previous_description": "Dòng Pro với hiệu năng cao và nhiều lựa chọn tiêu cự.",
+    "previous_summaries": [
+      "Chip: Apple A19 Pro<br>Màn hình: 6,3 inch OLED Super Retina XDR, ProMotion 120 Hz<br>Camera: Hệ thống ba camera Fusion 48 MP<br>Cổng kết nối: USB-C<br>Kết nối: 5G"
+    ]
   },
   "BH-TECH-P030": {
     "name": "Samsung Galaxy S10",
@@ -424,13 +517,16 @@
       "Màn hình": "6,1 inch Dynamic AMOLED",
       "Camera": "Ba camera sau",
       "Pin": "3400 mAh",
-      "Cấu hình tùy phiên bản": "Exynos 9820 hoặc Snapdragon 855 theo thị trường"
+      "Chip (dòng máy)": "Exynos 9820 / Snapdragon 855"
     },
     "description": "Galaxy S10 mang đến màn hình Dynamic AMOLED 6,1 inch cùng hệ thống ba camera sau. Camera góc rộng và tele giúp linh hoạt lưu giữ nhiều khung cảnh.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Điện thoại màn hình AMOLED với camera góc rộng và tele."
+    "previous_description": "Điện thoại màn hình AMOLED với camera góc rộng và tele.",
+    "previous_summaries": [
+      "Màn hình: 6,1 inch Dynamic AMOLED<br>Camera: Ba camera sau<br>Pin: 3400 mAh<br>Cấu hình tùy phiên bản: Exynos 9820 hoặc Snapdragon 855 theo thị trường"
+    ]
   },
   "BH-TECH-P031": {
     "name": "Samsung Galaxy S21",
@@ -438,13 +534,16 @@
       "Màn hình": "6,2 inch Dynamic AMOLED 2X, 120 Hz",
       "Pin": "4000 mAh",
       "Kết nối": "5G, USB-C",
-      "Cấu hình tùy phiên bản": "Exynos 2100 hoặc Snapdragon 888 theo thị trường"
+      "Chip (dòng máy)": "Exynos 2100 / Snapdragon 888"
     },
     "description": "Galaxy S21 kết hợp thiết kế gọn với màn hình Dynamic AMOLED 2X 120 Hz. Sản phẩm hướng đến trải nghiệm giải trí, xem nội dung và liên lạc hằng ngày.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Thiết kế gọn, màn hình mượt, phù hợp giải trí và sử dụng hằng ngày."
+    "previous_description": "Thiết kế gọn, màn hình mượt, phù hợp giải trí và sử dụng hằng ngày.",
+    "previous_summaries": [
+      "Màn hình: 6,2 inch Dynamic AMOLED 2X, 120 Hz<br>Pin: 4000 mAh<br>Kết nối: 5G, USB-C<br>Cấu hình tùy phiên bản: Exynos 2100 hoặc Snapdragon 888 theo thị trường"
+    ]
   },
   "BH-TECH-P032": {
     "name": "Samsung Galaxy A16",
@@ -453,13 +552,16 @@
       "Camera": "50 MP chính",
       "Pin": "5000 mAh",
       "Sạc": "25 W",
-      "Cấu hình tùy phiên bản": "4G/5G và chip cần xác nhận theo mã máy"
+      "Kết nối (dòng máy)": "4G / 5G"
     },
     "description": "Galaxy A16 sở hữu màn hình Super AMOLED 6,7 inch cùng pin 5000 mAh. Camera chính 50 MP phù hợp ghi lại những khoảnh khắc trong cuộc sống.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Màn hình lớn, pin dung lượng cao cho nhu cầu phổ thông."
+    "previous_description": "Màn hình lớn, pin dung lượng cao cho nhu cầu phổ thông.",
+    "previous_summaries": [
+      "Màn hình: 6,7 inch Super AMOLED, 90 Hz<br>Camera: 50 MP chính<br>Pin: 5000 mAh<br>Sạc: 25 W<br>Cấu hình tùy phiên bản: 4G/5G và chip cần xác nhận theo mã máy"
+    ]
   },
   "BH-TECH-P033": {
     "name": "Samsung Galaxy Z Fold6",
@@ -474,7 +576,10 @@
     "source": "https://www.samsung.com/us/support/answer/ANS10003457/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Thiết kế gập mở như máy tính bảng, tiện đa nhiệm và đọc tài liệu."
+    "previous_description": "Thiết kế gập mở như máy tính bảng, tiện đa nhiệm và đọc tài liệu.",
+    "previous_summaries": [
+      "Chip: Snapdragon 8 Gen 3 for Galaxy<br>Màn hình: 7,6 inch bên trong, 6,3 inch bên ngoài<br>Pin: 4400 mAh<br>Kết nối: 5G, USB-C<br>Tính năng: Hỗ trợ S Pen Fold Edition"
+    ]
   },
   "BH-TECH-P034": {
     "name": "OPPO A5x",
@@ -482,26 +587,34 @@
       "Màn hình": "6,67 inch LCD",
       "Pin": "6000 mAh",
       "Sạc": "SUPERVOOC 45 W",
-      "Cấu hình tùy phiên bản": "4G/5G và chip cần xác nhận"
+      "Chip (dòng máy)": "Snapdragon 6s 4G Gen 1 (bản 4G)",
+      "Kết nối (dòng máy)": "4G (bản Việt Nam)"
     },
     "description": "OPPO A5x hướng đến nhu cầu sử dụng hằng ngày với màn hình 6,67 inch và pin 6000 mAh. Sạc SUPERVOOC 45 W hỗ trợ bổ sung năng lượng khi cần.",
     "source": "https://www.oppo.com/vn/smartphones/series-a/a5x/specs/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Ưu tiên thời lượng pin và tác vụ hằng ngày."
+    "previous_description": "Ưu tiên thời lượng pin và tác vụ hằng ngày.",
+    "previous_summaries": [
+      "Màn hình: 6,67 inch LCD<br>Pin: 6000 mAh<br>Sạc: SUPERVOOC 45 W<br>Cấu hình tùy phiên bản: 4G/5G và chip cần xác nhận"
+    ]
   },
   "BH-TECH-P035": {
     "name": "Dell Inspiron 15 3520 i7",
     "spec": {
       "CPU": "Intel Core i7-1255U",
-      "Màn hình": "15,6 inch",
-      "Cấu hình tùy phiên bản": "RAM, SSD, màn hình và GPU cần xác nhận"
+      "RAM (dòng máy)": "16 GB (N3520-i7U165W11BLU-FP)",
+      "SSD (dòng máy)": "512 GB (N3520-i7U165W11BLU-FP)",
+      "Màn hình (dòng máy)": "15,6 inch Full HD 120 Hz (N3520-i7U165W11BLU-FP)"
     },
     "description": "Dell Inspiron 15 3520 i7 kết hợp bộ xử lý Intel Core i7 thế hệ 12 với màn hình 15,6 inch. Đây là dòng laptop hướng đến học tập, công việc văn phòng và đa nhiệm.",
-    "source": "https://www.dell.com/en-us/shop/dell-laptops/inspiron-15-laptop/spd/inspiron-15-3520-laptop/nn3520gsjms",
+    "source": "https://www.thegioididong.com/laptop/dell-inspiron-15-3520-i7-n3520i7u165w11blufp/",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Laptop học tập và làm việc, bộ xử lý Intel thế hệ 12."
+    "previous_description": "Laptop học tập và làm việc, bộ xử lý Intel thế hệ 12.",
+    "previous_summaries": [
+      "CPU: Intel Core i7-1255U<br>Màn hình: 15,6 inch<br>Cấu hình tùy phiên bản: RAM, SSD, màn hình và GPU cần xác nhận"
+    ]
   },
   "BH-TECH-P036": {
     "name": "Samsung Galaxy Watch8",
@@ -509,13 +622,16 @@
       "Kiểu máy": "Đồng hồ thông minh",
       "Màn hình": "Super AMOLED",
       "Kết nối": "Bluetooth; LTE tùy phiên bản",
-      "Cấu hình tùy phiên bản": "Kích thước 40 hoặc 44 mm"
+      "Kích thước (dòng máy)": "40 hoặc 44 mm"
     },
     "description": "Galaxy Watch8 hỗ trợ theo dõi vận động, giấc ngủ và nhận thông báo từ điện thoại tương thích. Màn hình Super AMOLED tạo điểm nhấn cho thiết kế đồng hồ thông minh.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Hỗ trợ theo dõi vận động, giấc ngủ và thông báo từ điện thoại tương thích."
+    "previous_description": "Hỗ trợ theo dõi vận động, giấc ngủ và thông báo từ điện thoại tương thích.",
+    "previous_summaries": [
+      "Kiểu máy: Đồng hồ thông minh<br>Màn hình: Super AMOLED<br>Kết nối: Bluetooth; LTE tùy phiên bản<br>Cấu hình tùy phiên bản: Kích thước 40 hoặc 44 mm"
+    ]
   },
   "BH-TECH-P037": {
     "name": "Samsung Galaxy Fit3",
@@ -529,242 +645,301 @@
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Vòng đeo nhẹ, phù hợp theo dõi hoạt động thường ngày."
+    "previous_description": "Vòng đeo nhẹ, phù hợp theo dõi hoạt động thường ngày.",
+    "previous_summaries": [
+      "Màn hình: 1,6 inch AMOLED<br>Kiểu máy: Vòng đeo theo dõi vận động<br>Kết nối: Bluetooth<br>Tính năng: Theo dõi luyện tập, giấc ngủ, thông báo"
+    ]
   },
   "BH-TECH-P038": {
     "name": "Dây đồng hồ Zobo G1",
     "spec": {
-      "Chất liệu": "Silicone (theo ảnh sản phẩm)",
+      "Chất liệu": "Silicone",
       "Kiểu máy": "Dây thay thế",
-      "Tương thích": "Kiểm tra kích thước chốt và model đồng hồ"
+      "Tương thích": "Đồng hồ có chốt dây tương thích"
     },
     "description": "Dây đồng hồ Zobo G1 là phụ kiện thay thế giúp làm mới diện mạo đồng hồ. Chất liệu silicone hướng đến cảm giác đeo linh hoạt trong sinh hoạt hằng ngày.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Dây thay thế linh hoạt; đối chiếu kích thước trước khi đặt mua."
+    "previous_description": "Dây thay thế linh hoạt; đối chiếu kích thước trước khi đặt mua.",
+    "previous_summaries": [
+      "Chất liệu: Silicone (theo ảnh sản phẩm)<br>Kiểu máy: Dây thay thế<br>Tương thích: Kiểm tra kích thước chốt và model đồng hồ"
+    ]
   },
   "BH-TECH-P039": {
     "name": "Củ sạc nhanh Samsung",
     "spec": {
       "Kiểu máy": "Củ sạc",
-      "Tương thích": "Thiết bị Samsung tương thích",
-      "Cấu hình tùy phiên bản": "Công suất và giao thức sạc cần xác nhận"
+      "Tương thích": "Thiết bị Samsung tương thích"
     },
     "description": "Củ sạc nhanh Samsung là phụ kiện bổ sung năng lượng cho thiết bị tương thích. Thiết kế tiện dụng phù hợp bố trí tại bàn làm việc hoặc mang theo khi di chuyển.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn."
+    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Củ sạc<br>Tương thích: Thiết bị Samsung tương thích<br>Cấu hình tùy phiên bản: Công suất và giao thức sạc cần xác nhận"
+    ]
   },
   "BH-TECH-P040": {
     "name": "Cáp sạc Samsung USB-C",
     "spec": {
       "Kiểu máy": "Cáp sạc",
-      "Tương thích": "Thiết bị USB-C",
-      "Cấu hình tùy phiên bản": "Đầu còn lại, chiều dài và công suất cần xác nhận"
+      "Tương thích": "Thiết bị USB-C"
     },
     "description": "Cáp sạc Samsung USB-C hỗ trợ kết nối thiết bị có cổng USB-C với nguồn điện phù hợp. Phụ kiện thiết thực để sử dụng tại nhà, văn phòng và khi đi xa.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn."
+    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Cáp sạc<br>Tương thích: Thiết bị USB-C<br>Cấu hình tùy phiên bản: Đầu còn lại, chiều dài và công suất cần xác nhận"
+    ]
   },
   "BH-TECH-P041": {
     "name": "Cáp sạc iPhone",
     "spec": {
       "Kiểu máy": "Cáp sạc",
       "Tương thích": "iPhone phù hợp đầu cắm",
-      "Cấu hình tùy phiên bản": "Lightning hoặc USB-C cần xác nhận"
+      "Cổng kết nối (dòng máy)": "Lightning / USB-C"
     },
     "description": "Cáp sạc iPhone là phụ kiện kết nối điện thoại với nguồn điện tương thích. Có thể sử dụng như dây sạc thay thế hoặc dự phòng khi di chuyển.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn."
+    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Cáp sạc<br>Tương thích: iPhone phù hợp đầu cắm<br>Cấu hình tùy phiên bản: Lightning hoặc USB-C cần xác nhận"
+    ]
   },
   "BH-TECH-P042": {
     "name": "Dây sạc iPhone 15/16 USB-C",
     "spec": {
       "Kiểu máy": "Cáp sạc USB-C",
-      "Tương thích": "iPhone 15 và 16",
-      "Cấu hình tùy phiên bản": "Chiều dài và công suất cần xác nhận"
+      "Tương thích": "iPhone 15 và 16"
     },
     "description": "Dây sạc USB-C dành cho iPhone 15 và iPhone 16 giúp kết nối điện thoại với nguồn điện phù hợp. Đây là phụ kiện thuận tiện cho nhu cầu sạc hằng ngày.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn."
+    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Cáp sạc USB-C<br>Tương thích: iPhone 15 và 16<br>Cấu hình tùy phiên bản: Chiều dài và công suất cần xác nhận"
+    ]
   },
   "BH-TECH-P043": {
     "name": "Ốp lưng iPhone",
     "spec": {
       "Kiểu máy": "Ốp bảo vệ",
-      "Tương thích": "iPhone đúng model",
-      "Cấu hình tùy phiên bản": "Kích thước cần xác nhận"
+      "Tương thích": "iPhone đúng model"
     },
     "description": "Ốp lưng iPhone hỗ trợ bảo vệ mặt lưng và các cạnh điện thoại khỏi tác động trong sinh hoạt thường ngày. Phụ kiện giúp thiết bị có diện mạo gọn gàng khi mang theo.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Hỗ trợ bảo vệ điện thoại trong quá trình sử dụng. Vui lòng đối chiếu model trước khi chọn."
+    "previous_description": "Hỗ trợ bảo vệ điện thoại trong quá trình sử dụng. Vui lòng đối chiếu model trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Ốp bảo vệ<br>Tương thích: iPhone đúng model<br>Cấu hình tùy phiên bản: Kích thước cần xác nhận"
+    ]
   },
   "BH-TECH-P044": {
     "name": "Ốp lưng iPhone 17",
     "spec": {
       "Kiểu máy": "Ốp bảo vệ",
-      "Tương thích": "iPhone 17",
-      "Cấu hình tùy phiên bản": "Kiểm tra phiên bản trước khi mua"
+      "Tương thích": "iPhone 17"
     },
     "description": "Ốp lưng dành cho iPhone 17 giúp bảo vệ mặt lưng và cạnh máy trong quá trình sử dụng. Thiết kế hướng đến nhu cầu bảo vệ điện thoại hằng ngày.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Hỗ trợ bảo vệ điện thoại trong quá trình sử dụng. Vui lòng đối chiếu model trước khi chọn."
+    "previous_description": "Hỗ trợ bảo vệ điện thoại trong quá trình sử dụng. Vui lòng đối chiếu model trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Ốp bảo vệ<br>Tương thích: iPhone 17<br>Cấu hình tùy phiên bản: Kiểm tra phiên bản trước khi mua"
+    ]
   },
   "BH-TECH-P045": {
     "name": "Ốp lưng silicon",
     "spec": {
       "Kiểu máy": "Ốp bảo vệ",
-      "Tương thích": "Điện thoại đúng kích thước",
-      "Cấu hình tùy phiên bản": "Model cần xác nhận"
+      "Tương thích": "Điện thoại đúng kích thước"
     },
     "description": "Ốp lưng silicone là phụ kiện bảo vệ mặt lưng và các cạnh điện thoại. Chất liệu mềm dẻo phù hợp thao tác tháo lắp trong quá trình sử dụng.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Hỗ trợ bảo vệ điện thoại trong quá trình sử dụng. Vui lòng đối chiếu model trước khi chọn."
+    "previous_description": "Hỗ trợ bảo vệ điện thoại trong quá trình sử dụng. Vui lòng đối chiếu model trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Ốp bảo vệ<br>Tương thích: Điện thoại đúng kích thước<br>Cấu hình tùy phiên bản: Model cần xác nhận"
+    ]
   },
   "BH-TECH-P046": {
     "name": "Bộ củ và dây sạc iPhone",
     "spec": {
       "Kiểu máy": "Bộ sạc và cáp",
-      "Tương thích": "iPhone tương thích",
-      "Cấu hình tùy phiên bản": "Đầu cắm và công suất cần xác nhận"
+      "Tương thích": "iPhone tương thích"
     },
     "description": "Bộ củ và dây sạc iPhone kết hợp hai phụ kiện cần thiết để bổ sung nguồn điện cho thiết bị tương thích. Bộ sản phẩm thuận tiện bố trí tại nhà hoặc nơi làm việc.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn."
+    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Bộ sạc và cáp<br>Tương thích: iPhone tương thích<br>Cấu hình tùy phiên bản: Đầu cắm và công suất cần xác nhận"
+    ]
   },
   "BH-TECH-P047": {
     "name": "Bộ sạc Samsung USB-C",
     "spec": {
       "Kiểu máy": "Bộ sạc USB-C",
-      "Tương thích": "Thiết bị Samsung USB-C",
-      "Cấu hình tùy phiên bản": "Công suất cần xác nhận"
+      "Tương thích": "Thiết bị Samsung USB-C"
     },
     "description": "Bộ sạc Samsung USB-C gồm các phụ kiện phục vụ nhu cầu sạc thiết bị USB-C tương thích. Giải pháp tiện lợi để bố trí nguồn sạc tại nơi làm việc hoặc trong gia đình.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn."
+    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Bộ sạc USB-C<br>Tương thích: Thiết bị Samsung USB-C<br>Cấu hình tùy phiên bản: Công suất cần xác nhận"
+    ]
   },
   "BH-TECH-P048": {
     "name": "Bộ củ dây sạc Samsung",
     "spec": {
       "Kiểu máy": "Bộ sạc và cáp",
-      "Tương thích": "Thiết bị Samsung tương thích",
-      "Cấu hình tùy phiên bản": "Đầu cắm và công suất cần xác nhận"
+      "Tương thích": "Thiết bị Samsung tương thích"
     },
     "description": "Bộ củ và dây sạc Samsung là lựa chọn phụ kiện đồng bộ cho nhu cầu bổ sung nguồn điện hằng ngày. Bộ sản phẩm phù hợp sử dụng với thiết bị tương thích tại nhà và văn phòng.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn."
+    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Bộ sạc và cáp<br>Tương thích: Thiết bị Samsung tương thích<br>Cấu hình tùy phiên bản: Đầu cắm và công suất cần xác nhận"
+    ]
   },
   "BH-TECH-P049": {
     "name": "Bộ sạc nhanh OPPO",
     "spec": {
       "Kiểu máy": "Bộ sạc và cáp",
-      "Tương thích": "Thiết bị OPPO tương thích",
-      "Cấu hình tùy phiên bản": "Công suất và giao thức cần xác nhận"
+      "Tương thích": "Thiết bị OPPO tương thích"
     },
     "description": "Bộ sạc nhanh OPPO hướng đến nhu cầu bổ sung nguồn điện cho điện thoại OPPO tương thích. Củ sạc và dây đi kèm thuận tiện sử dụng trong sinh hoạt hằng ngày.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn."
+    "previous_description": "Phụ kiện dùng để sạc thiết bị tương thích. Vui lòng đối chiếu đầu cắm và thông số thiết bị trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Bộ sạc và cáp<br>Tương thích: Thiết bị OPPO tương thích<br>Cấu hình tùy phiên bản: Công suất và giao thức cần xác nhận"
+    ]
   },
   "BH-TECH-P050": {
     "name": "Ốp lưng điện thoại trong suốt",
     "spec": {
       "Kiểu máy": "Ốp bảo vệ trong suốt",
-      "Tương thích": "Điện thoại đúng model",
-      "Cấu hình tùy phiên bản": "Kích thước cần xác nhận"
+      "Tương thích": "Điện thoại đúng model"
     },
     "description": "Ốp lưng trong suốt giúp bảo vệ mặt lưng điện thoại đồng thời giữ lại diện mạo vốn có của thiết bị. Thiết kế phù hợp người yêu thích phong cách đơn giản.",
     "source": "",
     "old_summary": "Giá tham khảo phục vụ đồ án thương mại điện tử.",
     "old_description": "Sản phẩm công nghệ có hình ảnh minh họa trong dự án BanHang. Có thể điều chỉnh giá và tồn kho tại Admin.",
-    "previous_description": "Hỗ trợ bảo vệ điện thoại trong quá trình sử dụng. Vui lòng đối chiếu model trước khi chọn."
+    "previous_description": "Hỗ trợ bảo vệ điện thoại trong quá trình sử dụng. Vui lòng đối chiếu model trước khi chọn.",
+    "previous_summaries": [
+      "Kiểu máy: Ốp bảo vệ trong suốt<br>Tương thích: Điện thoại đúng model<br>Cấu hình tùy phiên bản: Kích thước cần xác nhận"
+    ]
   },
   "BH-EXT-78": {
     "name": "MacBook Pro 14 inch M1 Pro – Space Gray",
     "spec": {
       "Chip": "Apple M1 Pro",
-      "Màn hình": "14,2 inch Liquid Retina XDR, ProMotion",
-      "Cấu hình tùy phiên bản": "RAM và SSD cần xác nhận",
-      "Cổng kết nối": "MagSafe 3, Thunderbolt 4, HDMI, SDXC"
+      "Màn hình": "14,2 inch Liquid Retina XDR 3024 × 1964, ProMotion 120 Hz",
+      "Cổng kết nối": "MagSafe 3, Thunderbolt 4, HDMI, SDXC",
+      "CPU (dòng máy)": "M1 Pro 8 hoặc 10 nhân",
+      "GPU (dòng máy)": "14 hoặc 16 nhân",
+      "RAM (dòng máy)": "16 hoặc 32 GB bộ nhớ hợp nhất",
+      "SSD (dòng máy)": "512 GB / 1 TB / 2 TB / 4 TB / 8 TB",
+      "Pin": "70 Wh"
     },
     "description": "MacBook Pro 14 inch M1 Pro kết hợp chip Apple M1 Pro và màn hình Liquid Retina XDR. Hệ thống cổng kết nối đa dạng thuận tiện cho công việc sáng tạo, lập trình và xử lý nhiều ứng dụng.",
-    "source": "",
+    "source": "https://support.apple.com/en-us/111902",
     "old_summary": "Laptop dành cho công việc sáng tạo, lập trình và xử lý đa nhiệm.",
     "old_description": "Laptop dành cho công việc sáng tạo, lập trình và xử lý đa nhiệm. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Laptop dành cho công việc sáng tạo, lập trình và xử lý đa nhiệm."
+    "previous_description": "Laptop dành cho công việc sáng tạo, lập trình và xử lý đa nhiệm.",
+    "previous_summaries": [
+      "Chip: Apple M1 Pro<br>Màn hình: 14,2 inch Liquid Retina XDR, ProMotion<br>Cấu hình tùy phiên bản: RAM và SSD cần xác nhận<br>Cổng kết nối: MagSafe 3, Thunderbolt 4, HDMI, SDXC"
+    ]
   },
   "BH-EXT-79": {
     "name": "ASUS Zenbook Pro Duo",
     "spec": {
       "Kiểu máy": "Laptop hai màn hình",
       "Tính năng": "ScreenPad Plus",
-      "Cấu hình tùy phiên bản": "CPU, GPU, RAM, SSD và kích thước màn hình cần xác nhận theo mã máy"
+      "Màn hình (dòng máy)": "15,6 inch OLED 4K cảm ứng (UX581)"
     },
     "description": "ASUS Zenbook Pro Duo nổi bật với thiết kế hai màn hình và ScreenPad Plus. Không gian hiển thị bổ sung giúp bố trí công cụ, tài liệu và ứng dụng linh hoạt khi sáng tạo nội dung.",
-    "source": "",
+    "source": "https://www.asus.com/laptops/for-creators/zenbook/zenbook-pro-duo-ux581/techspec/",
     "old_summary": "Laptop hai màn hình hỗ trợ làm việc đa nhiệm và sáng tạo nội dung.",
     "old_description": "Laptop hai màn hình hỗ trợ làm việc đa nhiệm và sáng tạo nội dung. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Màn hình phụ hỗ trợ bố trí ứng dụng, dòng máy hướng đến sáng tạo nội dung."
+    "previous_description": "Màn hình phụ hỗ trợ bố trí ứng dụng, dòng máy hướng đến sáng tạo nội dung.",
+    "previous_summaries": [
+      "Kiểu máy: Laptop hai màn hình<br>Tính năng: ScreenPad Plus<br>Cấu hình tùy phiên bản: CPU, GPU, RAM, SSD và kích thước màn hình cần xác nhận theo mã máy"
+    ]
   },
   "BH-EXT-80": {
     "name": "Huawei MateBook X Pro",
     "spec": {
-      "Kiểu máy": "Laptop mỏng nhẹ",
-      "Cấu hình tùy phiên bản": "Thế hệ CPU, RAM, SSD, màn hình cần xác nhận theo năm sản xuất"
+      "Kiểu máy": "Laptop mỏng nhẹ"
     },
     "description": "Huawei MateBook X Pro hướng đến người dùng yêu thích thiết kế laptop mỏng nhẹ. Dòng máy phù hợp công việc di động, soạn thảo tài liệu và giải trí trong không gian linh hoạt.",
     "source": "",
     "old_summary": "Laptop thiết kế mỏng nhẹ dành cho học tập và công việc.",
     "old_description": "Laptop thiết kế mỏng nhẹ dành cho học tập và công việc. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Dòng laptop cao cấp hướng đến công việc di động."
+    "previous_description": "Dòng laptop cao cấp hướng đến công việc di động.",
+    "previous_summaries": [
+      "Kiểu máy: Laptop mỏng nhẹ<br>Cấu hình tùy phiên bản: Thế hệ CPU, RAM, SSD, màn hình cần xác nhận theo năm sản xuất"
+    ]
   },
   "BH-EXT-81": {
     "name": "Lenovo Yoga 920",
     "spec": {
       "Kiểu máy": "Laptop xoay gập 2 trong 1",
-      "Màn hình": "13,9 inch cảm ứng",
       "GPU": "Intel UHD Graphics 620",
-      "Cấu hình tùy phiên bản": "Intel Core i5-8250U hoặc i7-8550U; RAM/SSD cần xác nhận"
+      "CPU (dòng máy)": "Intel Core i5-8250U / i7-8550U, 4 nhân 8 luồng",
+      "RAM (dòng máy)": "8 hoặc 16 GB DDR4-2400",
+      "SSD (dòng máy)": "256 GB / 512 GB / 1 TB PCIe",
+      "Màn hình (dòng máy)": "13,9 inch cảm ứng, Full HD hoặc UHD",
+      "Pin (dòng máy)": "70 Wh",
+      "Cổng kết nối (dòng máy)": "2 × Thunderbolt 3, USB-A, jack 3,5 mm"
     },
     "description": "Lenovo Yoga 920 nổi bật với bản lề xoay 360 độ và màn hình cảm ứng 13,9 inch. Thiết kế 2 trong 1 giúp chuyển đổi linh hoạt giữa chế độ laptop, trình chiếu và máy tính bảng, phù hợp học tập, làm việc và giải trí khi di chuyển.",
-    "source": "https://psref.lenovo.com/product/Yoga/Yoga_920_13IKB_Glass",
+    "source": "https://support.lenovo.com/ie/en/solutions/pd500004",
     "old_summary": "Laptop xoay gập 2 trong 1, phù hợp công việc di động.",
     "old_description": "Laptop xoay gập 2 trong 1, phù hợp công việc di động. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Thiết kế bản lề 360 độ, linh hoạt giữa chế độ laptop và máy tính bảng. Dòng Yoga 920 có nhiều cấu hình; cần xác nhận CPU, RAM và SSD cụ thể."
+    "previous_description": "Thiết kế bản lề 360 độ, linh hoạt giữa chế độ laptop và máy tính bảng. Dòng Yoga 920 có nhiều cấu hình; cần xác nhận CPU, RAM và SSD cụ thể.",
+    "previous_summaries": [
+      "Kiểu máy: Laptop xoay gập 2 trong 1<br>Màn hình: 13,9 inch cảm ứng<br>GPU: Intel UHD Graphics 620<br>Cấu hình tùy phiên bản: Intel Core i5-8250U hoặc i7-8550U; RAM/SSD cần xác nhận"
+    ]
   },
   "BH-EXT-82": {
     "name": "Dell XPS 13 9300",
     "spec": {
-      "Màn hình": "13,4 inch, tỷ lệ 16:10",
       "Kiểu máy": "Laptop mỏng nhẹ",
-      "Cấu hình tùy phiên bản": "Intel Core i3-1005G1, i5-1035G1 hoặc i7-1065G7; RAM và SSD cần xác nhận"
+      "CPU (dòng máy)": "Intel Core i3-1005G1 / i5-1035G1 / i7-1065G7",
+      "RAM (dòng máy)": "4 / 8 / 16 / 32 GB LPDDR4/LPDDR4X 3733 MHz, hàn trên bo mạch",
+      "SSD (dòng máy)": "M.2 PCIe NVMe, hỗ trợ đến 2 TB",
+      "Màn hình (dòng máy)": "13,4 inch FHD+ 1920 × 1200 hoặc UHD+ 3840 × 2400",
+      "GPU (dòng máy)": "Intel UHD Graphics / Intel Iris Plus Graphics",
+      "Pin (dòng máy)": "52 Wh",
+      "Cổng kết nối (dòng máy)": "2 × Thunderbolt 3, microSD, jack 3,5 mm",
+      "Trọng lượng (dòng máy)": "Tối đa 1,307 kg"
     },
     "description": "Dell XPS 13 9300 kết hợp thiết kế nhỏ gọn với màn hình 13,4 inch tỷ lệ 16:10. Không gian hiển thị thuận tiện cho đọc tài liệu, soạn thảo và làm việc di động.",
-    "source": "https://www.dell.com/en-us/shop/dell-laptops/xps-9300-laptop/spd/xps-13-9300-laptop",
+    "source": "https://www.dell.com/support/manuals/en-us/xps-13-9300-laptop/xps-13-9300-setup-and-specifications/dimensions-and-weight?guid=guid-a2ec334b-aeb0-402e-a579-9d896d8c2df0&lang=en-us",
     "old_summary": "Laptop nhỏ gọn dành cho học tập, văn phòng và di chuyển.",
     "old_description": "Laptop nhỏ gọn dành cho học tập, văn phòng và di chuyển. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Laptop nhỏ gọn, thích hợp làm việc di động. Dòng XPS 13 9300 có nhiều lựa chọn cấu hình."
+    "previous_description": "Laptop nhỏ gọn, thích hợp làm việc di động. Dòng XPS 13 9300 có nhiều lựa chọn cấu hình.",
+    "previous_summaries": [
+      "Màn hình: 13,4 inch, tỷ lệ 16:10<br>Kiểu máy: Laptop mỏng nhẹ<br>Cấu hình tùy phiên bản: Intel Core i3-1005G1, i5-1035G1 hoặc i7-1065G7; RAM và SSD cần xác nhận"
+    ]
   },
   "BH-EXT-123": {
     "name": "iPhone 13 Pro",
@@ -778,19 +953,27 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Điện thoại Apple dòng Pro; lựa chọn dung lượng theo giá niêm yết mẫu.",
     "old_description": "Điện thoại Apple dòng Pro; lựa chọn dung lượng theo giá niêm yết mẫu. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Dòng Pro có màn hình tần số quét thích ứng và hệ thống camera ba ống kính."
+    "previous_description": "Dòng Pro có màn hình tần số quét thích ứng và hệ thống camera ba ống kính.",
+    "previous_summaries": [
+      "Chip: Apple A15 Bionic<br>Màn hình: 6,1 inch OLED Super Retina XDR, ProMotion 120 Hz<br>Camera: Ba camera 12 MP, LiDAR<br>Kết nối: 5G, Lightning"
+    ]
   },
   "BH-EXT-125": {
     "name": "OPPO A57",
     "spec": {
       "Màn hình": "6,56 inch LCD (bản A57 2022)",
-      "Cấu hình tùy phiên bản": "Năm phát hành, chip, RAM và pin cần xác nhận"
+      "Chip (dòng máy)": "MediaTek Helio G35 (A57 2022)",
+      "Pin (dòng máy)": "5000 mAh (A57 2022)",
+      "Sạc (dòng máy)": "33 W SUPERVOOC (A57 2022)"
     },
     "description": "OPPO A57 hướng đến nhu cầu liên lạc, học tập và giải trí thường ngày. Đây là dòng điện thoại phổ thông dành cho người dùng ưu tiên các tác vụ thiết yếu.",
-    "source": "",
+    "source": "https://www.oppo.com/vn/smartphones/series-a/a57/specs/",
     "old_summary": "Điện thoại phổ thông phục vụ các tác vụ hằng ngày.",
     "old_description": "Điện thoại phổ thông phục vụ các tác vụ hằng ngày. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Điện thoại phổ thông phục vụ liên lạc và giải trí."
+    "previous_description": "Điện thoại phổ thông phục vụ liên lạc và giải trí.",
+    "previous_summaries": [
+      "Màn hình: 6,56 inch LCD (bản A57 2022)<br>Cấu hình tùy phiên bản: Năm phát hành, chip, RAM và pin cần xác nhận"
+    ]
   },
   "BH-EXT-126": {
     "name": "OPPO F19 Pro+",
@@ -806,7 +989,10 @@
     "source": "",
     "old_summary": "Điện thoại OPPO hướng đến nhu cầu chụp ảnh và giải trí.",
     "old_description": "Điện thoại OPPO hướng đến nhu cầu chụp ảnh và giải trí. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Điện thoại hỗ trợ 5G với màn hình AMOLED và sạc nhanh."
+    "previous_description": "Điện thoại hỗ trợ 5G với màn hình AMOLED và sạc nhanh.",
+    "previous_summaries": [
+      "Chip: MediaTek Dimensity 800U<br>Màn hình: 6,43 inch AMOLED<br>Camera: 48 MP chính<br>Pin: 4310 mAh<br>Sạc: 50 W<br>Kết nối: 5G"
+    ]
   },
   "BH-EXT-128": {
     "name": "realme C35",
@@ -816,13 +1002,16 @@
       "Camera": "50 MP chính",
       "Pin": "5000 mAh",
       "Sạc": "18 W",
-      "Cấu hình tùy phiên bản": "RAM 4 hoặc 6 GB theo thị trường"
+      "RAM (dòng máy)": "4 hoặc 6 GB"
     },
     "description": "realme C35 sở hữu màn hình Full HD+ 6,6 inch cùng pin 5000 mAh. Camera chính 50 MP và không gian hiển thị rộng phù hợp nhu cầu học tập, giải trí và liên lạc.",
     "source": "https://www.realme.com/vn/realme-c35/specs",
     "old_summary": "Điện thoại phổ thông phù hợp nhu cầu liên lạc và học tập.",
     "old_description": "Điện thoại phổ thông phù hợp nhu cầu liên lạc và học tập. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Điện thoại phổ thông có màn hình rộng và pin dung lượng cao."
+    "previous_description": "Điện thoại phổ thông có màn hình rộng và pin dung lượng cao.",
+    "previous_summaries": [
+      "Chip: Unisoc T616<br>Màn hình: 6,6 inch Full HD+<br>Camera: 50 MP chính<br>Pin: 5000 mAh<br>Sạc: 18 W<br>Cấu hình tùy phiên bản: RAM 4 hoặc 6 GB theo thị trường"
+    ]
   },
   "BH-EXT-129": {
     "name": "realme X",
@@ -836,7 +1025,10 @@
     "source": "",
     "old_summary": "Điện thoại realme dành cho giải trí và sử dụng hằng ngày.",
     "old_description": "Điện thoại realme dành cho giải trí và sử dụng hằng ngày. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Màn hình không khuyết điểm camera trước, phù hợp xem nội dung."
+    "previous_description": "Màn hình không khuyết điểm camera trước, phù hợp xem nội dung.",
+    "previous_summaries": [
+      "Chip: Snapdragon 710<br>Màn hình: 6,53 inch AMOLED<br>Camera: 48 MP chính; camera trước bật lên<br>Pin: 3765 mAh"
+    ]
   },
   "BH-EXT-130": {
     "name": "realme XT",
@@ -851,47 +1043,60 @@
     "source": "https://www.realme.com/vn/realme-xt/specs",
     "old_summary": "Điện thoại realme hướng đến trải nghiệm chụp ảnh và xem nội dung.",
     "old_description": "Điện thoại realme hướng đến trải nghiệm chụp ảnh và xem nội dung. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Điện thoại với màn hình AMOLED và camera chính độ phân giải cao."
+    "previous_description": "Điện thoại với màn hình AMOLED và camera chính độ phân giải cao.",
+    "previous_summaries": [
+      "Chip: Snapdragon 712<br>Màn hình: 6,4 inch Super AMOLED Full HD+<br>Camera: 64 MP chính<br>Pin: 4000 mAh<br>Sạc: 20 W"
+    ]
   },
   "BH-EXT-134": {
     "name": "vivo S1",
     "spec": {
       "Kiểu máy": "Điện thoại thông minh",
-      "Cấu hình tùy phiên bản": "Phiên bản theo thị trường khác nhau; cần xác nhận chip, màn hình và RAM"
+      "Chip (dòng máy)": "MediaTek Helio P65 (bản quốc tế 2019)",
+      "Màn hình (dòng máy)": "6,38 inch Super AMOLED FHD+ (bản quốc tế 2019)",
+      "RAM (dòng máy)": "4 hoặc 6 GB",
+      "Dung lượng (dòng máy)": "64 hoặc 128 GB"
     },
     "description": "vivo S1 hướng đến người dùng yêu thích chụp ảnh, xem nội dung và liên lạc. Dòng điện thoại phù hợp nhu cầu giải trí và sử dụng các ứng dụng thường ngày.",
-    "source": "",
+    "source": "https://www.vivo.com/sg/about-vivo/news/Vivo-New-S1-Smartphone",
     "old_summary": "Điện thoại vivo phù hợp nhu cầu giải trí và liên lạc.",
     "old_description": "Điện thoại vivo phù hợp nhu cầu giải trí và liên lạc. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Điện thoại phục vụ giải trí, liên lạc và chụp ảnh hằng ngày."
+    "previous_description": "Điện thoại phục vụ giải trí, liên lạc và chụp ảnh hằng ngày.",
+    "previous_summaries": [
+      "Kiểu máy: Điện thoại thông minh<br>Cấu hình tùy phiên bản: Phiên bản theo thị trường khác nhau; cần xác nhận chip, màn hình và RAM"
+    ]
   },
   "BH-EXT-136": {
     "name": "vivo X21",
     "spec": {
       "Chip": "Snapdragon 660",
       "Màn hình": "6,28 inch Super AMOLED",
-      "Camera": "Camera kép phía sau",
-      "Cấu hình tùy phiên bản": "Cảm biến vân tay và dung lượng theo phiên bản"
+      "Camera": "Camera kép phía sau"
     },
     "description": "vivo X21 sở hữu màn hình Super AMOLED 6,28 inch cùng hệ thống camera kép phía sau. Thiết kế hướng đến trải nghiệm xem nội dung, giải trí và chụp ảnh.",
     "source": "https://www.vivo.com/en/products/param/x21",
     "old_summary": "Điện thoại vivo với thiết kế màn hình tràn viền.",
     "old_description": "Điện thoại vivo với thiết kế màn hình tràn viền. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Điện thoại màn hình AMOLED hướng đến giải trí."
+    "previous_description": "Điện thoại màn hình AMOLED hướng đến giải trí.",
+    "previous_summaries": [
+      "Chip: Snapdragon 660<br>Màn hình: 6,28 inch Super AMOLED<br>Camera: Camera kép phía sau<br>Cấu hình tùy phiên bản: Cảm biến vân tay và dung lượng theo phiên bản"
+    ]
   },
   "BH-EXT-99": {
     "name": "Amazon Echo Plus",
     "spec": {
       "Kiểu máy": "Loa thông minh",
       "Tính năng": "Trợ lý Alexa, điều khiển thiết bị tương thích",
-      "Kết nối": "Wi-Fi, Bluetooth",
-      "Cấu hình tùy phiên bản": "Thế hệ sản phẩm cần xác nhận"
+      "Kết nối": "Wi-Fi, Bluetooth"
     },
     "description": "Amazon Echo Plus mang đến trải nghiệm loa thông minh cho không gian sinh hoạt. Kết nối Wi-Fi và Bluetooth hỗ trợ nghe nội dung và tương tác với hệ sinh thái thiết bị tương thích.",
     "source": "",
     "old_summary": "Loa thông minh dành cho không gian sinh hoạt.",
     "old_description": "Loa thông minh dành cho không gian sinh hoạt. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Loa thông minh dùng trong nhà; tính năng phụ thuộc dịch vụ và khu vực hỗ trợ."
+    "previous_description": "Loa thông minh dùng trong nhà; tính năng phụ thuộc dịch vụ và khu vực hỗ trợ.",
+    "previous_summaries": [
+      "Kiểu máy: Loa thông minh<br>Tính năng: Trợ lý Alexa, điều khiển thiết bị tương thích<br>Kết nối: Wi-Fi, Bluetooth<br>Cấu hình tùy phiên bản: Thế hệ sản phẩm cần xác nhận"
+    ]
   },
   "BH-EXT-101": {
     "name": "Apple AirPods Max – Silver",
@@ -899,14 +1104,17 @@
       "Kiểu máy": "Tai nghe chụp tai",
       "Chống ồn": "ANC và xuyên âm",
       "Kết nối": "Bluetooth",
-      "Cấu hình tùy phiên bản": "Cổng Lightning hoặc USB-C tùy thế hệ",
-      "Màu sắc": "Bạc"
+      "Màu sắc": "Bạc",
+      "Cổng sạc (dòng máy)": "Lightning / USB-C (theo thế hệ)"
     },
     "description": "AirPods Max màu bạc kết hợp thiết kế chụp tai với khả năng chống ồn chủ động và xuyên âm. Sản phẩm hướng đến trải nghiệm nghe nhạc và giải trí trong hệ sinh thái Apple.",
     "source": "https://www.apple.com/airpods/compare/",
     "old_summary": "Tai nghe chụp tai không dây của Apple, màu bạc.",
     "old_description": "Tai nghe chụp tai không dây của Apple, màu bạc. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Tai nghe over-ear dành cho nghe nhạc và giải trí."
+    "previous_description": "Tai nghe over-ear dành cho nghe nhạc và giải trí.",
+    "previous_summaries": [
+      "Kiểu máy: Tai nghe chụp tai<br>Chống ồn: ANC và xuyên âm<br>Kết nối: Bluetooth<br>Cấu hình tùy phiên bản: Cổng Lightning hoặc USB-C tùy thế hệ<br>Màu sắc: Bạc"
+    ]
   },
   "BH-EXT-103": {
     "name": "Apple HomePod mini – Xám",
@@ -920,7 +1128,10 @@
     "source": "",
     "old_summary": "Loa thông minh nhỏ gọn trong hệ sinh thái Apple.",
     "old_description": "Loa thông minh nhỏ gọn trong hệ sinh thái Apple. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Loa nhỏ gọn dành cho hệ sinh thái Apple."
+    "previous_description": "Loa nhỏ gọn dành cho hệ sinh thái Apple.",
+    "previous_summaries": [
+      "Kiểu máy: Loa thông minh<br>Chip: Apple S5<br>Kết nối: Wi-Fi, AirPlay<br>Tính năng: Siri, điều khiển nhà thông minh tương thích"
+    ]
   },
   "BH-EXT-105": {
     "name": "Apple MagSafe Battery Pack",
@@ -933,7 +1144,10 @@
     "source": "",
     "old_summary": "Pin dự phòng gắn từ tính cho iPhone tương thích MagSafe.",
     "old_description": "Pin dự phòng gắn từ tính cho iPhone tương thích MagSafe. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Phụ kiện bổ sung pin khi di chuyển, gắn từ tính trên iPhone tương thích."
+    "previous_description": "Phụ kiện bổ sung pin khi di chuyển, gắn từ tính trên iPhone tương thích.",
+    "previous_summaries": [
+      "Kiểu máy: Pin gắn từ tính<br>Tương thích: iPhone hỗ trợ MagSafe tương thích<br>Cổng kết nối: Lightning"
+    ]
   },
   "BH-EXT-106": {
     "name": "Apple Watch Series 4 – Gold",
@@ -941,13 +1155,17 @@
       "Chip": "Apple S4",
       "Màn hình": "OLED Retina",
       "Kiểu máy": "Đồng hồ thông minh",
-      "Cấu hình tùy phiên bản": "40 hoặc 44 mm; GPS hoặc GPS + Cellular"
+      "Kích thước (dòng máy)": "40 hoặc 44 mm",
+      "Kết nối (dòng máy)": "GPS / GPS + Cellular"
     },
     "description": "Apple Watch Series 4 màu vàng sở hữu màn hình OLED Retina và chip Apple S4. Đồng hồ hỗ trợ theo dõi hoạt động thường ngày và nhận thông báo từ iPhone tương thích.",
     "source": "",
     "old_summary": "Đồng hồ thông minh Apple Watch Series 4, màu vàng.",
     "old_description": "Đồng hồ thông minh Apple Watch Series 4, màu vàng. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Theo dõi vận động và nhận thông báo với iPhone tương thích."
+    "previous_description": "Theo dõi vận động và nhận thông báo với iPhone tương thích.",
+    "previous_summaries": [
+      "Chip: Apple S4<br>Màn hình: OLED Retina<br>Kiểu máy: Đồng hồ thông minh<br>Cấu hình tùy phiên bản: 40 hoặc 44 mm; GPS hoặc GPS + Cellular"
+    ]
   },
   "BH-EXT-107": {
     "name": "Beats Flex Wireless",
@@ -962,7 +1180,10 @@
     "source": "",
     "old_summary": "Tai nghe không dây dạng vòng cổ dành cho nghe nhạc.",
     "old_description": "Tai nghe không dây dạng vòng cổ dành cho nghe nhạc. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Tai nghe có dây nối hai bên, thuận tiện nghe nhạc khi di chuyển."
+    "previous_description": "Tai nghe có dây nối hai bên, thuận tiện nghe nhạc khi di chuyển.",
+    "previous_summaries": [
+      "Kiểu máy: Tai nghe in-ear dây vòng cổ<br>Chip: Apple W1<br>Kết nối: Bluetooth<br>Pin: Tối đa 12 giờ theo công bố hãng<br>Cổng kết nối: USB-C"
+    ]
   },
   "BH-EXT-108": {
     "name": "Ốp iPhone 12 Silicone MagSafe – Plum",
@@ -976,33 +1197,40 @@
     "source": "",
     "old_summary": "Ốp silicone màu mận dành cho iPhone 12 tương thích MagSafe.",
     "old_description": "Ốp silicone màu mận dành cho iPhone 12 tương thích MagSafe. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Ốp silicone bảo vệ điện thoại, hỗ trợ gắn phụ kiện MagSafe."
+    "previous_description": "Ốp silicone bảo vệ điện thoại, hỗ trợ gắn phụ kiện MagSafe.",
+    "previous_summaries": [
+      "Chất liệu: Silicone<br>Tương thích: iPhone 12/12 Pro đúng kích thước<br>Tính năng: MagSafe<br>Màu sắc: Mận"
+    ]
   },
   "BH-EXT-109": {
     "name": "Chân máy ảnh Monopod",
     "spec": {
       "Kiểu máy": "Chân máy một trụ",
-      "Tương thích": "Thiết bị có ngàm phù hợp",
-      "Cấu hình tùy phiên bản": "Chiều dài, tải trọng và ngàm cần xác nhận"
+      "Tương thích": "Thiết bị có ngàm phù hợp"
     },
     "description": "Chân máy ảnh Monopod hỗ trợ giữ thiết bị khi chụp ảnh hoặc quay video. Thiết kế một trụ thuận tiện mang theo khi di chuyển và tác nghiệp.",
     "source": "",
     "old_summary": "Chân máy một trụ hỗ trợ chụp ảnh và quay video.",
     "old_description": "Chân máy một trụ hỗ trợ chụp ảnh và quay video. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Hỗ trợ giữ thiết bị khi chụp ảnh hoặc quay video."
+    "previous_description": "Hỗ trợ giữ thiết bị khi chụp ảnh hoặc quay video.",
+    "previous_summaries": [
+      "Kiểu máy: Chân máy một trụ<br>Tương thích: Thiết bị có ngàm phù hợp<br>Cấu hình tùy phiên bản: Chiều dài, tải trọng và ngàm cần xác nhận"
+    ]
   },
   "BH-EXT-110": {
     "name": "Đèn LED selfie gắn điện thoại",
     "spec": {
       "Kiểu máy": "Đèn LED hỗ trợ chụp ảnh",
-      "Tương thích": "Điện thoại phù hợp ngàm kẹp",
-      "Cấu hình tùy phiên bản": "Nguồn điện, công suất và chế độ sáng cần xác nhận"
+      "Tương thích": "Điện thoại phù hợp ngàm kẹp"
     },
     "description": "Đèn LED selfie là phụ kiện bổ sung ánh sáng cho nhu cầu chụp ảnh và quay video bằng điện thoại. Thiết kế gắn điện thoại thuận tiện khi tạo nội dung hoặc gọi video.",
     "source": "",
     "old_summary": "Đèn hỗ trợ chiếu sáng khi quay video và chụp ảnh.",
     "old_description": "Đèn hỗ trợ chiếu sáng khi quay video và chụp ảnh. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Bổ sung ánh sáng khi chụp ảnh, gọi video hoặc quay nội dung."
+    "previous_description": "Bổ sung ánh sáng khi chụp ảnh, gọi video hoặc quay nội dung.",
+    "previous_summaries": [
+      "Kiểu máy: Đèn LED hỗ trợ chụp ảnh<br>Tương thích: Điện thoại phù hợp ngàm kẹp<br>Cấu hình tùy phiên bản: Nguồn điện, công suất và chế độ sáng cần xác nhận"
+    ]
   },
   "BH-EXT-159": {
     "name": "iPad mini 2021 – Starlight",
@@ -1012,13 +1240,17 @@
       "Camera": "12 MP sau, 12 MP trước",
       "Cổng kết nối": "USB-C",
       "Tính năng": "Hỗ trợ Apple Pencil thế hệ 2",
-      "Cấu hình tùy phiên bản": "Dung lượng 64/256GB; Wi-Fi hoặc Cellular"
+      "Dung lượng (dòng máy)": "64 hoặc 256 GB",
+      "Kết nối (dòng máy)": "Wi-Fi / Wi-Fi + Cellular"
     },
     "description": "iPad mini 2021 sở hữu màn hình Liquid Retina 8,3 inch cùng chip A15 Bionic. Thiết kế nhỏ gọn và khả năng hỗ trợ Apple Pencil thế hệ 2 phù hợp đọc, ghi chú và giải trí.",
     "source": "",
     "old_summary": "Máy tính bảng nhỏ gọn của Apple dành cho đọc, học tập và giải trí.",
     "old_description": "Máy tính bảng nhỏ gọn của Apple dành cho đọc, học tập và giải trí. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Máy tính bảng nhỏ gọn cho đọc, ghi chú và giải trí."
+    "previous_description": "Máy tính bảng nhỏ gọn cho đọc, ghi chú và giải trí.",
+    "previous_summaries": [
+      "Chip: Apple A15 Bionic<br>Màn hình: 8,3 inch Liquid Retina<br>Camera: 12 MP sau, 12 MP trước<br>Cổng kết nối: USB-C<br>Tính năng: Hỗ trợ Apple Pencil thế hệ 2<br>Cấu hình tùy phiên bản: Dung lượng 64/256GB; Wi-Fi hoặc Cellular"
+    ]
   },
   "BH-EXT-160": {
     "name": "Samsung Galaxy Tab S8+ – Grey",
@@ -1026,14 +1258,16 @@
       "Chip": "Snapdragon 8 Gen 1",
       "Màn hình": "12,4 inch Super AMOLED, 120 Hz",
       "Pin": "10090 mAh",
-      "Tính năng": "Hỗ trợ S Pen",
-      "Cấu hình tùy phiên bản": "RAM, dung lượng và Wi-Fi/5G cần xác nhận"
+      "Tính năng": "Hỗ trợ S Pen"
     },
     "description": "Galaxy Tab S8+ kết hợp màn hình Super AMOLED 12,4 inch 120 Hz với chip Snapdragon 8 Gen 1. Khả năng hỗ trợ S Pen giúp thao tác ghi chú, đọc tài liệu và làm việc linh hoạt.",
     "source": "https://www.samsung.com/uk/support/mobile-devices/galaxy-tab-s8-vs-s8-vs-s8-ultra-comparison/",
     "old_summary": "Máy tính bảng Samsung màn hình lớn dành cho học tập và làm việc.",
     "old_description": "Máy tính bảng Samsung màn hình lớn dành cho học tập và làm việc. Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.",
-    "previous_description": "Máy tính bảng màn hình lớn phục vụ đọc tài liệu, ghi chú và đa nhiệm."
+    "previous_description": "Máy tính bảng màn hình lớn phục vụ đọc tài liệu, ghi chú và đa nhiệm.",
+    "previous_summaries": [
+      "Chip: Snapdragon 8 Gen 1<br>Màn hình: 12,4 inch Super AMOLED, 120 Hz<br>Pin: 10090 mAh<br>Tính năng: Hỗ trợ S Pen<br>Cấu hình tùy phiên bản: RAM, dung lượng và Wi-Fi/5G cần xác nhận"
+    ]
   },
   "IP15PM": {
     "name": "iPhone 15 Pro Max",
@@ -1048,7 +1282,10 @@
     "source": "https://www.apple.com/vn/iphone/compare/",
     "old_summary": "Màn hình: 6.7 inch Super Retina XDR<br>Chip: Apple A17 Pro<br>Camera sau: Chính 48 MP & Phụ 12 MP, 12 MP",
     "old_description": "iPhone 15 Pro Max sở hữu thiết kế khung viền Titan chuẩn hàng không vũ trụ siêu nhẹ, nút Action đa năng và cổng kết nối USB-C tốc độ cao.",
-    "previous_description": "Màn hình lớn, khung titan và ống kính tele 5x."
+    "previous_description": "Màn hình lớn, khung titan và ống kính tele 5x.",
+    "previous_summaries": [
+      "Chip: Apple A17 Pro<br>Màn hình: 6,7 inch OLED Super Retina XDR, ProMotion 120 Hz<br>Camera: 48 MP chính, 12 MP góc rộng, 12 MP tele 5x<br>Cổng kết nối: USB-C<br>Kết nối: 5G"
+    ]
   },
   "SSS24U": {
     "name": "Samsung Galaxy S24 Ultra",
@@ -1064,14 +1301,17 @@
     "source": "",
     "old_summary": "Màn hình: 6.8 inch Dynamic AMOLED 2X<br>Chip: Snapdragon 8 Gen 3 for Galaxy<br>Bút S-Pen tích hợp",
     "old_description": "Samsung Galaxy S24 Ultra mang đến kỷ nguyên quyền năng Galaxy AI, khung viền Titan bền bỉ cùng hệ thống camera mắt thần bóng đêm 200MP.",
-    "previous_description": "Điện thoại màn hình lớn với bút S Pen và hệ thống camera linh hoạt."
+    "previous_description": "Điện thoại màn hình lớn với bút S Pen và hệ thống camera linh hoạt.",
+    "previous_summaries": [
+      "Chip: Snapdragon 8 Gen 3 for Galaxy<br>Màn hình: 6,8 inch Dynamic AMOLED 2X, 120 Hz<br>Camera: 200 MP chính; camera tele 3x và 5x<br>Pin: 5000 mAh<br>Tính năng: S Pen<br>Kết nối: 5G, USB-C"
+    ]
   },
   "MBA2024": {
     "name": "MacBook Air M3 13 inch",
     "spec": {
       "Chip": "Apple M3 8 nhân",
-      "RAM": "8GB (theo cấu hình niêm yết)",
-      "SSD": "256GB (theo cấu hình niêm yết)",
+      "RAM": "8GB",
+      "SSD": "256GB",
       "Màn hình": "13,6 inch Liquid Retina",
       "Trọng lượng": "1,24 kg",
       "Cổng kết nối": "MagSafe 3, Thunderbolt/USB 4"
@@ -1080,21 +1320,32 @@
     "source": "",
     "old_summary": "CPU: Apple M3 8 nhân<br>RAM: 8GB | SSD: 256GB<br>Trọng lượng: 1.24 kg",
     "old_description": "MacBook Air M3 siêu mỏng nhẹ với hiệu năng vượt trội cho công việc văn phòng, đồ họa 2D và thời lượng pin lên đến 18 tiếng.",
-    "previous_description": "Laptop mỏng nhẹ, thiết kế không quạt, thích hợp học tập, văn phòng và lập trình."
+    "previous_description": "Laptop mỏng nhẹ, thiết kế không quạt, thích hợp học tập, văn phòng và lập trình.",
+    "previous_summaries": [
+      "Chip: Apple M3 8 nhân<br>RAM: 8GB (theo cấu hình niêm yết)<br>SSD: 256GB (theo cấu hình niêm yết)<br>Màn hình: 13,6 inch Liquid Retina<br>Trọng lượng: 1,24 kg<br>Cổng kết nối: MagSafe 3, Thunderbolt/USB 4"
+    ]
   },
   "ROG16": {
     "name": "Laptop ASUS ROG Strix G16",
     "spec": {
-      "CPU": "Intel Core i7-13650HX (theo cấu hình niêm yết)",
-      "GPU": "NVIDIA GeForce RTX 4060 8GB (theo cấu hình niêm yết)",
-      "Màn hình": "16 inch, 165 Hz",
-      "Cấu hình tùy phiên bản": "RAM và SSD cần xác nhận"
+      "CPU": "Intel Core i7-13650HX",
+      "GPU": "NVIDIA GeForce RTX 4060 8GB",
+      "RAM (dòng máy)": "16 GB (N4156W) / 32 GB (N3515W)",
+      "SSD (dòng máy)": "512 GB (N4156W) / 1 TB (N3515W)",
+      "Màn hình (dòng máy)": "16 inch FHD+ 165 Hz (N3515W) / WQXGA 240 Hz (N4156W)"
     },
     "description": "ASUS ROG Strix G16 kết hợp màn hình 16 inch với card đồ họa rời, hướng đến game và công việc sáng tạo. Không gian hiển thị rộng phù hợp giải trí và xử lý nhiều ứng dụng.",
-    "source": "",
+    "source": "https://www.thegioididong.com/laptop/asus-rog-strix-g16-g614jv-i7-n3515w",
     "old_summary": "CPU: Intel Core i7-13650HX<br>Card đồ họa: NVIDIA GeForce RTX 4060 8GB<br>Màn hình: 16 inch 165Hz",
     "old_description": "Chiến mượt mọi tựa game AAA với hệ thống tản nhiệt 3 quạt thông minh và bàn phím LED RGB từng phím ấn tượng.",
-    "previous_description": "Laptop gaming có GPU rời, hướng đến game và xử lý đồ họa."
+    "previous_description": "Laptop gaming có GPU rời, hướng đến game và xử lý đồ họa.",
+    "sources": [
+      "https://www.thegioididong.com/laptop/asus-rog-strix-g16-g614jv-i7-n3515w",
+      "https://www.thegioididong.com/laptop/asus-g614jv-i7-13650hx-n4156w"
+    ],
+    "previous_summaries": [
+      "CPU: Intel Core i7-13650HX (theo cấu hình niêm yết)<br>GPU: NVIDIA GeForce RTX 4060 8GB (theo cấu hình niêm yết)<br>Màn hình: 16 inch, 165 Hz<br>Cấu hình tùy phiên bản: RAM và SSD cần xác nhận"
+    ]
   },
   "SNXM5": {
     "name": "Tai nghe Sony WH-1000XM5",
@@ -1109,20 +1360,25 @@
     "source": "",
     "old_summary": "Công nghệ: Chống ồn chủ động ANC<br>Thời lượng pin: 30 giờ<br>Kết nối: Bluetooth 5.2",
     "old_description": "Tai nghe chụp tai không dây chống ồn tốt nhất phân khúc với 8 micro thu âm và chất âm chuẩn Hi-Res Audio.",
-    "previous_description": "Tai nghe không dây có khả năng giảm tiếng ồn, phù hợp nghe nhạc và di chuyển."
+    "previous_description": "Tai nghe không dây có khả năng giảm tiếng ồn, phù hợp nghe nhạc và di chuyển.",
+    "previous_summaries": [
+      "Kiểu máy: Tai nghe chụp tai<br>Chống ồn: ANC<br>Pin: Tối đa 30 giờ khi bật chống ồn<br>Kết nối: Bluetooth 5.2<br>Cổng kết nối: USB-C, 3,5 mm"
+    ]
   },
   "AK20K": {
     "name": "Sạc dự phòng Anker 20000mAh",
     "spec": {
       "Pin": "20000 mAh",
-      "Sạc": "30 W Power Delivery (theo niêm yết)",
-      "Cổng kết nối": "USB-C, USB-A",
-      "Cấu hình tùy phiên bản": "Xác nhận mã sản phẩm và số cổng"
+      "Sạc": "30 W Power Delivery",
+      "Cổng kết nối": "USB-C, USB-A"
     },
     "description": "Pin dự phòng Anker dung lượng 20.000 mAh hỗ trợ bổ sung nguồn điện khi di chuyển. Các kết nối USB-C và USB-A mang đến sự linh hoạt khi sử dụng với thiết bị tương thích.",
     "source": "",
     "old_summary": "Dung lượng: 20.000 mAh<br>Công suất tối đa: 30W Power Delivery<br>Cổng sạc: 2 USB-C, 1 USB-A",
     "old_description": "Sạc nhanh đồng thời nhiều thiết bị an toàn với công nghệ kiểm soát nhiệt độ ActiveShield 2.0.",
-    "previous_description": "Pin dự phòng hỗ trợ bổ sung điện cho thiết bị tương thích."
+    "previous_description": "Pin dự phòng hỗ trợ bổ sung điện cho thiết bị tương thích.",
+    "previous_summaries": [
+      "Pin: 20000 mAh<br>Sạc: 30 W Power Delivery (theo niêm yết)<br>Cổng kết nối: USB-C, USB-A<br>Cấu hình tùy phiên bản: Xác nhận mã sản phẩm và số cổng"
+    ]
   }
 }

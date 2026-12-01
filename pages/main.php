@@ -82,7 +82,10 @@ elseif ($page==='product') {
             }
             echo '</div></div>';
         }
-        echo '<p>'.nl2br(h(strip_tags(str_ireplace(['<br>','<br/>','<br />'],"\n",(string)$product['tomtat'])))).'</p><p><strong>Tình trạng:</strong> '.((int)$product['soluong']>0?'Còn '.(int)$product['soluong'].' sản phẩm':'Tạm hết hàng').'</p>';
+        $specs=catalog_display_specs((string)$product['tomtat']);
+        $highlights=[];foreach(['CPU','Chip','CPU (dòng máy)','Chip (dòng máy)','Màn hình','Màn hình (dòng máy)','RAM','RAM (dòng máy)','SSD','SSD (dòng máy)','GPU','Pin','Công suất tối đa','Kiểu máy','Kết nối','Tương thích'] as $key)if(isset($specs[$key])&&count($highlights)<4)$highlights[$key]=$specs[$key];
+        if($highlights){echo '<dl class="ret-spec-highlights">';foreach($highlights as $key=>$value)echo '<dt>'.h($key).'</dt><dd>'.h($value).'</dd>';echo '</dl><a class="link-blue" href="#product-specifications">Xem toàn bộ thông số kỹ thuật ↓</a>';}
+        echo '<p><strong>Tình trạng:</strong> '.((int)$product['soluong']>0?'Còn '.(int)$product['soluong'].' sản phẩm':'Tạm hết hàng').'</p>';
         if ((int)$product['soluong']>0 && $displayPrice!==null && $displayPrice>0) {
             echo '<form action="'.h(project_url('index.php')).'" method="post" class="purchase-form">'.csrf_field().'<input type="hidden" name="action" value="add_cart"><input type="hidden" name="product_id" value="'.$id.'"><input type="hidden" name="variant" value="'.h($variant).'">';
             echo '<label>Số lượng <input class="field qty" name="qty" type="number" min="1" max="'.min((int)$product['soluong'],20).'" value="1" required></label><button class="button">＋ Thêm vào giỏ hàng</button></form>';
@@ -90,10 +93,14 @@ elseif ($page==='product') {
             echo '<p class="hint">Cửa hàng chưa xác nhận giá dung lượng này. Vui lòng chọn phiên bản có giá hoặc liên hệ cửa hàng.</p>';
         }
         echo '<div class="product-services">✓ Thanh toán bảo mật &nbsp; ✓ Có theo dõi đơn &nbsp; ✓ Tư vấn hỗ trợ</div></div></div>';
-        $specs=catalog_product_specs((string)$product['tomtat']);
-        echo '<section class="section"><h2>Thông số kỹ thuật</h2><div class="surface product-specs">';
-        if($specs){echo '<dl class="ret-spec-table">';foreach($specs as $key=>$value)echo '<dt>'.h($key).'</dt><dd>'.h($value).'</dd>';echo '</dl>';}else echo '<p>Liên hệ cửa hàng để xác nhận thông số của phiên bản này.</p>';
-        echo '</div></section><section class="section"><h2>Mô tả sản phẩm</h2><div class="surface prose">'.nl2br(h(strip_tags((string)$product['noidung']))).'</div></section>';
+        $listed=[];$family=[];foreach($specs as$key=>$value){if(str_ends_with($key,' (dòng máy)'))$family[substr($key,0,-strlen(' (dòng máy)'))]=$value;else $listed[$key]=$value;}
+        echo '<section class="section" id="product-specifications"><h2>Thông số kỹ thuật</h2>';
+        foreach([['Thông số sản phẩm',$listed],['Các cấu hình của dòng máy',$family]] as [$label,$group])if($group){
+            echo '<div class="surface product-specs"><h3 class="ret-spec-heading">'.h($label).'</h3><dl class="ret-spec-table">';foreach($group as$key=>$value)echo '<dt>'.h($key).'</dt><dd>'.h($value).'</dd>';echo '</dl></div>';
+        }
+        if($family)echo '<p class="hint ret-spec-scope">Các cấu hình theo tài liệu sản phẩm, không phải danh sách phiên bản đang bán.</p>';
+        if(!$specs)echo '<div class="surface"><p>Thông số kỹ thuật chưa được công bố trên trang này.</p></div>';
+        echo '</section><section class="section"><h2>Mô tả sản phẩm</h2><div class="surface prose">'.nl2br(h(strip_tags((string)$product['noidung']))).'</div></section>';
         $recommended=rows('SELECT p.id_sanpham,p.tensanpham,p.giasp,p.hinhanh,p.soluong,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE p.id_danhmuc=? AND p.id_sanpham<>? AND p.tinhtrang=1 ORDER BY p.id_sanpham DESC LIMIT 4',[$product['id_danhmuc'],$id]);
         section_header('Sản phẩm liên quan','Bạn có thể quan tâm');product_grid($recommended);
         echo '</div>';
