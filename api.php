@@ -42,7 +42,11 @@ try {
             $state=$_SESSION['bh_chat'][$key]??['history'=>[],'requests'=>[]];
             $contextRaw=$_POST['context']??'{}';$ctx=is_string($contextRaw)&&strlen($contextRaw)<=500?json_decode($contextRaw,true):[];
             if(!is_array($ctx))$ctx=[];
-            if($op==='history')json_out(['ok'=>true,'history'=>$state['history']]);
+            if($op==='history'){
+                foreach($state['history'] as &$turn)if(is_array($turn['reply']??null))$turn['reply']=bh_chat_refresh_reply_copy($turn['reply']);
+                unset($turn);
+                json_out(['ok'=>true,'history'=>$state['history']]);
+            }
             if($op==='reset'){unset($_SESSION['bh_chat'][$key]);json_out(['ok'=>true]);}
             if($op==='ask'){
                 $q=$_POST['question']??'';if(!is_string($q))throw new DomainException('Câu hỏi không hợp lệ.');
