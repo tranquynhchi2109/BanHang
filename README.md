@@ -500,3 +500,7 @@ Floating widget across storefront and authenticated admin routes. The backend de
 AI advice requires the user's explicit checkbox consent on each page; only generic questions are eligible. Product and order facts are rendered locally. Chat history is session-scoped, not permanent across devices. Human support replies are persisted and generate customer notifications. No full prompt-injection guarantee is claimed.
 
 `CHAT_AI_ENABLED=1` is required to enable outbound AI. Human handoffs classify urgent/priority/normal subjects, sorted by priority in Admin. No private database rows are sent to AI.
+
+### AI-first public shopping assistant
+
+With AI enabled and visitor consent, eligible public product and technology questions go to the configured model, not a fixed template. Only public catalog fields and the current eligible question are sent; no order/customer/admin rows or chat history. Backend computes hard price extrema, enforces allowed product IDs and validates explicit VND prices; model unavailability/invalid responses fall back to local search. Private order/payment/support/admin queries stay server-side. Guest AI limit 10/day per session, customer/admin 30/day per actor, global 100/day. Tests use injected model responses, not production API secrets.

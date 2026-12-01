@@ -13,7 +13,7 @@ $chatContext=['page'=>$chatPage,'product_id'=>$chatPage==='product'?(int)($_GET[
  <div class="bh-chat-log" data-bh-log role="log" aria-live="polite"><p class="bh-chat-msg bot">Xin chào! Mình có thể giúp gì cho bạn?</p></div>
  <div data-bh-quick class="bh-chat-quick"></div>
  <form data-bh-form><textarea rows="1" maxlength="1000" required placeholder="Nhập câu hỏi..." aria-label="Nội dung chat"></textarea><button type="submit" aria-label="Gửi câu hỏi">➤</button></form>
- <?php if($chatPrincipal['role']==='customer'&&chat_configured()&&getenv('CHAT_AI_ENABLED')==='1'):?><label class="bh-chat-note"><input type="checkbox" data-bh-consent> Cho phép AI hỗ trợ tư vấn kiến thức chung</label><?php endif;?>
+ <?php if(chat_configured()&&getenv('CHAT_AI_ENABLED')==='1'):?><label class="bh-chat-note"><input type="checkbox" data-bh-consent> Đồng ý gửi câu hỏi mua sắm và dữ liệu sản phẩm công khai tới AI</label><?php endif;?>
  <small class="bh-chat-note">Không gửi mật khẩu, OTP hay dữ liệu nhạy cảm.</small>
  </section>
 </div>

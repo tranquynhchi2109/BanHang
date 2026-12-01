@@ -15,6 +15,30 @@ $reply=bh_chat_answer($guest,'Điện thoại dưới 30 triệu');
 ca(count($reply['products'])>0&&!preg_match('/MySQL|database|backend|API/i',$reply['text']),'natural catalog reply without technical jargon');
 ca(!str_contains(bh_chat_refresh_reply_copy(['text'=>'Đây là các sản phẩm phù hợp trong danh mục BanHang. Giá và tình trạng hàng lấy từ MySQL; thông số chưa có thì cần kiểm tra trang chi tiết.'])['text'],'MySQL'),'old chat history copy updated');
 ca(count(bh_chat_products('Điện thoại dưới 1 triệu'))===0,'budget filtering');
+$catalog=bh_chat_catalog();
+$samsung=array_values(array_filter($catalog,static fn($c)=>preg_match('/\bsamsung\b/',bh_chat_norm($c['name']))&&$c['stock']==='Còn hàng'&&$c['price']>0));
+$maxPrice=max(array_map(static fn($c)=>max(array_merge([(int)$c['price']],array_values($c['variants']))),$samsung));
+$top=bh_chat_answer($guest,'samsung nào mắc tiền nhất');
+ca(count($top['products'])===1&&$top['products'][0]['price']===$maxPrice&&str_contains(bh_chat_norm($top['products'][0]['name']),'samsung'),'Samsung most expensive selects true maximum, not cheapest accessory');
+$called=0;
+$mock=static function($q,$cards,$required)use(&$called,$maxPrice){
+    $called++;
+    if($required===null||count($cards)!==1||$cards[0]['price_vnd']!==$maxPrice)throw new RuntimeException('Wrong model context');
+    return json_encode(['answer'=>'Mẫu '.$cards[0]['name'].' là lựa chọn có giá cao nhất hiện tại. Bạn muốn mình tư vấn kỹ hơn không?','product_ids'=>[$required]],JSON_UNESCAPED_UNICODE);
+};
+$ai=bh_chat_answer($guest,'samsung nào mắc tiền nhất',['allow_ai'=>true],$mock);
+ca($called===1&&$ai['source']==='ai'&&$ai['products'][0]['price']===$maxPrice,'configured model handles catalog and returns grounded answer');
+$local=bh_chat_answer($guest,'samsung nào mắc tiền nhất',['allow_ai'=>true],static fn()=>null);
+ca($local['source']==='local'&&$local['products'][0]['price']===$maxPrice,'AI failure falls back to accurate maximum');
+$bad=bh_chat_answer($guest,'samsung nào mắc tiền nhất',['allow_ai'=>true],static fn()=>json_encode(['answer'=>'Sản phẩm khác','product_ids'=>[99999999]]));
+ca($bad['source']==='local'&&$bad['products'][0]['price']===$maxPrice,'untrusted model product ID rejected');
+bh_chat_answer($guest,'samsung nào mắc tiền nhất',[],$mock);
+ca($called===1,'AI not called without consent');
+bh_chat_answer($guest,'Doanh thu toàn hệ thống',['allow_ai'=>true],$mock);
+ca($called===1,'private admin query never forwarded to AI');
+$general=bh_chat_answer($guest,'OLED có ưu điểm gì?',['allow_ai'=>true],static fn()=>json_encode(['answer'=>'OLED có độ tương phản cao và màu đen sâu.','product_ids'=>[]],JSON_UNESCAPED_UNICODE));
+ca($general['source']==='ai'&&str_contains($general['text'],'tương phản'),'natural question uses AI without trigger keywords');
+
 ca(str_contains(bh_chat_answer($guest,'Đơn hàng của tôi')['text'],'đăng nhập'),'guest private data blocked');
 $uid=0;$other=0;$admin=0;$ticket=0;$order=0;
 try{
