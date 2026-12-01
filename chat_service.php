@@ -66,7 +66,7 @@ function bh_chat_products(string $q,int $contextId=0): array {
         if(!$specific&&$category!==''&&!str_contains(bh_chat_norm($p['tendanhmuc']),$category))continue;
         $name=bh_chat_norm($p['tensanpham']);$score=0;
         foreach($tokens as $token)if(str_contains($name,$token))$score++;
-        if(!$specific&&$category===''&&$tokens&&$score===0)continue;
+        if(!$specific&&$category===''&&(!$tokens||$score===0))continue;
         $card=bh_chat_product_card($p,$variantMap[(int)$p['id_sanpham']]??[]);
         if(preg_match('/\b(128gb|256gb|512gb|1tb)\b/i',$n,$v)){
             $wanted=strtoupper($v[1]);if(!isset($card['variants'][$wanted]))continue;
@@ -99,7 +99,7 @@ function bh_chat_admin(array $p,string $n): ?array {
         return bh_chat_reply("Báo cáo {$label}: doanh thu đã xác nhận ".money($tot['paid_total'])."; BANK ".money($tot['bank_paid'])."; COD ".money($tot['cod_paid'])."; giá trị đơn chưa thanh toán ".money($tot['unpaid_total']).'.',['links'=>[['label'=>'Xem báo cáo','url'=>admin_to('revenue')]]]);
     }
     if(preg_match('/ton kho|het hang/',$n)){
-        $r=rows('SELECT id_sanpham,tensanpham,soluong FROM tbl_sanpham WHERE tinhtrang=1 AND soluong<=5 ORDER BY soluong,id_sanpham LIMIT 10');
+        $r=rows('SELECT id_sanpham,tensanpham,soluong FROM tbl_sanpham WHERE tinhtrang=1 AND soluong<=? ORDER BY soluong,id_sanpham LIMIT 10',[str_contains($n,'het hang')?0:5]);
         return bh_chat_reply($r?"Sản phẩm tồn thấp:\n".implode("\n",array_map(fn($x)=>$x['tensanpham'].': '.$x['soluong'].' cái',$r)):'Không có sản phẩm đang bán tồn dưới hoặc bằng 5.',['links'=>[['label'=>'Quản lý kho','url'=>admin_to('inventory')]]]);
     }
     if(str_contains($n,'ban chay')){
@@ -114,7 +114,7 @@ function bh_chat_admin(array $p,string $n): ?array {
 }
 function bh_chat_ai(string $question): ?string {
     // Only generic public advice; no database rows, session data, tools or history.
-    if(!chat_configured()||getenv('CHAT_AI_ENABLED')==='0'||bh_chat_sensitive($question)||bh_chat_guard($question))return null;
+    if(!chat_configured()||getenv('CHAT_AI_ENABLED')!=='1'||bh_chat_sensitive($question)||bh_chat_guard($question))return null;
     // Do not pass user-supplied URLs, long digit sequences or order references.
     if(preg_match('/https?:|www\.|\bBH[A-Z0-9]{8,}\b|\d{7,}/i',$question))return null;
     $body=json_encode(['model'=>trim((string)getenv('CHAT_MODEL')),'stream'=>false,'max_tokens'=>300,'messages'=>[
@@ -162,8 +162,9 @@ function bh_chat_answer(array $p,string $question,array $ctx=[]): array {
     if(preg_match('/cod|vietqr|chuyen khoan|thanh toan/',$n))return bh_chat_reply('BanHang hỗ trợ COD và chuyển khoản VietQR. Chỉ chuyển tiền theo thông tin trong đơn hàng chính thức. Admin đối soát thủ công; báo đã chuyển không đồng nghĩa đã thanh toán.',['links'=>[['label'=>'Đơn hàng','url'=>link_to('orders')]]]);
     if(preg_match('/dang ky|dang nhap|doi mat khau|tai khoan/',$n))return bh_chat_reply('Bạn có thể đăng ký, đăng nhập hoặc cập nhật tài khoản tại website. Không gửi mật khẩu vào chat.',['links'=>[['label'=>'Tài khoản','url'=>link_to('account')]]]);
     if(preg_match('/(?:tu van chung|kien thuc|giai thich|la gi|khac nhau)/',$n)&&!preg_match('/don|khach hang|admin|thanh toan|gia bao nhieu|ton kho/',$n)&&$role==='customer'){
+        if(!chat_configured()||getenv('CHAT_AI_ENABLED')!=='1')return bh_chat_reply('Tư vấn AI chưa được kết nối. Bạn vẫn có thể tra cứu danh mục hoặc gửi yêu cầu CSKH.',['handoff'=>true]);
         if(empty($ctx['allow_ai']))return bh_chat_reply('Câu hỏi kiến thức chung có thể được gửi tới AI bên ngoài. Bật ô đồng ý AI rồi gửi lại, hoặc hỏi CSKH.',['handoff'=>true]);
-        if(chat_configured()&&getenv('CHAT_AI_ENABLED')!=='0'){
+        if(chat_configured()&&getenv('CHAT_AI_ENABLED')==='1'){
             try{bh_chat_rate('ai-global',86400,100);bh_chat_rate('ai-user:'.$uid,86400,30);$answer=bh_chat_ai($q);if($answer!==null&&$answer!=='')return bh_chat_reply('Tư vấn AI (kiến thức chung): '.$answer);}catch(DomainException $e){}
         }
         return bh_chat_reply('Tư vấn AI hiện chưa khả dụng. Hãy hỏi về sản phẩm trong danh mục hoặc gửi yêu cầu CSKH.',['handoff'=>true]);

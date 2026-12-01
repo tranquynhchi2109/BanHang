@@ -70,7 +70,10 @@ try {
                 $q=$_POST['question']??'';$rid=$_POST['request_id']??'';
                 if(!is_string($q)||mb_strlen(trim($q))<3||mb_strlen($q)>1000||bh_chat_sensitive($q)||!is_string($rid)||!preg_match('/^[a-f0-9-]{36}$/D',$rid))throw new DomainException('Nội dung không hợp lệ hoặc có dữ liệu nhạy cảm.');
                 if(isset($state['requests'][$rid]))json_out(['ok'=>true,'id'=>$state['requests'][$rid]]);
-                if($op==='handoff')$id=support_create($uid,'Hỗ trợ từ chatbot',mb_strlen(trim($q))<10?'Yêu cầu: '.trim($q):trim($q));
+                if($op==='handoff'){
+                    $n=bh_chat_norm($q);$topic=preg_match('/lua dao|mat tai khoan|chiem quyen/',$n)?'[KHẨN] An toàn tài khoản':(preg_match('/chuyen khoan|hoan tien|thanh toan|chuyen nham/',$n)?'[ƯU TIÊN] Thanh toán':(preg_match('/giao nham|bi loi|bao hanh|huy don/',$n)?'[ƯU TIÊN] Đơn hàng / sản phẩm':'Tư vấn / hỗ trợ'));
+                    $id=support_create($uid,$topic,mb_strlen(trim($q))<10?'Yêu cầu: '.trim($q):trim($q));
+                }
                 else support_followup($uid,(int)$id,$q);
                 $state['requests'][$rid]=(int)$id;$state['requests']=array_slice($state['requests'],-20,null,true);$_SESSION['bh_chat'][$key]=$state;
                 json_out(['ok'=>true,'id'=>(int)$id]);
