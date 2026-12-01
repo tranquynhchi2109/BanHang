@@ -63,6 +63,30 @@ try{
     [$denied]=$request('/api.php?action=admin_summary',$customer);
     if(!in_array($denied,[401,403],true))throw new RuntimeException('Customer can access Admin API');
     echo "PASS HTTP role isolation\n";
+    $settings=$page('/admin/index.php?page=settings',$manager,'Tài khoản quản trị');
+    $second=[];$secondLogin=$page('/admin/index.php?page=login',$second,'login_admin');
+    $redirect('/admin/index.php',$second,['_csrf'=>$csrf($secondLogin),'action'=>'login_admin','username'=>$username,'password'=>$password],'/admin/index.php?page=dashboard');
+    $changed='changed-'.$suffix;$new='NewHttpPassword123!';
+    $post=['_csrf'=>$csrf($settings),'action'=>'change_admin_credentials','new_username'=>$changed,'current_password'=>'wrong-password','new_password'=>$new,'confirm_password'=>$new];
+    $redirect('/admin/index.php',$manager,$post,'/admin/index.php?page=settings');
+    if(row('SELECT username FROM tbl_admin WHERE id_admin=?',[$aid])['username']!==$username)throw new RuntimeException('Invalid current password changed admin');
+    $post['current_password']=$password;
+    $post['confirm_password']='mismatch';
+    $redirect('/admin/index.php',$manager,$post,'/admin/index.php?page=settings');
+    if(row('SELECT username FROM tbl_admin WHERE id_admin=?',[$aid])['username']!==$username)throw new RuntimeException('Mismatch changed admin');
+    $post['confirm_password']=$new;
+    $redirect('/admin/index.php',$manager,$post,'/admin/index.php?page=login');
+    $updated=row('SELECT username,password FROM tbl_admin WHERE id_admin=?',[$aid]);
+    if($updated['username']!==$changed||!password_verify($new,$updated['password']))throw new RuntimeException('Admin credential update failed');
+    [$denied]=$request('/admin/index.php?page=dashboard',$second);
+    if($denied!==303)throw new RuntimeException('Old authenticated admin session remained active');
+    $login=$page('/admin/index.php?page=login',$manager,'login_admin');
+    $redirect('/admin/index.php',$manager,['_csrf'=>$csrf($login),'action'=>'login_admin','username'=>$changed,'password'=>$new],'/admin/index.php?page=dashboard');
+    $settings=$page('/admin/index.php?page=settings',$manager,'Tài khoản quản trị');
+    $redirect('/admin/index.php',$manager,['_csrf'=>$csrf($settings),'action'=>'change_admin_credentials','new_username'=>'rename-'.$suffix,'current_password'=>$new,'new_password'=>'','confirm_password'=>''],'/admin/index.php?page=login');
+    $updated=row('SELECT username,password FROM tbl_admin WHERE id_admin=?',[$aid]);
+    if($updated['username']!=='rename-'.$suffix||!password_verify($new,$updated['password']))throw new RuntimeException('Username-only change failed');
+    echo "PASS HTTP admin credentials and session invalidation\n";
 }finally{
     if(is_resource($proc)){proc_terminate($proc);proc_close($proc);}
     if($uid){run('DELETE FROM tbl_support_requests WHERE user_id=?',[$uid]);run('DELETE FROM tbl_dangky WHERE id_dangky=?',[$uid]);}

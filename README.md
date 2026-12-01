@@ -488,3 +488,7 @@ The live service uses Nginx + PHP-FPM 8.3 and MySQL. `banhang.sql` is the additi
 ### Customer support / optional 9Router
 
 Customers sign in to submit support requests (5 per 24 hours); Admin replies under Hỗ trợ khách hàng. The owner can read replies at Liên hệ. The assistant has built-in FAQ even when AI is disabled. For optional AI set `CHAT_API_URL` to the trusted HTTPS OpenAI-compatible `/v1/chat/completions` endpoint, `CHAT_API_KEY`, and `CHAT_MODEL` in Railway. AI is limited to 10 calls/customer/day and 100 calls globally, does not read private records or execute actions, and never receives payment data from the database. Do not put keys in Git. SMTP still requires provider configuration; do not enable without verification.
+
+### Đổi tài khoản Admin
+
+Đăng nhập quản trị, chọn Cấu hình → Tài khoản quản trị (hoặc nhấn tên Admin trên thanh trên cùng). Nhập tên đăng nhập mới và mật khẩu hiện tại; nếu chỉ đổi tên thì để trống mật khẩu mới và xác nhận. Mật khẩu mới tối thiểu 12 ký tự ASCII, tối đa 72 byte. Sau khi lưu, đăng nhập lại bằng thông tin mới. ID quản trị, quyền và lịch sử nghiệp vụ giữ nguyên.

@@ -70,15 +70,11 @@ try {
                 redirect_to(admin_to('support'));
 
             case 'change_admin_password':
-                $old=(string)($_POST['current_password']??'');
-                $new=(string)($_POST['new_password']??'');
-                $confirmation=(string)($_POST['confirm_password']??'');
-                $record=row('SELECT password FROM tbl_admin WHERE id_admin=? AND admin_status=1',[$adminId]);
-                if(!$record || !verify_legacy_password($old,$record['password'])) throw new DomainException('Mật khẩu hiện tại không đúng.');
-                if(strlen($new)<12 || strlen($new)>72 || $new!==$confirmation || $new===$old) throw new DomainException('Mật khẩu mới phải khác mật khẩu cũ, dài 12–72 ký tự và khớp xác nhận.');
-                if(run('UPDATE tbl_admin SET password=? WHERE id_admin=? AND password=?',[password_hash($new,PASSWORD_DEFAULT),$adminId,$record['password']])!==1) throw new DomainException('Mật khẩu đã thay đổi, vui lòng đăng nhập lại.');
+            case 'change_admin_credentials':
+                $username=(string)($_POST['new_username']??$adminUser['username']);
+                change_admin_credentials($adminId,$username,(string)($_POST['current_password']??''),(string)($_POST['new_password']??''),(string)($_POST['confirm_password']??''));
                 sign_out('admin');
-                notice('Đã đổi mật khẩu quản trị. Vui lòng đăng nhập lại.','success');
+                notice('Đã cập nhật tài khoản quản trị. Hãy đăng nhập bằng thông tin mới.','success');
                 redirect_to(admin_to('login'));
 
             case 'save_product':
@@ -322,7 +318,7 @@ try {
         'login_admin'=>'login','save_product'=>'product_form','save_category'=>'categories',
         'order_status','decline_cancel_request','save_order_notes','mark_paid','reject_bank_report','expire_unpaid','confirm_cod_paid'=>'orders',
         'legacy_order_seen'=>'legacy_orders','send_customer_notification'=>'customers',
-        'support_reply'=>'support','change_admin_password','save_settings','retry_email_outbox','retry_skipped_email_outbox'=>'settings','save_article'=>'article_form',
+        'support_reply'=>'support','change_admin_credentials','change_admin_password','save_settings','retry_email_outbox','retry_skipped_email_outbox'=>'settings','save_article'=>'article_form',
         default=>'dashboard'
     };
     redirect_to(admin_to($target));
@@ -371,7 +367,7 @@ function admin_page_head(string $title): void
     echo '</aside><div class="admin-body"><header class="admin-topbar"><div class="admin-topbar__left"><button type="button" class="mobile-toggle" data-menu-toggle>☰</button><strong>BanHang Management</strong></div>';
     echo '<div class="admin-profile">';
     echo '<a class="topbar-alert'.($pendingRec>0?'':' is-hidden').'" href="'.admin_to('payments',['review'=>'REPORTED']).'" data-admin-alert-pill>🔔 Chờ đối soát: <strong data-admin-pending-rec-text>'.$pendingRec.'</strong></a>';
-    echo '<span>Quản trị viên: '.h($admin['username']).'</span>';
+    echo '<a href="'.h(admin_to('settings')).'#admin-credentials" title="Đổi tên đăng nhập hoặc mật khẩu">Quản trị viên: '.h($admin['username']).' · Tài khoản</a>';
     echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="logout_admin"><button class="button button--light" type="submit">Đăng xuất</button></form></div></header><main class="admin-content">';
     echo '<div class="flash">';notices_html();echo '</div>';
 }
@@ -1227,7 +1223,11 @@ elseif ($page==='settings') {
     echo '<label class="field-group">Thông tin liên hệ hiển thị trên website <textarea class="field" name="contact_info" rows="5" maxlength="2000">'.h(strip_tags((string)($contactRow['thongtinlienhe']??''))).'</textarea></label>';
     echo '<button class="button" type="submit">Lưu cấu hình</button></form>';
 
-    echo '<section class="surface admin-grid--spaced"><h2>Đổi mật khẩu quản trị</h2><form method="post">'.csrf_field().'<input type="hidden" name="action" value="change_admin_password"><label class="field-group">Mật khẩu hiện tại<input class="field" type="password" name="current_password" required autocomplete="current-password"></label><label class="field-group">Mật khẩu mới<input class="field" type="password" name="new_password" required minlength="12" maxlength="72" autocomplete="new-password"></label><label class="field-group">Xác nhận mật khẩu mới<input class="field" type="password" name="confirm_password" required minlength="12" maxlength="72" autocomplete="new-password"></label><button class="button" type="submit">Đổi mật khẩu</button></form></section>';
+    $self=require_admin();
+    echo '<section class="surface admin-grid--spaced" id="admin-credentials"><h2>Tài khoản quản trị</h2><p class="hint">Đổi tên đăng nhập hoặc đổi mật khẩu quản trị của chính bạn. Sau khi lưu, hệ thống sẽ đăng xuất để bạn đăng nhập lại.</p>';
+    echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="change_admin_credentials"><label class="field-group">Tên đăng nhập<input class="field" name="new_username" value="'.h($self['username']).'" required minlength="3" maxlength="60" pattern="[A-Za-z0-9_.\-]{3,60}" autocomplete="username"></label>';
+    echo '<label class="field-group">Mật khẩu hiện tại<input class="field" type="password" name="current_password" required autocomplete="current-password"></label><hr><h3>Đổi mật khẩu quản trị (tùy chọn)</h3><p class="hint">Nếu chỉ đổi tên đăng nhập, để trống hai ô dưới. Mật khẩu mới phải có ít nhất 12 ký tự ASCII hoặc độ dài tương đương 12–72 byte.</p>';
+    echo '<label class="field-group">Mật khẩu mới<input class="field" type="password" name="new_password" minlength="12" maxlength="72" autocomplete="new-password"></label><label class="field-group">Xác nhận mật khẩu mới<input class="field" type="password" name="confirm_password" minlength="12" maxlength="72" autocomplete="new-password"></label><button class="button" type="submit">Lưu tài khoản quản trị</button></form></section>';
 
     // SMTP & Email Outbox monitoring panel
     $smtpCfg=smtp_config();

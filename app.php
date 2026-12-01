@@ -184,7 +184,18 @@ function current_admin(): ?array
 {
     $id = filter_var($_SESSION['admin_id'] ?? null, FILTER_VALIDATE_INT);
     if (!$id || $id < 1) return null;
-    return row('SELECT id_admin,username,admin_status FROM tbl_admin WHERE id_admin=? AND admin_status=1', [$id]);
+    $admin=row('SELECT id_admin,username,admin_status,password FROM tbl_admin WHERE id_admin=? AND admin_status=1',[$id]);
+    if(!$admin)return null;
+    $stamp=hash('sha256',(string)$admin['password']);
+    // Existing sessions from previous releases migrate once; newly authenticated
+    // sessions are invalidated automatically after a credential update.
+    if(isset($_SESSION['admin_credential_stamp']) && !hash_equals($stamp,(string)$_SESSION['admin_credential_stamp'])){
+        unset($_SESSION['admin_id'],$_SESSION['dangnhap'],$_SESSION['admin_credential_stamp']);
+        return null;
+    }
+    $_SESSION['admin_credential_stamp']=$stamp;
+    unset($admin['password']);
+    return $admin;
 }
 function cart_key(int $productId, string $variant = 'BASE'): string
 {
@@ -280,7 +291,7 @@ function require_admin(): array
 }
 function sign_out(string $area): void
 {
-    if ($area === 'admin') unset($_SESSION['admin_id'], $_SESSION['dangnhap']);
+    if ($area === 'admin') unset($_SESSION['admin_id'], $_SESSION['dangnhap'], $_SESSION['admin_credential_stamp']);
     else unset($_SESSION['customer_id'], $_SESSION['id_khachhang'], $_SESSION['cart'], $_SESSION['checkout_after_login']);
     session_regenerate_id(true);
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
@@ -330,6 +341,38 @@ function login_customer(string $email, string $password): bool
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
     return true;
 }
+/**
+ * Change only the authenticated administrator's own login credentials.
+ * Existing admin IDs and ownership history are preserved.
+ */
+function change_admin_credentials(int $adminId, string $username, string $current, string $new, string $confirm): void
+{
+    $username=trim($username);
+    if(!preg_match('/^[A-Za-z0-9_.-]{3,60}$/D',$username))throw new DomainException('Tên đăng nhập phải dài 3–60 ký tự, chỉ gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.');
+    if($new!==$confirm || ($new!=='' && (strlen($new)<12 || strlen($new)>72 || str_contains($new,"\0"))))throw new DomainException('Mật khẩu mới phải dài 12–72 byte và khớp xác nhận.');
+    if($current==='' || strlen($current)>1024 || str_contains($current,"\0"))throw new DomainException('Vui lòng nhập mật khẩu hiện tại hợp lệ.');
+    $identity='admin-id:'.$adminId;
+    throttle_login('admin_change',$identity);
+    db()->beginTransaction();
+    try{
+        // Lock all admin identities in deterministic order to serialize renames.
+        $admins=rows('SELECT id_admin,username,password,admin_status FROM tbl_admin ORDER BY id_admin FOR UPDATE');
+        $record=null;
+        foreach($admins as $candidate)if((int)$candidate['id_admin']===$adminId && (int)$candidate['admin_status']===1)$record=$candidate;
+        if(!$record || !verify_legacy_password($current,(string)$record['password'])){
+            db()->rollBack();
+            failed_login('admin_change',$identity);
+            throw new DomainException('Mật khẩu hiện tại không đúng.');
+        }
+        if(row('SELECT id_admin FROM tbl_admin WHERE username=? AND id_admin<>? LIMIT 1',[$username,$adminId]))throw new DomainException('Tên đăng nhập đã được sử dụng.');
+        if($username===$record['username'] && ($new==='' || $new===$current))throw new DomainException('Bạn chưa thay đổi thông tin đăng nhập.');
+        $hash=password_hash($new!==''?$new:$current,PASSWORD_DEFAULT);
+        if(run('UPDATE tbl_admin SET username=?,password=? WHERE id_admin=? AND admin_status=1',[$username,$hash,$adminId])!==1)throw new DomainException('Không thể cập nhật tài khoản. Vui lòng đăng nhập lại.');
+        successful_login('admin_change',$identity);
+        db()->commit();
+    }catch(Throwable $e){if(db()->inTransaction())db()->rollBack();throw $e;}
+}
+
 function login_admin(string $username, string $password): bool
 {
     throttle_login('admin', $username);
@@ -339,11 +382,14 @@ function login_admin(string $username, string $password): bool
         return false;
     }
     if (password_needs_rehash($admin['password'], PASSWORD_DEFAULT)) {
-        run('UPDATE tbl_admin SET password=? WHERE id_admin=?', [password_hash($password, PASSWORD_DEFAULT), $admin['id_admin']]);
+        $hash=password_hash($password,PASSWORD_DEFAULT);
+        if(run('UPDATE tbl_admin SET password=? WHERE id_admin=? AND password=?',[$hash,$admin['id_admin'],$admin['password']])!==1)return false;
+        $admin['password']=$hash;
     }
     successful_login('admin', $username);
     session_regenerate_id(true);
     $_SESSION['admin_id'] = (int)$admin['id_admin'];
+    $_SESSION['admin_credential_stamp']=hash('sha256',(string)$admin['password']);
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
     return true;
 }
