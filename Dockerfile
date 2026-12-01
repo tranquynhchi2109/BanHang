@@ -7,7 +7,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && php -r 'foreach (["mysqli","pdo_mysql","mbstring","fileinfo"] as $ext) { if (!extension_loaded($ext)) { fwrite(STDERR, "Missing extension: $ext\n"); exit(1); } }'
 
-RUN a2enmod rewrite headers setenvif
+RUN a2dismod mpm_event mpm_worker \
+    && a2enmod mpm_prefork rewrite headers setenvif
 
 # Preserve the application's .htaccess restrictions and serve over Railway's
 # TLS-terminating proxy. Apache listens on port 80.
