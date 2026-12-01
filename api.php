@@ -46,7 +46,11 @@ try {
             if($op==='reset'){unset($_SESSION['bh_chat'][$key]);json_out(['ok'=>true]);}
             if($op==='ask'){
                 $q=$_POST['question']??'';if(!is_string($q))throw new DomainException('Câu hỏi không hợp lệ.');
+                $ctx['allow_ai']=($_POST['allow_ai']??'')==='1';
+                // Carry only a single validated public product reference into the next turn.
+                $ctx['last_product_id']=(int)($state['last_product_id']??0);
                 $reply=bh_chat_answer($p,$q,$ctx);
+                if(count($reply['products']??[])===1)$state['last_product_id']=(int)$reply['products'][0]['id'];
                 $safeQ=bh_chat_sensitive($q)||bh_chat_guard($q)?'[Nội dung không được lưu]':mb_substr($q,0,1000);
                 $state['history'][]=['q'=>$safeQ,'reply'=>$reply];
                 $state['history']=array_slice($state['history'],-12);

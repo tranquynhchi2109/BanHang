@@ -471,7 +471,7 @@ elseif ($page==='contact') {
         if(!$tickets)echo '<p class="hint">Bạn chưa gửi yêu cầu nào.</p>';
         foreach($tickets as $ticket){
             echo '<article class="ep-ticket"><small>#'.(int)$ticket['id'].' · '.h($ticket['created_at']).'</small><h3>'.h($ticket['subject']).'</h3><span class="badge">'.($ticket['status']==='ANSWERED'?'Đã phản hồi':'Đang chờ').'</span><p>'.nl2br(h($ticket['message'])).'</p>';
-            if($ticket['status']==='ANSWERED')echo '<div class="payment-status-note"><strong>Phản hồi từ BanHang</strong><p>'.nl2br(h($ticket['reply'])).'</p><small>'.h($ticket['replied_at']).'</small></div>';
+            foreach(array_slice(support_thread($ticket),1)as $msg)echo '<div class="payment-status-note"><strong>'.($msg['actor']==='ADMIN'?'Phản hồi từ BanHang':'Bạn').'</strong><p>'.nl2br(h($msg['body'])).'</p><small>'.h($msg['created_at']).'</small></div>';
             echo '</article>';
         }
     }
