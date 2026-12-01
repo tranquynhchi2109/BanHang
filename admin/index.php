@@ -353,7 +353,7 @@ function admin_page_head(string $title): void
         'support'=>['✉','Hỗ trợ khách hàng',0,''],
         'settings'=>['⚙','Cấu hình',0,''],
     ];
-    echo '<div class="admin-shell" data-admin-shell="1"><aside class="admin-sidebar" id="admin-sidebar"><a class="admin-brand" href="'.admin_to('dashboard').'"><span class="brand__mark">B</span> BANHANG <small>MANAGEMENT CONSOLE</small></a><p class="admin-caption">WORKSPACE</p>';
+    echo '<div class="admin-shell" data-admin-shell="1"><aside class="admin-sidebar" id="admin-sidebar"><a class="admin-brand" href="'.admin_to('dashboard').'"><span class="brand__mark">b.</span> BANHANG <small>TECH STORE · ADMIN</small></a><p class="admin-caption">WORKSPACE</p>';
     $current=(string)($_GET['page']??'dashboard');
     if ($current==='order') $current='orders';
     if ($current==='customer') $current='customers';

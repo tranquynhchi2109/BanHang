@@ -1,5 +1,5 @@
 <?php
 ep_cart_drawer();
-require __DIR__ . '/support_widget.php';
-echo '<div class="container ep-login-admin"><a href="'.h(admin_to('dashboard')).'">Đăng nhập quản trị</a></div>';
-page_foot();
+require __DIR__.'/support_widget.php';
+echo '<dialog class="ret-wish-dialog" id="ret-wish-dialog" aria-labelledby="ret-wish-title"><header><h2 id="ret-wish-title">Sản phẩm yêu thích</h2><button type="button" data-ret-wish-close aria-label="Đóng">'.ep_icon('close').'</button></header><div data-ret-wish-list></div><small>Danh sách lưu trên trình duyệt này.</small></dialog>';
+echo '<div class="toast-region" id="toast-region" aria-live="polite"></div><footer class="footer"><div class="container footer__grid"><section><a class="brand" href="'.h(link_to('home')).'"><span class="brand__mark">b.</span><span>banhang<small>TECH STORE</small></span></a><p>Siêu thị công nghệ trực tuyến. Khám phá điện thoại, laptop và phụ kiện cho mọi nhu cầu.</p></section><section><h3>Mua sắm</h3><a href="'.h(link_to('products')).'">Tất cả sản phẩm</a><a href="'.h(link_to('cart')).'">Giỏ hàng</a><a href="'.h(link_to('orders')).'">Đơn hàng của tôi</a></section><section><h3>Hỗ trợ khách hàng</h3><a href="'.h(link_to('contact')).'">Liên hệ hỗ trợ</a><a href="'.h(link_to('notifications')).'">Thông báo</a><a href="'.h(link_to('news')).'">Tin công nghệ</a></section><section><h3>Thanh toán</h3><p>Thanh toán khi nhận hàng (COD)</p><p>Chuyển khoản ngân hàng / VietQR</p><a href="'.h(admin_to('dashboard')).'">Quản trị hệ thống</a></section></div><div class="container ret-footnote">© '.date('Y').' BanHang Tech Store · Dự án thương mại điện tử phục vụ học tập.</div></footer></body></html>';

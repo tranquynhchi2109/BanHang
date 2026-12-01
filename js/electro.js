@@ -40,7 +40,7 @@
   filters.forEach(b=>b.addEventListener('click',()=>{
     const chosen=b.dataset.epFilter;
     filters.forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});
-    let visible=0;cards.forEach(c=>{c.hidden=chosen!=='all'&&c.dataset.epCategory!==chosen;if(!c.hidden)visible++;});
+    let visible=0;cards.forEach((c,i)=>{c.hidden=chosen==='all'?i>=10:c.dataset.epCategory!==chosen;if(!c.hidden)visible++;});
     const empty=document.querySelector('.ep-filter-empty');if(empty)empty.hidden=visible!==0;
   }));
   const mega=document.querySelector('.ep-mega');
@@ -81,4 +81,16 @@
     catch(err){out.textContent='Không kết nối được AI. Hãy gửi yêu cầu hỗ trợ.';}
     finally{btn.disabled=false;}
   });
+})();
+
+(() => {
+  'use strict';
+  const key='banhang.retail.wishlist.v1',dialog=document.getElementById('ret-wish-dialog');
+  let data={};try{const saved=JSON.parse(localStorage.getItem(key)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))data=saved;}catch{}
+  const update=()=>{document.querySelectorAll('[data-ret-wish]').forEach(b=>{const yes=Object.hasOwn(data,b.dataset.retWish);b.classList.toggle('saved',yes);b.setAttribute('aria-pressed',String(yes));});};
+  const save=()=>{try{localStorage.setItem(key,JSON.stringify(data));}catch{}update();};
+  const render=()=>{const list=dialog?.querySelector('[data-ret-wish-list]');if(!list)return;list.replaceChildren();const entries=Object.entries(data).filter(([id,v])=>/^\d+$/.test(id)&&v&&typeof v.name==='string');if(!entries.length){list.textContent='Chưa có sản phẩm yêu thích.';return;}entries.forEach(([id,v])=>{const row=document.createElement('div'),a=document.createElement('a'),b=document.createElement('button');a.textContent=v.name;a.href='index.php?page=product&id='+encodeURIComponent(id);b.textContent='Xóa';b.type='button';b.addEventListener('click',()=>{delete data[id];save();render();});row.append(a,b);list.append(row);});};
+  document.querySelectorAll('[data-ret-wish]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.retWish;if(Object.hasOwn(data,id))delete data[id];else data[id]={name:b.dataset.retName};save();}));
+  document.querySelector('[data-ret-wish-open]')?.addEventListener('click',()=>{render();if(dialog&&!dialog.open)dialog.showModal();});
+  dialog?.querySelector('[data-ret-wish-close]')?.addEventListener('click',()=>dialog.close());update();
 })();

@@ -825,7 +825,7 @@ function page_head(string $title, bool $admin = false): void
     echo '<title>' . $full . '</title><meta name="description" content="BanHang — công nghệ cho cuộc sống hiện đại.">';
     echo '<meta name="csrf-token" content="' . h(csrf_token()) . '">';
     echo '<meta name="api-url" content="' . h(project_url('api.php')) . '">';
-    echo '<link rel="stylesheet" href="' . h(asset_url('css/style.css')) . '"><script src="' . h(asset_url('js/app.js')) . '" defer></script></head><body>';
+    echo '<link rel="stylesheet" href="' . h(asset_url('css/style.css')) . '"><script src="' . h(asset_url('js/app.js')) . '" defer></script>' . ($admin ? '<link rel="stylesheet" href="'.h(asset_url('css/retail-admin.css')).'">' : '') . '</head><body'.($admin?' class="ret-admin"':'').'>';
     if ($admin) return;
     $user = current_user();
     $count = array_sum(array_map('intval', $_SESSION['cart'] ?? []));
