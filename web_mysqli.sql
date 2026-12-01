@@ -578,3 +578,23 @@ ALTER TABLE `tbl_order_status_history`
 ALTER TABLE `tbl_payment_events`
   ADD CONSTRAINT `fk_banhang_payment_events_order` FOREIGN KEY (`order_id`) REFERENCES `tbl_orders` (`id`) ON DELETE CASCADE;
 INSERT INTO tbl_settings(setting_key,setting_value) VALUES ('store_name','BanHang Tech Store'),('bank_id',''),('bank_account',''),('bank_name',''),('support_email','');
+
+CREATE TABLE IF NOT EXISTS tbl_support_requests (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    subject VARCHAR(150) NOT NULL,
+    message TEXT NOT NULL,
+    status ENUM('OPEN','ANSWERED') NOT NULL DEFAULT 'OPEN',
+    reply TEXT NULL,
+    replied_by INT NULL,
+    replied_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_support_user_created(user_id,created_at),
+    INDEX idx_support_status_created(status,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS tbl_chat_usage (
+    usage_day DATE NOT NULL,
+    user_id INT NOT NULL,
+    requests INT UNSIGNED NOT NULL DEFAULT 0,
+    PRIMARY KEY(usage_day,user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

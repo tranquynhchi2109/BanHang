@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/app.php';
+require_once dirname(__DIR__) . '/support_service.php';
 migrate_legacy_session();
 $page=(string)($_GET['page']??'dashboard');
-$pages=['login','dashboard','products','product_form','categories','orders','order','customers','customer','payments','inventory','revenue','recommendations','news','article_form','settings','legacy_orders','legacy_order'];
+$pages=['login','dashboard','products','product_form','categories','orders','order','customers','customer','payments','inventory','revenue','recommendations','news','article_form','settings','support','legacy_orders','legacy_order'];
 if (!in_array($page,$pages,true)) $page='dashboard';
 
 function save_product_upload(?string $previous): string
@@ -63,6 +64,11 @@ try {
         $adminUser = require_admin();
         $adminId = (int)$adminUser['id_admin'];
         switch ($action) {
+            case 'support_reply':
+                support_reply($adminId,as_int($_POST['id']??0),(string)($_POST['reply']??''));
+                notice('Đã gửi phản hồi cho khách hàng.','success');
+                redirect_to(admin_to('support'));
+
             case 'change_admin_password':
                 $old=(string)($_POST['current_password']??'');
                 $new=(string)($_POST['new_password']??'');
@@ -316,7 +322,7 @@ try {
         'login_admin'=>'login','save_product'=>'product_form','save_category'=>'categories',
         'order_status','decline_cancel_request','save_order_notes','mark_paid','reject_bank_report','expire_unpaid','confirm_cod_paid'=>'orders',
         'legacy_order_seen'=>'legacy_orders','send_customer_notification'=>'customers',
-        'change_admin_password','save_settings','retry_email_outbox','retry_skipped_email_outbox'=>'settings','save_article'=>'article_form',
+        'support_reply'=>'support','change_admin_password','save_settings','retry_email_outbox','retry_skipped_email_outbox'=>'settings','save_article'=>'article_form',
         default=>'dashboard'
     };
     redirect_to(admin_to($target));
@@ -344,6 +350,7 @@ function admin_page_head(string $title): void
         'legacy_orders'=>['▤','Đơn hàng cũ',0,''],
         'recommendations'=>['◇','Gợi ý sản phẩm',0,''],
         'news'=>['▧','Tin tức',0,''],
+        'support'=>['✉','Hỗ trợ khách hàng',0,''],
         'settings'=>['⚙','Cấu hình',0,''],
     ];
     echo '<div class="admin-shell" data-admin-shell="1"><aside class="admin-sidebar" id="admin-sidebar"><a class="admin-brand" href="'.admin_to('dashboard').'"><span class="brand__mark">B</span> BANHANG <small>MANAGEMENT CONSOLE</small></a><p class="admin-caption">WORKSPACE</p>';
@@ -1182,6 +1189,20 @@ elseif ($page==='article_form') {
     echo '<label class="field-group">Ảnh đại diện <input class="field" name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>';
     echo '<label class="field-group">Trạng thái <select class="field" name="visible"><option value="1"'.((int)($n['trangthai']??1)===1?' selected':'').'>Xuất bản</option><option value="0"'.((int)($n['trangthai']??1)===0?' selected':'').'>Bản nháp</option></select></label>';
     echo '<button class="button">Lưu bài viết</button></form>';
+}
+elseif ($page==='support') {
+    admin_title('Hỗ trợ khách hàng','Xem và phản hồi yêu cầu trực tiếp trong hệ thống.');
+    $state=(string)($_GET['state']??'OPEN');
+    if(!in_array($state,['OPEN','ANSWERED'],true))$state='OPEN';
+    echo '<div class="inline-form"><a class="button button--light" href="'.h(admin_to('support',['state'=>'OPEN'])).'">Đang chờ</a><a class="button button--light" href="'.h(admin_to('support',['state'=>'ANSWERED'])).'">Đã trả lời</a></div>';
+    $tickets=rows('SELECT t.*,u.tenkhachhang FROM tbl_support_requests t LEFT JOIN tbl_dangky u ON u.id_dangky=t.user_id WHERE t.status=? ORDER BY t.id DESC LIMIT 100',[$state]);
+    if(!$tickets)echo '<div class="surface empty-state">Không có yêu cầu ở trạng thái này.</div>';
+    foreach($tickets as $ticket){
+        echo '<article class="surface admin-grid--spaced"><h2>#'.(int)$ticket['id'].' · '.h($ticket['subject']).'</h2><p class="hint">'.h($ticket['tenkhachhang']??'Tài khoản cũ').' · '.h($ticket['created_at']).'</p><p>'.nl2br(h($ticket['message'])).'</p>';
+        if($ticket['status']==='OPEN')echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="support_reply"><input type="hidden" name="id" value="'.(int)$ticket['id'].'"><label class="field-group">Phản hồi<textarea class="field" name="reply" required minlength="3" maxlength="2000"></textarea></label><button class="button">Gửi phản hồi</button></form>';
+        else echo '<p><strong>Phản hồi:</strong> '.nl2br(h($ticket['reply'])).'</p>';
+        echo '</article>';
+    }
 }
 elseif ($page==='settings') {
     admin_title('Cấu hình cửa hàng & Email','Đổi thông tin cửa hàng, tài khoản VietQR và theo dõi hàng đợi SMTP.');

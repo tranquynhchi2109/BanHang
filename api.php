@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/app.php';
+require_once __DIR__ . '/support_service.php';
 migrate_legacy_session();
 
 header('Content-Type: application/json; charset=utf-8');
@@ -29,6 +30,20 @@ if ($bucket['count'] > 45) {
 $action = (string)($_GET['action'] ?? $_POST['action'] ?? '');
 
 try {
+    if ($action === 'support_ai' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $user=current_user();
+        if(!$user)json_out(['ok'=>false,'error'=>'Vui lòng đăng nhập.'],401);
+        $token=$_POST['_csrf']??'';
+        if(!is_string($token)||!hash_equals(csrf_token(),$token))json_out(['ok'=>false,'error'=>'Phiên không hợp lệ.'],403);
+        try {
+            $id=(int)$user['id_dangky'];
+            $question=$_POST['question']??'';
+            if(!is_string($question))throw new DomainException('Câu hỏi không hợp lệ.');
+            // Release the session lock before external network I/O.
+            session_write_close();
+            json_out(['ok'=>true,'answer'=>chat_answer($id,$question)]);
+        }catch(DomainException $e){json_out(['ok'=>false,'error'=>$e->getMessage()],400);}
+    }
     if ($action === 'notifications' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $user = current_user();
         if (!$user) json_out(['ok' => false, 'error' => 'Unauthorized'], 401);

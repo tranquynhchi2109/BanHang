@@ -18,7 +18,7 @@ RUN chmod 755 /usr/local/bin/banhang-start \
 
 WORKDIR /var/www/html
 COPY . /var/www/html/
-RUN php -l deploy/bootstrap.php && php -l app.php && php -l admin/index.php && php -l index.php && php -l pages/electro.php && php -l pages/main.php && php -l pages/header.php && php -l pages/footer.php \
+RUN php -l deploy/bootstrap.php && php -l app.php && php -l support_service.php && php -l api.php && php -l pages/support_widget.php && php -l admin/index.php && php -l index.php && php -l pages/electro.php && php -l pages/main.php && php -l pages/header.php && php -l pages/footer.php \
     && php deploy/test-storefront-redirects.php
 RUN mkdir -p /opt/banhang-bootstrap \
     && mv deploy/bootstrap.php deploy/bootstrap-statements.json /opt/banhang-bootstrap/ \

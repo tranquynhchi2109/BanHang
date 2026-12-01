@@ -458,7 +458,23 @@ elseif ($page==='news' || $page==='article') {
 elseif ($page==='contact') {
     page_title('Liên hệ','Kết nối với BanHang để được tư vấn và hỗ trợ.');
     $contact = row('SELECT thongtinlienhe FROM tbl_lienhe WHERE id=1');
-    echo '<div class="container section"><div class="surface prose">'.nl2br(h(strip_tags((string)($contact['thongtinlienhe'] ?? 'Thông tin liên hệ đang được cập nhật.')))).'</div></div>';
+    $customer=current_user();
+    echo '<div class="container section ep-contact"><aside class="surface ep-contact-intro"><span class="ep-kicker">BANHANG SUPPORT</span><h2>Chúng tôi luôn lắng nghe.</h2><p>'.nl2br(h(strip_tags((string)($contact['thongtinlienhe'] ?? 'Gửi yêu cầu ngay tại website. Quản trị viên sẽ tiếp nhận và phản hồi trong mục Liên hệ.')))).'</p><p>Không gửi OTP, mật khẩu, thông tin thẻ hoặc ảnh giao dịch qua biểu mẫu này.</p><a class="button ep-orange" href="'.h(link_to('orders')).'">Xem đơn hàng</a></aside><section class="surface"><h2>Gửi yêu cầu hỗ trợ</h2>';
+    if(!$customer)echo '<p>Đăng nhập để gửi yêu cầu và theo dõi phản hồi của bạn.</p><a class="button" href="'.h(link_to('login')).'">Đăng nhập</a>';
+    else{
+        echo '<form method="post" action="'.h(project_url('index.php')).'">'.csrf_field().'<input type="hidden" name="action" value="support_create">';
+        input_field('subject','Tiêu đề','','text','required minlength="3" maxlength="150"');
+        echo '<label class="field-group">Nội dung<textarea class="field" name="message" required minlength="10" maxlength="2000" rows="5" placeholder="Mô tả yêu cầu của bạn"></textarea></label><button class="button" type="submit">Gửi yêu cầu</button></form>';
+        echo '<hr><h2>Yêu cầu của tôi</h2>';
+        $tickets=support_for_user((int)$customer['id_dangky']);
+        if(!$tickets)echo '<p class="hint">Bạn chưa gửi yêu cầu nào.</p>';
+        foreach($tickets as $ticket){
+            echo '<article class="ep-ticket"><small>#'.(int)$ticket['id'].' · '.h($ticket['created_at']).'</small><h3>'.h($ticket['subject']).'</h3><span class="badge">'.($ticket['status']==='ANSWERED'?'Đã phản hồi':'Đang chờ').'</span><p>'.nl2br(h($ticket['message'])).'</p>';
+            if($ticket['status']==='ANSWERED')echo '<div class="payment-status-note"><strong>Phản hồi từ BanHang</strong><p>'.nl2br(h($ticket['reply'])).'</p><small>'.h($ticket['replied_at']).'</small></div>';
+            echo '</article>';
+        }
+    }
+    echo '</section></div>';
 }
 echo '</main>';
 ob_end_flush();

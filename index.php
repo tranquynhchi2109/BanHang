@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/app.php';
+require_once __DIR__ . '/support_service.php';
 
 migrate_legacy_session();
 $legacyPage = (string)($_GET['quanly'] ?? '');
@@ -25,6 +26,11 @@ try {
         ensure_post();
         $action = (string)($_POST['action'] ?? '');
         switch ($action) {
+            case 'support_create':
+                $customer=require_customer();
+                support_create((int)$customer['id_dangky'],(string)($_POST['subject']??''),(string)($_POST['message']??''));
+                notice('Đã gửi yêu cầu hỗ trợ. Bạn có thể xem phản hồi tại trang Liên hệ.','success');
+                redirect_to(link_to('contact'));
             case 'add_cart':
                 $id=as_int($_POST['product_id'] ?? 0);
                 $qty=as_int($_POST['qty'] ?? 1,1,20);
@@ -190,7 +196,7 @@ try {
         redirect_to(link_to('order',['code'=>trim((string)($_POST['order_code']??''))]));
     }
     $target=match ((string)($_POST['action']??'')) {
-        'login'=>'login','register'=>'register','profile'=>'account','password'=>'password','checkout'=>'checkout',
+        'support_create'=>'contact','login'=>'login','register'=>'register','profile'=>'account','password'=>'password','checkout'=>'checkout',
         default=>'cart'
     };
     redirect_to(link_to($target));

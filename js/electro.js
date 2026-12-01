@@ -66,3 +66,19 @@
   document.addEventListener('error',e=>markMissing(e.target),true);
   document.querySelectorAll('img[data-ep-photo]').forEach(img=>{if(img.complete&&img.naturalWidth===0)markMissing(img);});
 })();
+
+(() => {
+  'use strict';
+  const chat=document.getElementById('ep-chat-dialog');
+  if(!chat||typeof chat.showModal!=='function')return;
+  document.querySelectorAll('.ep-support').forEach(a=>a.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();if(!chat.open)chat.showModal();}));
+  chat.querySelector('[data-chat-close]')?.addEventListener('click',()=>chat.close());
+  const form=chat.querySelector('[data-ep-ai]');
+  if(form)form.addEventListener('submit',async e=>{
+    e.preventDefault();const out=form.querySelector('[data-ep-ai-answer]'),btn=form.querySelector('button');if(btn.disabled)return;
+    btn.disabled=true;out.textContent='Đang tư vấn...';
+    try{const r=await fetch(form.action,{method:'POST',body:new FormData(form),credentials:'same-origin'});const data=await r.json();out.textContent=data.ok?data.answer:(data.error||'AI hiện không khả dụng.');}
+    catch(err){out.textContent='Không kết nối được AI. Hãy gửi yêu cầu hỗ trợ.';}
+    finally{btn.disabled=false;}
+  });
+})();

@@ -56,6 +56,8 @@ function restoreBankSettings(PDO $pdo): void {
 
 
 function productionSetup(PDO $pdo): void {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tbl_support_requests (\n    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,\n    user_id INT NOT NULL,\n    subject VARCHAR(150) NOT NULL,\n    message TEXT NOT NULL,\n    status ENUM('OPEN','ANSWERED') NOT NULL DEFAULT 'OPEN',\n    reply TEXT NULL,\n    replied_by INT NULL,\n    replied_at DATETIME NULL,\n    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    INDEX idx_support_user_created(user_id,created_at),\n    INDEX idx_support_status_created(status,created_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tbl_chat_usage (\n    usage_day DATE NOT NULL,\n    user_id INT NOT NULL,\n    requests INT UNSIGNED NOT NULL DEFAULT 0,\n    PRIMARY KEY(usage_day,user_id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     // Never reset an existing admin or password on subsequent deployments.
     if (getenv('BANHANG_INIT_ADMIN') === '1') {
         $name = trim((string)getenv('BANHANG_INIT_ADMIN_USER'));

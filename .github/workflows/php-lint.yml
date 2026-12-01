@@ -87,6 +87,7 @@ jobs:
           php -r 'require "app.php"; run("UPDATE tbl_product_variants SET price=? WHERE product_id=? AND variant_code=?", [37600000,1,"1TB"]);$p=row("SELECT p.*,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE p.id_sanpham=1");if(variant_price($p,"1TB")!==37600000)exit(1);echo "Admin price override is read from DB\n";'
       - name: Run payment, notification, checkout-lock, SMTP and revenue integration tests
         run: |
+          php tests/support_requests.php
           php tests/manual_payment.php
           php tests/order_notifications.php
           php tests/critical_hardening.php
