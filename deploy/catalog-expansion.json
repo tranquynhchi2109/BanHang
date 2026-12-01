@@ -1,0 +1,283 @@
+[
+  {
+    "sku": "BH-EXT-78",
+    "name": "MacBook Pro 14 inch M1 Pro – Space Gray",
+    "category": "Laptop",
+    "price": 25990000,
+    "stock": 18,
+    "image": "bh-ext-78.webp",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/thumbnail.webp",
+    "summary": "Laptop dành cho công việc sáng tạo, lập trình và xử lý đa nhiệm.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-79",
+    "name": "ASUS Zenbook Pro Duo",
+    "category": "Laptop",
+    "price": 23990000,
+    "stock": 13,
+    "image": "bh-ext-79.webp",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/thumbnail.webp",
+    "summary": "Laptop hai màn hình hỗ trợ làm việc đa nhiệm và sáng tạo nội dung.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-80",
+    "name": "Huawei MateBook X Pro",
+    "category": "Laptop",
+    "price": 19990000,
+    "stock": 16,
+    "image": "bh-ext-80.webp",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/thumbnail.webp",
+    "summary": "Laptop thiết kế mỏng nhẹ dành cho học tập và công việc.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-81",
+    "name": "Lenovo Yoga 920",
+    "category": "Laptop",
+    "price": 9990000,
+    "stock": 12,
+    "image": "bh-ext-81.webp",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/thumbnail.webp",
+    "summary": "Laptop xoay gập 2 trong 1, phù hợp công việc di động.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-82",
+    "name": "Dell XPS 13 9300",
+    "category": "Laptop",
+    "price": 13990000,
+    "stock": 20,
+    "image": "bh-ext-82.webp",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/thumbnail.webp",
+    "summary": "Laptop nhỏ gọn dành cho học tập, văn phòng và di chuyển.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-123",
+    "name": "iPhone 13 Pro",
+    "category": "Điện thoại",
+    "price": 11990000,
+    "stock": 28,
+    "image": "bh-ext-123.webp",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp",
+    "summary": "Điện thoại Apple dòng Pro; lựa chọn dung lượng theo giá niêm yết mẫu.",
+    "variants": {
+      "128GB": 11990000,
+      "256GB": 13490000
+    }
+  },
+  {
+    "sku": "BH-EXT-125",
+    "name": "OPPO A57",
+    "category": "Điện thoại",
+    "price": 2490000,
+    "stock": 42,
+    "image": "bh-ext-125.webp",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/thumbnail.webp",
+    "summary": "Điện thoại phổ thông phục vụ các tác vụ hằng ngày.",
+    "variants": {
+      "128GB": 2490000
+    }
+  },
+  {
+    "sku": "BH-EXT-126",
+    "name": "OPPO F19 Pro+",
+    "category": "Điện thoại",
+    "price": 4490000,
+    "stock": 25,
+    "image": "bh-ext-126.webp",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/thumbnail.webp",
+    "summary": "Điện thoại OPPO hướng đến nhu cầu chụp ảnh và giải trí.",
+    "variants": {
+      "128GB": 4490000
+    }
+  },
+  {
+    "sku": "BH-EXT-128",
+    "name": "realme C35",
+    "category": "Điện thoại",
+    "price": 2690000,
+    "stock": 36,
+    "image": "bh-ext-128.webp",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/thumbnail.webp",
+    "summary": "Điện thoại phổ thông phù hợp nhu cầu liên lạc và học tập.",
+    "variants": {
+      "128GB": 2690000
+    }
+  },
+  {
+    "sku": "BH-EXT-129",
+    "name": "realme X",
+    "category": "Điện thoại",
+    "price": 2990000,
+    "stock": 21,
+    "image": "bh-ext-129.webp",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-x/thumbnail.webp",
+    "summary": "Điện thoại realme dành cho giải trí và sử dụng hằng ngày.",
+    "variants": {
+      "128GB": 2990000
+    }
+  },
+  {
+    "sku": "BH-EXT-130",
+    "name": "realme XT",
+    "category": "Điện thoại",
+    "price": 3490000,
+    "stock": 24,
+    "image": "bh-ext-130.webp",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-xt/thumbnail.webp",
+    "summary": "Điện thoại realme hướng đến trải nghiệm chụp ảnh và xem nội dung.",
+    "variants": {
+      "128GB": 3490000
+    }
+  },
+  {
+    "sku": "BH-EXT-134",
+    "name": "vivo S1",
+    "category": "Điện thoại",
+    "price": 2990000,
+    "stock": 27,
+    "image": "bh-ext-134.webp",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/vivo-s1/thumbnail.webp",
+    "summary": "Điện thoại vivo phù hợp nhu cầu giải trí và liên lạc.",
+    "variants": {
+      "128GB": 2990000
+    }
+  },
+  {
+    "sku": "BH-EXT-136",
+    "name": "vivo X21",
+    "category": "Điện thoại",
+    "price": 2490000,
+    "stock": 15,
+    "image": "bh-ext-136.webp",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/vivo-x21/thumbnail.webp",
+    "summary": "Điện thoại vivo với thiết kế màn hình tràn viền.",
+    "variants": {
+      "128GB": 2490000
+    }
+  },
+  {
+    "sku": "BH-EXT-99",
+    "name": "Amazon Echo Plus",
+    "category": "Tai nghe & Loa",
+    "price": 1990000,
+    "stock": 20,
+    "image": "bh-ext-99.webp",
+    "source": "https://cdn.dummyjson.com/product-images/mobile-accessories/amazon-echo-plus/thumbnail.webp",
+    "summary": "Loa thông minh dành cho không gian sinh hoạt.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-101",
+    "name": "Apple AirPods Max – Silver",
+    "category": "Tai nghe & Loa",
+    "price": 10990000,
+    "stock": 17,
+    "image": "bh-ext-101.webp",
+    "source": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/thumbnail.webp",
+    "summary": "Tai nghe chụp tai không dây của Apple, màu bạc.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-103",
+    "name": "Apple HomePod mini – Xám",
+    "category": "Tai nghe & Loa",
+    "price": 2490000,
+    "stock": 29,
+    "image": "bh-ext-103.webp",
+    "source": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-homepod-mini-cosmic-grey/thumbnail.webp",
+    "summary": "Loa thông minh nhỏ gọn trong hệ sinh thái Apple.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-105",
+    "name": "Apple MagSafe Battery Pack",
+    "category": "Phụ kiện điện tử",
+    "price": 1690000,
+    "stock": 25,
+    "image": "bh-ext-105.webp",
+    "source": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-magsafe-battery-pack/thumbnail.webp",
+    "summary": "Pin dự phòng gắn từ tính cho iPhone tương thích MagSafe.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-106",
+    "name": "Apple Watch Series 4 – Gold",
+    "category": "Đồng hồ",
+    "price": 3990000,
+    "stock": 14,
+    "image": "bh-ext-106.webp",
+    "source": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-watch-series-4-gold/thumbnail.webp",
+    "summary": "Đồng hồ thông minh Apple Watch Series 4, màu vàng.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-107",
+    "name": "Beats Flex Wireless",
+    "category": "Tai nghe & Loa",
+    "price": 1090000,
+    "stock": 34,
+    "image": "bh-ext-107.webp",
+    "source": "https://cdn.dummyjson.com/product-images/mobile-accessories/beats-flex-wireless-earphones/thumbnail.webp",
+    "summary": "Tai nghe không dây dạng vòng cổ dành cho nghe nhạc.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-108",
+    "name": "Ốp iPhone 12 Silicone MagSafe – Plum",
+    "category": "Phụ kiện điện tử",
+    "price": 490000,
+    "stock": 45,
+    "image": "bh-ext-108.webp",
+    "source": "https://cdn.dummyjson.com/product-images/mobile-accessories/iphone-12-silicone-case-with-magsafe-plum/thumbnail.webp",
+    "summary": "Ốp silicone màu mận dành cho iPhone 12 tương thích MagSafe.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-109",
+    "name": "Chân máy ảnh Monopod",
+    "category": "Phụ kiện điện tử",
+    "price": 390000,
+    "stock": 31,
+    "image": "bh-ext-109.webp",
+    "source": "https://cdn.dummyjson.com/product-images/mobile-accessories/monopod/thumbnail.webp",
+    "summary": "Chân máy một trụ hỗ trợ chụp ảnh và quay video.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-110",
+    "name": "Đèn LED selfie gắn điện thoại",
+    "category": "Phụ kiện điện tử",
+    "price": 159000,
+    "stock": 55,
+    "image": "bh-ext-110.webp",
+    "source": "https://cdn.dummyjson.com/product-images/mobile-accessories/selfie-lamp-with-iphone/thumbnail.webp",
+    "summary": "Đèn hỗ trợ chiếu sáng khi quay video và chụp ảnh.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-159",
+    "name": "iPad mini 2021 – Starlight",
+    "category": "Máy tính bảng",
+    "price": 9990000,
+    "stock": 22,
+    "image": "bh-ext-159.webp",
+    "source": "https://cdn.dummyjson.com/product-images/tablets/ipad-mini-2021-starlight/thumbnail.webp",
+    "summary": "Máy tính bảng nhỏ gọn của Apple dành cho đọc, học tập và giải trí.",
+    "variants": {}
+  },
+  {
+    "sku": "BH-EXT-160",
+    "name": "Samsung Galaxy Tab S8+ – Grey",
+    "category": "Máy tính bảng",
+    "price": 10990000,
+    "stock": 19,
+    "image": "bh-ext-160.webp",
+    "source": "https://cdn.dummyjson.com/product-images/tablets/samsung-galaxy-tab-s8-plus-grey/thumbnail.webp",
+    "summary": "Máy tính bảng Samsung màn hình lớn dành cho học tập và làm việc.",
+    "variants": {}
+  }
+]

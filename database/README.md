@@ -71,3 +71,7 @@ Kết quả lần lượt mong đợi là **50**, **240**, **0 dòng**. Nếu im
 **#1267: Illegal mix of collations**: Lấy bản seed mới nhất; SQL đã chỉ định COLLATE khi so sánh dữ liệu từ schema MySQL cũ, không phải tự sửa collation của toàn database.
 
 **Sản phẩm vẫn chỉ có 6 món**: Đã kéo code nhưng chưa **reimport file SQL mới**; hoặc đang chọn nhầm database. Kiểm tra bằng các câu SQL trên, rồi hard refresh (`Ctrl+F5`).
+
+## Mở rộng danh mục Railway
+
+`deploy/catalog-expansion.json` khai báo 24 model bổ sung với giá/tồn kho mẫu VND và nguồn ảnh theo tên model từ [DummyJSON](https://github.com/Ovi/DummyJSON/blob/master/database/products.json). Docker tải WebP về `images/` và xác minh kích thước/MIME trước khi pre-deploy nhập sản phẩm. `catalog-expansion.php` chỉ thêm SKU/tên mới trong transaction, không sửa giá, tồn kho, đơn hàng, khách hàng hoặc tài khoản ngân hàng đang tồn tại. Nếu nguồn ảnh không khả dụng, build dừng trước khi cập nhật website. Ảnh là ảnh minh họa sản phẩm của nguồn dữ liệu, không xác nhận là ảnh do hãng chụp. Khi sử dụng thương mại cần kiểm tra quyền sử dụng ảnh.
