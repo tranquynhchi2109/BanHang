@@ -88,6 +88,7 @@ jobs:
       - name: Run payment, notification, checkout-lock, SMTP and revenue integration tests
         run: |
           php tests/support_requests.php
+          php tests/http_smoke.php
           php tests/manual_payment.php
           php tests/order_notifications.php
           php tests/critical_hardening.php
