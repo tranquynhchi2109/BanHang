@@ -89,6 +89,7 @@ jobs:
         run: |
           php tests/support_requests.php
           php tests/chat_assistant.php
+          php tests/catalog_copy.php
           php tests/http_smoke.php
           php tests/manual_payment.php
           php tests/order_notifications.php
