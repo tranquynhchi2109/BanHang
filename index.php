@@ -69,7 +69,7 @@ try {
                 if (!filter_var($email,FILTER_VALIDATE_EMAIL) || $password==='') throw new DomainException('Vui lòng nhập email và mật khẩu hợp lệ.');
                 if (!login_customer($email,$password)) throw new DomainException('Email hoặc mật khẩu không đúng.');
                 notice('Đăng nhập thành công.','success');
-                redirect_to(link_to('account'));
+                redirect_to(link_to(customer_login_destination()));
             case 'register':
                 $name=trim((string)($_POST['name']??''));
                 $email=mb_strtolower(trim((string)($_POST['email']??'')),'UTF-8');
@@ -86,9 +86,10 @@ try {
                 $_SESSION['customer_id']=(int)db()->lastInsertId();
                 $_SESSION['csrf']=bin2hex(random_bytes(32));
                 notice('Tạo tài khoản thành công!','success');
-                redirect_to(link_to('account'));
+                redirect_to(link_to(customer_login_destination()));
             case 'logout':
                 sign_out('customer');
+                unset($_SESSION['checkout_after_login']);
                 notice('Bạn đã đăng xuất.','success');
                 redirect_to(link_to('home'));
             case 'profile':
@@ -210,6 +211,14 @@ try {
     exit;
 }
 
+// Only allow a server-owned checkout continuation; never accept a redirect URL from the client.
+function customer_login_destination(): string
+{
+    $resume = !empty($_SESSION['checkout_after_login']);
+    unset($_SESSION['checkout_after_login']);
+    return $resume && !empty($_SESSION['cart']) ? 'checkout' : 'account';
+}
+
 function select_cart_items(): array
 {
     $cart=$_SESSION['cart']??[];
@@ -278,6 +287,32 @@ function page_title(string $title,string $desc=''): void
 
 
 try {
+    // Resolve all authentication and checkout redirects before emitting HTML.
+    // The render layer must never redirect after the storefront header is sent.
+    if ($page === 'checkout' && empty($_SESSION['cart'])) {
+        unset($_SESSION['checkout_after_login']);
+        redirect_to(link_to('cart'));
+    }
+    if (in_array($page, ['checkout','account','password','notifications','orders','order','legacy_order'], true)) {
+        $user = current_user();
+        if (!$user) {
+            if ($page === 'checkout') {
+                $_SESSION['checkout_after_login'] = true;
+                notice('Vui lòng đăng nhập hoặc đăng ký để tiếp tục thanh toán. Giỏ hàng của bạn vẫn được giữ.','info');
+            }
+            redirect_to(link_to('login'));
+        }
+    }
+    if ($page === 'checkout') {
+        $checkoutItems = select_cart_items();
+        if (!$checkoutItems) redirect_to(link_to('cart'));
+        foreach ($checkoutItems as $item) {
+            if ($item['cart_price_error']) {
+                notice('Một số dung lượng trong giỏ chưa có giá bán. Vui lòng xóa sản phẩm chưa có giá rồi chọn lại.','danger');
+                redirect_to(link_to('cart'));
+            }
+        }
+    }
     // Auto-mark order notifications read BEFORE header renders bell badge (skip brand-new ORDER_CREATED within 5s of checkout)
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && $page === 'order') {
         $activeUser = current_user();

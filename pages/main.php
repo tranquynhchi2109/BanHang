@@ -83,15 +83,9 @@ elseif ($page==='product') {
     }
 }
 elseif ($page==='cart' || $page==='checkout') {
-    $items=select_cart_items();$total=array_sum(array_column($items,'cart_total'));
+    $items=$page==='checkout'?$checkoutItems:select_cart_items();$total=array_sum(array_column($items,'cart_total'));
     $hasMissingPrice=false;
     foreach ($items as $item) {if ($item['cart_price_error']) $hasMissingPrice=true;}
-    if ($page==='checkout' && !$items) redirect_to(link_to('cart'));
-    if ($page==='checkout' && $hasMissingPrice) {
-        notice('Một số dung lượng trong giỏ chưa có giá bán. Vui lòng xóa sản phẩm chưa có giá rồi chọn lại.', 'danger');
-        redirect_to(link_to('cart'));
-    }
-    if ($page==='checkout') $user=require_customer();
     page_title($page==='cart'?'Giỏ hàng của bạn':'Thanh toán đơn hàng','Mọi thông tin được xác minh lại trên máy chủ.');
     echo '<div class="container section"><div class="checkout-layout"><section class="surface cart-items">';
     if (!$items) echo '<div class="empty-state"><h2>Giỏ hàng trống</h2><p>Thêm sản phẩm yêu thích và quay lại nhé.</p><a class="button" href="'.link_to('products').'">Xem sản phẩm</a></div>';
@@ -132,7 +126,6 @@ elseif ($page==='login' || $page==='register') {
     ep_auth($page);
 }
 elseif ($page==='account' || $page==='password') {
-    $user=require_customer();
     page_title('Tài khoản của tôi','Quản lý thông tin giao hàng và bảo mật.');
     echo '<div class="container section account-layout"><aside class="surface account-side"><h2>'.h($user['tenkhachhang']).'</h2><p>'.h($user['email']).'</p><a href="'.link_to('account').'">Thông tin cá nhân</a><a href="'.link_to('orders').'">Đơn hàng của tôi</a><a href="'.link_to('notifications').'">Thông báo của tôi</a><a href="'.link_to('password').'">Đổi mật khẩu</a>';
     echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="logout"><button class="button button--light" type="submit">Đăng xuất</button></form></aside>';
@@ -150,7 +143,6 @@ elseif ($page==='account' || $page==='password') {
     echo '<button class="button">Lưu thay đổi</button></form></section></div>';
 }
 elseif ($page==='notifications') {
-    $user=require_customer();
     $uid=(int)$user['id_dangky'];
     $filter=(string)($_GET['filter']??'all');
     $unreadOnly=$filter==='unread';
@@ -203,7 +195,6 @@ elseif ($page==='notifications') {
     echo '</div></div>';
 }
 elseif ($page==='orders' || $page==='order') {
-    $user=require_customer();
     page_title($page==='orders'?'Đơn hàng của tôi':'Theo dõi đơn hàng','Xem tiến độ thanh toán, đóng gói và giao hàng trực tiếp từ hệ thống.');
     echo '<div class="container section">';
     if ($page==='orders') {
@@ -431,7 +422,6 @@ elseif ($page==='orders' || $page==='order') {
     echo '</div>';
 }
 elseif ($page==='legacy_order') {
-    $user=require_customer();
     $legacyId=as_int($_GET['id']??0);
     $order=row('SELECT * FROM tbl_cart WHERE id_cart=? AND id_khachhang=?',[$legacyId,$user['id_dangky']]);
     page_title('Đơn hàng cũ','Thông tin đơn hàng được lưu từ hệ thống trước.');
