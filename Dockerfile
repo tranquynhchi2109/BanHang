@@ -19,6 +19,10 @@ RUN a2enconf banhang \
 WORKDIR /var/www/html
 COPY . /var/www/html/
 
+# Keep the CLI-only bootstrap and sanitized catalog outside the web root.
+RUN mkdir -p /opt/banhang-bootstrap \
+    && mv deploy/bootstrap.php deploy/bootstrap-statements.json /opt/banhang-bootstrap/
+
 # Only the existing upload directories should be writable by PHP.
 RUN mkdir -p admin/modules/quanlysp/uploads admin/modules/quanlybaiviet/uploads \
     && chown -R www-data:www-data admin/modules/quanlysp/uploads admin/modules/quanlybaiviet/uploads \
