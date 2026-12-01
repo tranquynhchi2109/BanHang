@@ -455,9 +455,9 @@ if ($page==='dashboard') {
                 SUM(order_status='SHIPPING') AS shipping_orders,
                 SUM(order_status='COMPLETED') AS completed_orders,
                 SUM(payment_method='BANK' AND payment_review_status='REPORTED' AND payment_status='UNPAID' AND order_status<>'CANCELLED') AS pending_reconciliation,
-                COALESCE(SUM(CASE WHEN payment_status='PAID' THEN total_amount ELSE 0 END),0) AS paid_revenue,
-                COALESCE(SUM(CASE WHEN payment_status='PAID' AND payment_method='BANK' THEN total_amount ELSE 0 END),0) AS bank_paid_revenue,
-                COALESCE(SUM(CASE WHEN payment_status='PAID' AND payment_method='COD' THEN total_amount ELSE 0 END),0) AS cod_paid_revenue,
+                COALESCE(SUM(CASE WHEN payment_status='PAID' AND order_status<>'CANCELLED' THEN total_amount ELSE 0 END),0) AS paid_revenue,
+                COALESCE(SUM(CASE WHEN payment_status='PAID' AND order_status<>'CANCELLED' AND payment_method='BANK' THEN total_amount ELSE 0 END),0) AS bank_paid_revenue,
+                COALESCE(SUM(CASE WHEN payment_status='PAID' AND order_status<>'CANCELLED' AND payment_method='COD' THEN total_amount ELSE 0 END),0) AS cod_paid_revenue,
                 COALESCE(SUM(CASE WHEN payment_status='UNPAID' AND order_status<>'CANCELLED' THEN total_amount ELSE 0 END),0) AS unpaid_value,
                 COALESCE(SUM(CASE WHEN payment_status='UNPAID' AND payment_method='BANK' AND order_status<>'CANCELLED' THEN total_amount ELSE 0 END),0) AS bank_unpaid_value,
                 COALESCE(SUM(CASE WHEN payment_status='UNPAID' AND payment_method='COD' AND order_status<>'CANCELLED' THEN total_amount ELSE 0 END),0) AS cod_unpaid_value
@@ -475,6 +475,8 @@ if ($page==='dashboard') {
     if ($pendingCancellationCount>0) {
         echo '<div class="alert info admin-cta-banner"><span>📩 Có <strong>'.$pendingCancellationCount.'</strong> yêu cầu hủy đơn hàng từ khách cần Admin xem xét.</span><a class="button" href="'.admin_to('orders',['cancel'=>'pending']).'">Duyệt yêu cầu hủy →</a></div>';
     }
+    $cancelledBankReview=(int)(row("SELECT COUNT(*) AS n FROM tbl_orders WHERE order_status='CANCELLED' AND payment_method='BANK' AND (payment_status='PAID' OR payment_reported_at IS NOT NULL OR payment_review_status='REPORTED')")['n']??0);
+    if($cancelledBankReview>0)echo '<div class="alert info admin-cta-banner"><span>Có <strong>'.$cancelledBankReview.'</strong> đơn BANK đã hủy có thông tin chuyển tiền. Rà soát sao kê và hoàn tiền thủ công nếu cần.</span><a class="button" href="'.admin_to('payments',['review'=>'CANCELLED_BANK']).'">Rà soát đơn đã hủy →</a></div>';
     if ($pendingRec>0) {
         echo '<div class="alert info admin-cta-banner"><span>🔔 Hiện có <strong>'.$pendingRec.'</strong> đơn chuyển khoản VietQR khách đã báo chuyển tiền và đang chờ Admin đối soát sao kê MB Bank.</span><a class="button" href="'.admin_to('payments',['review'=>'REPORTED']).'">Đối soát ngay →</a></div>';
     }
@@ -615,6 +617,9 @@ elseif ($page==='payments') {
     $perPage=20;$offset=($curPage-1)*$perPage;
     $where=[];$params=[];
     switch ($review) {
+        case 'CANCELLED_BANK':
+            $where[]="payment_method='BANK' AND order_status='CANCELLED'";
+            break;
         case 'REPORTED':
             $where[]="payment_method='BANK' AND payment_review_status='REPORTED' AND payment_status='UNPAID' AND order_status<>'CANCELLED'";
             break;
@@ -654,6 +659,7 @@ elseif ($page==='payments') {
     $tabs=[
         ''=>'Tất cả BANK',
         'REPORTED'=>'Khách báo đã CK / Chờ đối soát',
+        'CANCELLED_BANK'=>'Đơn BANK đã hủy / Rà soát tiền',
         'NONE'=>'Chưa báo chuyển khoản',
         'REJECTED'=>'Cần kiểm tra lại',
         'VERIFIED'=>'Đã xác nhận thanh toán',
@@ -910,6 +916,9 @@ elseif ($page==='order') {
         }
     }
 
+    if ($curStatus==='CANCELLED' && $order['payment_method']==='BANK') {
+        echo '<div class="payment-alert"><strong>Đơn đã hủy — không giao hàng</strong><p>Kiểm tra sao kê theo mã đơn. Nếu đã nhận tiền, xử lý hoàn tiền thủ công với khách và lưu ghi chú nội bộ. Hủy đơn không tự hoàn tiền.</p></div>';
+    }
     // BANK VietQR manual reconciliation (uses immutable per-order snapshot)
     if ($order['payment_method']==='BANK') {
         $snapshot=order_payment_snapshot($id);

@@ -248,10 +248,10 @@ Khách chọn **COD** khi checkout. Việc giao hàng và việc **đã thu ti�
 ### ✋ Khách tự hủy đơn hoặc đổi phương thức thanh toán
 
 - **Trước khi xác nhận đặt hàng:** khách có thể quay lại giỏ, không có đơn mới được tạo.
-- **Đơn `PENDING` + `UNPAID`, chưa báo chuyển khoản:** khách có thể **tự hủy ngay** (phải chọn lý do). Với VietQR, khách phải xác nhận **chưa chuyển tiền**; hệ thống trả tồn kho **một lần**, lưu timeline, thông báo và email tùy chọn.
+- **Đơn `PENDING`:** khách hủy ngay không cần Admin duyệt; hoàn kho một lần, lưu lịch sử và thông báo. Nếu đã chuyển tiền, giữ nguyên bằng chứng thanh toán để đối soát/hoàn tiền thủ công.
 - **Đổi COD ↔ VietQR:** chỉ cho phép khi còn `PENDING`, chưa thanh toán và chưa có lịch sử báo chuyển khoản. Khi đổi sang BANK lần đầu, tạo snapshot VietQR cố định trong `tbl_order_payment_details`.
-- **Đã báo chuyển khoản, đã thanh toán hoặc Admin đã xác nhận/đang chuẩn bị:** tạo **yêu cầu hủy** trong `tbl_order_cancel_requests` để Admin duyệt hoặc từ chối; không tự hủy, hoàn kho hay hoàn tiền.
-- **Admin:** tại Quản lý đơn hàng có đường dẫn lọc yêu cầu chờ duyệt, xem lý do và quyết định. Thao tác dùng database transaction và khóa đơn để chống xử lý trùng. Đơn đã thanh toán phải xử lý đối soát/hoàn tiền thủ công.
+- **Từ `CONFIRMED` trở đi:** khách không được tự hủy hay tạo yêu cầu hủy mới. Admin giữ quyền xử lý ngoại lệ theo nghiệp vụ hiện tại.
+- **Admin:** yêu cầu hủy cũ vẫn có thể xử lý. Tab Thanh toán > Đơn BANK đã hủy / Rà soát tiền giúp rà soát tiền vào và xử lý hoàn tiền thủ công; không tự hoàn tiền.
 - **Đơn đang giao/đã giao:** liên hệ cửa hàng để thực hiện quy trình hậu mãi, không tự hủy.
 
 > [!IMPORTANT]

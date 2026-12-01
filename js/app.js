@@ -250,6 +250,11 @@
     let orderTimer = null;
 
     const applyOrderUpdate = data => {
+      // Remove stale cancel/change controls as soon as confirmation is observed.
+      if(data.order_status !== 'PENDING') {
+        const panel=orderWatch.querySelector('.order-action-panel');
+        if(panel){panel.replaceChildren();const p=document.createElement('p');p.className='hint';p.textContent=data.order_status==='CANCELLED'?'Đơn đã hủy.':'Đơn đã được xác nhận; không thể tự hủy hoặc đổi thanh toán.';panel.append(p);}
+      }
       // 1. Order status pill & updated_at
       const statusPill = orderWatch.querySelector('[data-order-status-pill]');
       if (statusPill) {
@@ -394,7 +399,9 @@
       if (payRev && data.payment_review_label) payRev.textContent = data.payment_review_label;
 
       const payBody = orderWatch.querySelector('[data-order-payment-body]');
-      if (payBody && data.payment_status === 'PAID') {
+      if (payBody && data.order_status === 'CANCELLED') {
+        payBody.textContent = data.payment_method==='BANK'?'Đơn đã hủy. Không chuyển khoản thêm. Nếu đã chuyển tiền, liên hệ cửa hàng để đối soát và hoàn tiền thủ công.':'';
+      } else if (payBody && data.payment_status === 'PAID') {
         payBody.textContent = '';
         const box = document.createElement('div');
         box.className = 'order-banner order-banner--success';

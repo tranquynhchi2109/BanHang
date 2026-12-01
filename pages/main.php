@@ -131,7 +131,7 @@ elseif ($page==='cart' || $page==='checkout') {
     echo '<hr><div class="summary-total"><span>Tổng tiền</span><strong>'.($hasMissingPrice?'Chưa thể tính':money((int)$total)).'</strong></div>';
     if ($hasMissingPrice) echo '<p class="hint">Có sản phẩm chưa được định giá. Xóa dòng đó khỏi giỏ trước khi thanh toán.</p>';
     if ($items && !$hasMissingPrice) {
-        if ($page==='checkout') echo '<button form="checkout-form" class="button full" data-confirm="Tạo đơn hàng và tạm giữ tồn kho? Nếu đổi ý, bạn có thể hủy khi đơn chưa được xử lý hoặc chưa báo chuyển khoản.">Xác nhận đặt hàng →</button>';
+        if ($page==='checkout') echo '<button form="checkout-form" class="button full" data-confirm="Tạo đơn hàng và tạm giữ tồn kho? Bạn chỉ có thể hủy khi đơn còn chờ xác nhận.">Xác nhận đặt hàng →</button>';
         else echo '<a class="button full" href="'.link_to('checkout').'">Tiến hành thanh toán →</a>';
     }
     echo '</aside></div></div>';
@@ -295,31 +295,16 @@ elseif ($page==='orders' || $page==='order') {
             $actions = customer_order_action_options($order);
             if ($curStatus !== 'COMPLETED' && $curStatus !== 'CANCELLED') {
                 echo '<section class="order-action-panel"><h3>Thay đổi hoặc hủy đơn hàng</h3>';
-                if ($cancelSchemaMissing && !$actions['can_cancel'] && $actions['can_request_cancel']) {
-                    echo '<div class="alert info">Chức năng gửi yêu cầu hủy đơn trực tuyến đang tạm bảo trì. Vui lòng liên hệ cửa hàng nếu bạn cần hỗ trợ hủy đơn.</div>';
-                } elseif ($cancelRequest && $cancelRequest['status']==='PENDING') {
-                    echo '<div class="payment-status-note"><strong>Yêu cầu hủy đang chờ xử lý</strong><p>Đã gửi lúc '.h($cancelRequest['created_at']).'. Cửa hàng sẽ xem xét; đơn chưa bị hủy. Lý do: '.h($cancelRequest['reason']).'</p></div>';
-                } elseif ($cancelRequest && $cancelRequest['status']==='DECLINED') {
-                    echo '<div class="payment-alert"><strong>Yêu cầu hủy chưa được chấp thuận</strong><p>'.h($cancelRequest['admin_note']).'. Vui lòng liên hệ cửa hàng nếu cần hỗ trợ thêm.</p></div>';
-                } elseif ($actions['can_cancel'] || $actions['can_request_cancel']) {
-                    echo '<p class="hint">'.($actions['can_cancel']
-                        ? 'Bạn có thể tự hủy ngay vì đơn chưa được xác nhận và chưa báo chuyển khoản. Hủy sẽ hoàn lại tồn kho.'
-                        : 'Đơn đã được xử lý hoặc liên quan đến thanh toán. Bạn chỉ có thể gửi yêu cầu hủy; cửa hàng sẽ quyết định sau khi kiểm tra.').'</p>';
+                if ($actions['can_cancel']) {
+                    echo '<p class="hint">Đơn đang chờ xác nhận. Bạn có thể hủy ngay, không cần Admin duyệt. Hủy đơn sẽ hoàn tồn kho.</p>';
+                    if ($order['payment_method']==='BANK') echo '<p class="payment-alert">Sau khi hủy, không chuyển khoản thêm. Nếu đã chuyển tiền, liên hệ cửa hàng để đối soát và xử lý hoàn tiền thủ công.</p>';
                     echo '<form method="post" action="'.h(project_url('index.php')).'" class="order-action-form">'.csrf_field();
                     echo '<input type="hidden" name="action" value="customer_cancel_order"><input type="hidden" name="order_code" value="'.h($code).'">';
-                    echo '<label class="field-group"><span>Lý do hủy / yêu cầu hủy</span><select class="field" name="cancel_reason" required>';
-                    echo '<option value="">-- Chọn lý do --</option>';
-                    foreach (['Đặt nhầm đơn hàng','Muốn thay đổi sản phẩm','Muốn thay đổi phương thức thanh toán','Không còn nhu cầu mua','Lý do khác - vui lòng liên hệ CSKH'] as $reason) {
-                        echo '<option value="'.h($reason).'">'.h($reason).'</option>';
-                    }
-                    echo '</select></label>';
-                    if ($actions['can_cancel'] && $order['payment_method']==='BANK') {
-                        echo '<label class="payment-check"><input type="checkbox" name="not_transferred" value="1" required> Tôi xác nhận chưa chuyển khoản cho đơn này. Nếu đã chuyển tiền, tôi sẽ liên hệ cửa hàng để được đối soát.</label>';
-                    }
-                    echo '<button type="submit" class="button button--danger" data-confirm="'.($actions['can_cancel']
-                        ? 'Bạn chắc chắn muốn hủy đơn ngay? Tồn kho sẽ được hoàn lại.'
-                        : 'Gửi yêu cầu hủy đến Admin? Đơn hàng CHƯA bị hủy cho đến khi được duyệt.').'">'
-                        .($actions['can_cancel']?'Hủy đơn hàng':'Gửi yêu cầu hủy đơn').'</button></form>';
+                    echo '<label class="field-group"><span>Lý do hủy đơn</span><select class="field" name="cancel_reason" required><option value="">-- Chọn lý do --</option>';
+                    foreach (['Đặt nhầm đơn hàng','Muốn thay đổi sản phẩm','Muốn thay đổi phương thức thanh toán','Không còn nhu cầu mua','Lý do khác - vui lòng liên hệ CSKH'] as $reason) echo '<option value="'.h($reason).'">'.h($reason).'</option>';
+                    echo '</select></label><button type="submit" class="button button--danger" data-confirm="Bạn chắc chắn muốn hủy đơn ngay? Đơn sẽ bị hủy và hoàn lại tồn kho, không cần Admin duyệt.">Hủy đơn hàng</button></form>';
+                } else {
+                    echo '<p class="hint"><strong>Đơn đã được xác nhận.</strong> Bạn không thể tự hủy hoặc gửi yêu cầu hủy trực tuyến nữa. <a class="link-blue" href="'.h(link_to('contact')).'">Liên hệ CSKH nếu cần hỗ trợ.</a></p>';
                 }
                 if ($actions['can_change_payment'] && (!$cancelRequest || $cancelRequest['status']!=='PENDING')) {
                     $nextMethod = $order['payment_method']==='BANK'?'COD':'BANK';

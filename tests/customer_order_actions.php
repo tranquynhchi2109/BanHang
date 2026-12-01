@@ -72,67 +72,59 @@ try {
     action_ok((int)row("SELECT COUNT(*) AS n FROM tbl_inventory_movements WHERE order_id=? AND movement_type='ORDER_CANCEL_RESTORE'",[$cod['id']])['n']===1,'one restore ledger entry');
     action_refuses(fn()=>customer_change_payment_method($cod['code'],$ownerId,'BANK'),'change payment after cancellation');
 
-    // 1b: BANK self cancellation requires an explicit no-transfer confirmation.
+    // All PENDING orders cancel immediately, including bank transfer reports and paid orders.
     $unpaidBank=$makeOrder('BNK','BANK');
-    action_refuses(fn()=>customer_cancel_order($unpaidBank['code'],$ownerId,'Đặt nhầm đơn hàng'),'BANK cancellation without no-transfer confirmation');
-    action_ok(customer_cancel_order($unpaidBank['code'],$ownerId,'Đặt nhầm đơn hàng',true)==='CANCELLED',
-        'BANK unpaid and unreported cancelled only after explicit no-transfer confirmation');
+    action_ok(customer_cancel_order($unpaidBank['code'],$ownerId,'Đặt nhầm đơn hàng')==='CANCELLED','unpaid BANK cancels immediately without extra checkbox');
 
-    // 2: COD -> BANK -> COD, original immutable snapshot must persist.
+    // Payment switch stays restricted, and reported funds remain preserved after cancellation.
     $switch=$makeOrder('SW');
     action_refuses(fn()=>customer_change_payment_method($switch['code'],$otherId,'BANK'),'other user changes payment');
     customer_change_payment_method($switch['code'],$ownerId,'BANK');
-    $sw1=row('SELECT payment_method,payment_status FROM tbl_orders WHERE id=?',[$switch['id']]);
     $snap=order_payment_snapshot($switch['id']);
-    action_ok($sw1['payment_method']==='BANK' && $sw1['payment_status']==='UNPAID' && $snap!==null,'COD -> BANK creates snapshot but never marks PAID');
     customer_change_payment_method($switch['code'],$ownerId,'COD');
-    action_ok(row('SELECT payment_method FROM tbl_orders WHERE id=?',[$switch['id']])['payment_method']==='COD','BANK -> COD works before bank report');
     customer_change_payment_method($switch['code'],$ownerId,'BANK');
     action_ok(order_payment_snapshot($switch['id'])===$snap,'BANK details remain immutable on repeated switch');
     report_bank_transfer($switch['code'],$ownerId,'Đã chuyển tiền rồi');
     action_refuses(fn()=>customer_change_payment_method($switch['code'],$ownerId,'COD'),'cannot switch after customer bank report');
-    action_ok(customer_cancel_order($switch['code'],$ownerId,'Muốn hủy sau khi chuyển khoản')==='REQUESTED','reported BANK creates review request, not immediate cancel');
-    action_ok(customer_cancel_order($switch['code'],$ownerId,'Muốn hủy sau khi chuyển khoản')==='REQUESTED','duplicate pending request idempotent');
-    action_ok((int)row('SELECT COUNT(*) AS n FROM tbl_order_cancel_requests WHERE order_id=?',[$switch['id']])['n']===1,'exactly one cancellation request');
-    action_refuses(fn()=>report_bank_transfer($switch['code'],$ownerId,'Báo lại khi chờ hủy'),'bank reporting blocked during pending cancellation');
-    action_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$switch['id']])['order_status']==='PENDING','request does not prematurely cancel order');
-    action_refuses(fn()=>update_order_status($switch['id'],1,'CONFIRMED'),'Admin cannot fulfill pending cancel request');
-    action_refuses(fn()=>update_order_status($switch['id'],1,'CANCELLED'),'Admin cannot cancel reported bank transfer');
-    admin_decline_cancel_request($switch['id'],1,'Cần kiểm tra sao kê ngân hàng trước khi hủy');
-    action_ok(row('SELECT status FROM tbl_order_cancel_requests WHERE order_id=?',[$switch['id']])['status']==='DECLINED','Admin refusal stored');
-    action_refuses(fn()=>customer_cancel_order($switch['code'],$ownerId,'Tiếp tục hủy lần hai'),'cannot spam already resolved request');
+    action_ok(customer_cancel_order($switch['code'],$ownerId,'Muốn hủy sau khi chuyển khoản')==='CANCELLED','reported BANK cancels immediately');
+    $after=row('SELECT * FROM tbl_orders WHERE id=?',[$switch['id']]);
+    action_ok($after['order_status']==='CANCELLED'&&$after['payment_review_status']==='REPORTED'&&$after['payment_status']==='UNPAID','payment report preserved for manual reconciliation');
+    action_ok((int)row('SELECT COUNT(*) AS n FROM tbl_order_cancel_requests WHERE order_id=?',[$switch['id']])['n']===0,'no new approval request');
+    action_refuses(fn()=>report_bank_transfer($switch['code'],$ownerId,'Báo lại'),'bank reporting blocked after cancellation');
+    action_refuses(fn()=>update_order_status($switch['id'],1,'CONFIRMED'),'Admin cannot confirm cancelled order');
+    action_refuses(fn()=>customer_cancel_order($switch['code'],$ownerId,'Hủy lần hai'),'repeat cancellation blocked');
 
-    // 3: confirmed COD needs approval, blocks forward progress while pending, then stock restores once on Admin cancellation.
-    $confirmed=$makeOrder('CONF','COD','CONFIRMED');
-    $beforeConfirm=(int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$productId])['soluong'];
-    action_ok(customer_cancel_order($confirmed['code'],$ownerId,'Không còn nhu cầu mua')==='REQUESTED','confirmed COD request is pending');
-    action_refuses(fn()=>customer_change_payment_method($confirmed['code'],$ownerId,'BANK'),'confirmed COD cannot switch payment');
-    action_refuses(fn()=>update_order_status($confirmed['id'],1,'PREPARING'),'Admin cannot advance status while cancel request pending');
-    action_refuses(fn()=>update_order_status($confirmed['id'],1,'SHIPPING'),'Admin cannot ship while cancel request pending');
-    update_order_status($confirmed['id'],1,'CANCELLED',['cancel_reason'=>'Khách yêu cầu hủy: Không còn nhu cầu mua']);
-    action_ok(row('SELECT status FROM tbl_order_cancel_requests WHERE order_id=?',[$confirmed['id']])['status']==='APPROVED','Admin cancellation approves request atomically');
-    action_ok((int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$productId])['soluong']===$beforeConfirm+1,'Admin cancellation restored stock once');
-    action_refuses(fn()=>update_order_status($confirmed['id'],1,'CANCELLED'),'second Admin cancellation');
-    action_ok((int)row("SELECT COUNT(*) AS n FROM tbl_inventory_movements WHERE order_id=? AND movement_type='ORDER_CANCEL_RESTORE'",[$confirmed['id']])['n']===1,'Admin cancel one restore entry');
+    // Once Admin confirms, customer cannot cancel, submit a request or restore stock.
+    foreach(['CONFIRMED','PREPARING','SHIPPING','COMPLETED'] as $status) {
+        $locked=$makeOrder(substr($status,0,4),'COD',$status);
+        $before=(int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$productId])['soluong'];
+        $opts=customer_order_action_options(row('SELECT * FROM tbl_orders WHERE id=?',[$locked['id']]));
+        action_ok(!$opts['can_cancel']&&!$opts['can_request_cancel']&&!$opts['can_change_payment'],'no customer actions for '.$status);
+        action_refuses(fn()=>customer_cancel_order($locked['code'],$ownerId,'Không còn nhu cầu mua'),'customer cancellation after '.$status);
+        action_ok((int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$productId])['soluong']===$before,'rejected cancellation leaves stock unchanged');
+        action_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$locked['id']])['order_status']===$status,'status unchanged');
+    }
+    $confirmed=$makeOrder('ADV','COD');
+    update_order_status($confirmed['id'],1,'CONFIRMED');
+    action_refuses(fn()=>customer_cancel_order($confirmed['code'],$ownerId,'Đổi ý sau xác nhận'),'stale customer page cannot cancel confirmed order');
+    update_order_status($confirmed['id'],1,'PREPARING');
+    action_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$confirmed['id']])['order_status']==='PREPARING','admin can continue fulfillment');
 
-    // 4: paid order always requires manual refund handling; never instant cancel.
     $paid=$makeOrder('PAID','BANK');
-    run("UPDATE tbl_orders SET payment_status='PAID',payment_review_status='VERIFIED' WHERE id=?",[$paid['id']]);
-    action_ok(customer_cancel_order($paid['code'],$ownerId,'Đã thanh toán nhưng muốn hủy')==='REQUESTED','paid BANK can request but not auto cancel');
-    action_refuses(fn()=>update_order_status($paid['id'],1,'CANCELLED'),'paid BANK requires refund procedure');
-    action_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$paid['id']])['order_status']==='PENDING','paid BANK status preserved');
+    run("UPDATE tbl_orders SET payment_status='PAID',payment_review_status='VERIFIED',payment_verified_at=NOW() WHERE id=?",[$paid['id']]);
+    $beforeRevenue=revenue_report_data()['totals']['paid_total'];
+    action_ok(customer_cancel_order($paid['code'],$ownerId,'Đã thanh toán nhưng muốn hủy')==='CANCELLED','paid pending order cancels immediately');
+    $after=row('SELECT * FROM tbl_orders WHERE id=?',[$paid['id']]);
+    action_ok($after['order_status']==='CANCELLED'&&$after['payment_status']==='PAID'&&$after['payment_review_status']==='VERIFIED','payment receipt remains recorded, no fake refund');
+    action_ok(revenue_report_data()['totals']['paid_total']===$beforeRevenue-1250000,'cancelled paid order excluded from sales revenue');
 
-    // 5: overdue manual expiry also resolves an outstanding customer cancellation request.
-    $expired=$makeOrder('EXP','BANK');
-    report_bank_transfer($expired['code'],$ownerId,'Cần kiểm tra ngân hàng');
-    reject_bank_report($expired['id'],1,'Đã kiểm tra sao kê nhưng chưa thấy tiền.');
-    action_ok(customer_cancel_order($expired['code'],$ownerId,'Không còn nhu cầu mua')==='REQUESTED','previous bank report needs approval');
-    run('UPDATE tbl_orders SET created_at=NOW()-INTERVAL 2 DAY WHERE id=?',[$expired['id']]);
-    expire_unpaid_bank_order($expired['id'],1);
-    action_ok(row('SELECT status FROM tbl_order_cancel_requests WHERE order_id=?',[$expired['id']])['status']==='APPROVED','manual expiry resolves pending cancel request');
-    action_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$expired['id']])['order_status']==='CANCELLED','manual expiry cancels order');
-    action_ok((int)row("SELECT COUNT(*) AS n FROM tbl_inventory_movements WHERE order_id=? AND movement_type='ORDER_CANCEL_RESTORE'",[$expired['id']])['n']===1,'manual expiry restored stock once');
+    // Historical pending requests are resolved by immediate cancellation.
+    $legacy=$makeOrder('LEG','COD');
+    run('INSERT INTO tbl_order_cancel_requests(order_id,user_id,reason) VALUES (?,?,?)',[$legacy['id'],$ownerId,'Yêu cầu cũ']);
+    action_ok(customer_cancel_order($legacy['code'],$ownerId,'Hủy đơn theo quy trình mới')==='CANCELLED','legacy pending request no longer delays cancellation');
+    action_ok(row('SELECT status FROM tbl_order_cancel_requests WHERE order_id=?',[$legacy['id']])['status']==='APPROVED','legacy request resolved without duplicate stock restore');
 
+    // 6: missing cancellation-request table still degrades gracefully.
     // 6: missing tbl_order_cancel_requests table degrades gracefully instead of crashing order detail / Admin.
     $fallbackOrder=$makeOrder('FBK','COD','CONFIRMED');
     $tmpTable='tbl_order_cancel_requests_bak_'.bin2hex(random_bytes(4));

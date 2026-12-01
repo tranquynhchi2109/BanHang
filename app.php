@@ -422,6 +422,12 @@ function payment_state_summary(array $order): array
     $review = (string)($order['payment_review_status'] ?? 'NONE');
     $orderStatus = (string)($order['order_status'] ?? 'PENDING');
 
+    if ($orderStatus === 'CANCELLED' && $status === 'PAID') {
+        return ['label'=>'Đã nhận tiền – cần xử lý hoàn tiền','tone'=>'warning','detail'=>'Đơn đã hủy; tiền đã nhận vẫn được ghi nhận. Liên hệ cửa hàng để xử lý hoàn tiền thủ công.'];
+    }
+    if ($orderStatus === 'CANCELLED' && $method === 'BANK' && ($review === 'REPORTED' || !empty($order['payment_reported_at']))) {
+        return ['label'=>'Đã hủy – cần đối soát tiền','tone'=>'warning','detail'=>'Đơn đã hủy nhưng có thông tin chuyển khoản. Cần kiểm tra sao kê; chưa xác nhận đã hoàn tiền.'];
+    }
     if ($method === 'BANK') {
         if ($status === 'PAID') {
             return [

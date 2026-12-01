@@ -809,6 +809,7 @@ function revenue_report_data(string $range = '30d'): array
          FROM tbl_orders
          WHERE payment_method = 'BANK'
            AND payment_status = 'PAID'
+           AND order_status <> 'CANCELLED'
            AND payment_verified_at IS NOT NULL
            AND payment_verified_at >= {$cutoffExpr}
          GROUP BY DATE_FORMAT(payment_verified_at, '{$fmt}')
@@ -822,6 +823,7 @@ function revenue_report_data(string $range = '30d'): array
          FROM tbl_orders
          WHERE payment_method = 'COD'
            AND payment_status = 'PAID'
+           AND order_status <> 'CANCELLED'
            AND cod_paid_at IS NOT NULL
            AND cod_paid_at >= {$cutoffExpr}
          GROUP BY DATE_FORMAT(cod_paid_at, '{$fmt}')
@@ -888,6 +890,7 @@ function revenue_report_data(string $range = '30d'): array
         "SELECT COUNT(*) AS cnt, COALESCE(SUM(total_amount), 0) AS total
          FROM tbl_orders
          WHERE payment_status = 'PAID'
+           AND order_status <> 'CANCELLED'
            AND ((payment_method = 'BANK' AND payment_verified_at IS NULL)
              OR (payment_method = 'COD' AND cod_paid_at IS NULL))"
     );
@@ -1016,18 +1019,18 @@ function customer_order_action_options(array $order): array
     $unpaid = (string)$order['payment_status'] === 'UNPAID';
     $reported = (string)$order['payment_review_status'] === 'REPORTED'
         || !empty($order['payment_reported_at']);
-    $selfCancel = $active === 'PENDING' && $unpaid && !$reported;
+    $selfCancel = $active === 'PENDING';
     return [
         'can_cancel' => $selfCancel,
-        'can_change_payment' => $selfCancel,
-        'can_request_cancel' => !$selfCancel && in_array($active, ['PENDING','CONFIRMED','PREPARING'], true),
+        'can_change_payment' => $selfCancel && $unpaid && !$reported,
+        'can_request_cancel' => false,
     ];
 }
 
 /**
- * Customer cancellation: only PENDING + UNPAID + never reported a transfer.
+ * Customer cancellation: only PENDING, regardless of payment status.
+ * Preserve payment evidence. Refunds/late transfers require manual reconciliation.
  * All stock, history, notifications and email updates commit atomically.
- * If review is needed, create exactly one pending request instead of cancelling.
  */
 function customer_cancel_order(string $code, int $customerId, string $reason, bool $confirmedNoTransfer = false): string
 {
@@ -1045,14 +1048,10 @@ function customer_cancel_order(string $code, int $customerId, string $reason, bo
         $orderId = (int)$order['id'];
         $options = customer_order_action_options($order);
         if ($order['order_status'] === 'CANCELLED') throw new DomainException('Đơn hàng đã được hủy trước đó.');
-        if ($order['order_status'] === 'COMPLETED' || $order['order_status'] === 'SHIPPING') {
-            throw new DomainException('Đơn đã giao/đang giao, vui lòng liên hệ cửa hàng để được hỗ trợ.');
-        }
+        if (!$options['can_cancel']) throw new DomainException('Đơn đã được xác nhận, không thể hủy. Vui lòng liên hệ cửa hàng nếu cần hỗ trợ.');
 
         if ($options['can_cancel']) {
-            if ($order['payment_method']==='BANK' && !$confirmedNoTransfer) {
-                throw new DomainException('Bạn cần xác nhận chưa chuyển khoản trước khi tự hủy đơn VietQR. Nếu đã chuyển, vui lòng liên hệ cửa hàng.');
-            }
+            // Keep paid/reported fields intact even when cancelling the fulfillment.
             $items = rows('SELECT product_id,quantity FROM tbl_order_items WHERE order_id=? ORDER BY product_id ASC', [$orderId]);
             $restore = [];
             foreach ($items as $item) {
@@ -1071,47 +1070,21 @@ function customer_cancel_order(string $code, int $customerId, string $reason, bo
                 );
             }
             run("UPDATE tbl_orders SET order_status='CANCELLED', cancel_reason=? WHERE id=?", [$reason,$orderId]);
+            approve_pending_cancel_request_if_present($orderId, 0, 'Khách đã tự hủy đơn theo quy trình mới; hoàn kho thành công.');
+            $paymentNote = $order['payment_method']==='BANK' ? ' Không chuyển tiền thêm; nếu đã chuyển, liên hệ cửa hàng để đối soát và xử lý hoàn tiền thủ công.' : '';
             record_order_history($orderId,'PENDING','CANCELLED','CUSTOMER',$customerId,
-                'Khách hàng tự hủy đơn: '.$reason,true);
+                'Khách hàng tự hủy đơn: '.$reason.$paymentNote,true);
             create_notification($customerId,$orderId,'ORDER_CANCELLED','Đơn hàng đã hủy',
-                "Đơn {$code} đã hủy theo yêu cầu của bạn. Hàng đã được trả về tồn kho.",
+                "Đơn {$code} đã hủy theo yêu cầu của bạn. Hàng đã được trả về tồn kho.".$paymentNote,
                 link_to('order',['code'=>$code]),"customer_cancel:{$orderId}");
             $updated = row('SELECT * FROM tbl_orders WHERE id=?', [$orderId]);
-            queue_order_email($updated,'ORDER_CANCELLED','Khách hàng yêu cầu hủy: '.$reason,
+            queue_order_email($updated,'ORDER_CANCELLED','Khách hàng đã hủy: '.$reason.$paymentNote,
                 "email_customer_cancel:{$orderId}");
             db()->commit();
             return 'CANCELLED';
         }
 
-        if (!$options['can_request_cancel']) throw new DomainException('Đơn hàng không còn đủ điều kiện yêu cầu hủy.');
-        try {
-            $request = row('SELECT id,status FROM tbl_order_cancel_requests WHERE order_id=? FOR UPDATE', [$orderId]);
-            if ($request) {
-                if ($request['status'] === 'PENDING') {
-                    db()->commit();
-                    return 'REQUESTED';
-                }
-                throw new DomainException('Yêu cầu hủy trước đó đã được xử lý. Vui lòng liên hệ cửa hàng nếu cần hỗ trợ thêm.');
-            }
-            run('INSERT INTO tbl_order_cancel_requests(order_id,user_id,reason) VALUES (?,?,?)',
-                [$orderId,$customerId,$reason]);
-        } catch (Throwable $e) {
-            if (is_missing_table_error($e)) {
-                log_missing_cancel_requests_table($e);
-                throw new DomainException('Chức năng gửi yêu cầu hủy đơn đang tạm bảo trì. Vui lòng liên hệ cửa hàng để được hỗ trợ.');
-            }
-            throw $e;
-        }
-        record_order_history($orderId,null,'CANCEL_REQUESTED','CUSTOMER',$customerId,
-            'Khách hàng yêu cầu hủy (chờ Admin duyệt): '.$reason,true);
-        create_notification($customerId,$orderId,'ORDER_CANCEL_REQUESTED','Đã gửi yêu cầu hủy đơn',
-            "Yêu cầu hủy đơn {$code} đang chờ cửa hàng xem xét. Đơn chưa bị hủy.",
-            link_to('order',['code'=>$code]),"cancel_request:{$orderId}");
-        $updated = row('SELECT * FROM tbl_orders WHERE id=?',[$orderId]);
-        queue_order_email($updated,'ORDER_CANCEL_REQUESTED','Lý do yêu cầu hủy: '.$reason,
-            "email_cancel_request:{$orderId}");
-        db()->commit();
-        return 'REQUESTED';
+        throw new DomainException('Đơn hàng không còn đủ điều kiện hủy.');
     } catch (Throwable $e) {
         if (db()->inTransaction()) db()->rollBack();
         throw $e;
