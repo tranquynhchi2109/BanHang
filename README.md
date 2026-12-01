@@ -504,3 +504,7 @@ AI advice requires the user's explicit checkbox consent on each page; only gener
 ### AI-first public shopping assistant
 
 With AI enabled and visitor consent, eligible public product and technology questions go to the configured model, not a fixed template. Only public catalog fields and the current eligible question are sent; no order/customer/admin rows or chat history. Backend computes hard price extrema, enforces allowed product IDs and validates explicit VND prices; model unavailability/invalid responses fall back to local search. Private order/payment/support/admin queries stay server-side. Guest AI limit 10/day per session, customer/admin 30/day per actor, global 100/day. Tests use injected model responses, not production API secrets.
+
+### Catalog product content
+
+`deploy/catalog-specifications.json` contains 80 SKU-matched product descriptions and model-level specifications, with source links where checked. Laptop CPU/GPU facts from original listing or image labels are marked as such where applicable; alternate manufacturer configurations do not establish actual inventory. Missing/ambiguous RAM, SSD, region, model and accessory compatibility remain to be verified by the owner. The predeploy enrichment preserves edited descriptions, inventory, prices and historical orders. Admin edits recognized specs in the existing summary field, one `Key: Value` per line. Product pages and chat share that field. The project remains a simulation, disclosed in the footer; do not accept actual transfers for demonstration orders.

@@ -553,7 +553,7 @@ elseif ($page==='product_form') {
     foreach (rows('SELECT id_danhmuc,tendanhmuc FROM tbl_danhmuc ORDER BY thutu,id_danhmuc') as $cat) {
         echo '<option value="'.(int)$cat['id_danhmuc'].'"'.((int)($p['id_danhmuc']??0)===(int)$cat['id_danhmuc']?' selected':'').'>'.h($cat['tendanhmuc']).'</option>';
     }
-    echo '</select></label><label class="field-group">Mô tả ngắn <textarea class="field" name="summary" maxlength="10000">'.h($p['tomtat']??'').'</textarea></label>';
+    echo '</select></label><label class="field-group">Thông số kỹ thuật (mỗi dòng một mục, ví dụ CPU: Intel Core i5) <textarea class="field" name="summary" maxlength="10000">'.h(strip_tags(str_ireplace(['<br>','<br/>','<br />'],"\n",$p['tomtat']??''))).'</textarea></label>';
     echo '<label class="field-group">Nội dung <textarea class="field" name="description" rows="9" maxlength="200000">'.h(strip_tags($p['noidung']??'')).'</textarea></label></div><div>';
     echo '<label class="field-group">Giá gốc / 128GB (VND) <input class="field" type="number" min="1" max="2000000000" name="price" required value="'.h($p['giasp']??'').'"></label>';
     $dbVariants=$id?rows('SELECT variant_code,price FROM tbl_product_variants WHERE product_id=? AND is_active=1',[$id]):[];

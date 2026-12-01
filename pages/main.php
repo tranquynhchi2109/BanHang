@@ -90,7 +90,10 @@ elseif ($page==='product') {
             echo '<p class="hint">Cửa hàng chưa xác nhận giá dung lượng này. Vui lòng chọn phiên bản có giá hoặc liên hệ cửa hàng.</p>';
         }
         echo '<div class="product-services">✓ Thanh toán bảo mật &nbsp; ✓ Có theo dõi đơn &nbsp; ✓ Tư vấn hỗ trợ</div></div></div>';
-        echo '<section class="section"><h2>Mô tả sản phẩm</h2><div class="surface prose">'.nl2br(h(strip_tags((string)$product['noidung']))).'</div></section>';
+        $specs=catalog_product_specs((string)$product['tomtat']);
+        echo '<section class="section"><h2>Thông số kỹ thuật</h2><div class="surface product-specs">';
+        if($specs){echo '<dl class="ret-spec-table">';foreach($specs as $key=>$value)echo '<dt>'.h($key).'</dt><dd>'.h($value).'</dd>';echo '</dl>';}else echo '<p>Liên hệ cửa hàng để xác nhận thông số của phiên bản này.</p>';
+        echo '</div></section><section class="section"><h2>Mô tả sản phẩm</h2><div class="surface prose">'.nl2br(h(strip_tags((string)$product['noidung']))).'</div></section>';
         $recommended=rows('SELECT p.id_sanpham,p.tensanpham,p.giasp,p.hinhanh,p.soluong,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE p.id_danhmuc=? AND p.id_sanpham<>? AND p.tinhtrang=1 ORDER BY p.id_sanpham DESC LIMIT 4',[$product['id_danhmuc'],$id]);
         section_header('Sản phẩm liên quan','Bạn có thể quan tâm');product_grid($recommended);
         echo '</div>';
@@ -100,7 +103,7 @@ elseif ($page==='cart' || $page==='checkout') {
     $items=$page==='checkout'?$checkoutItems:select_cart_items();$total=array_sum(array_column($items,'cart_total'));
     $hasMissingPrice=false;
     foreach ($items as $item) {if ($item['cart_price_error']) $hasMissingPrice=true;}
-    page_title($page==='cart'?'Giỏ hàng của bạn':'Thanh toán đơn hàng','Mọi thông tin được xác minh lại trên máy chủ.');
+    page_title($page==='cart'?'Giỏ hàng của bạn':'Thanh toán đơn hàng','Kiểm tra sản phẩm và thông tin nhận hàng trước khi đặt hàng.');
     echo '<div class="container section"><div class="checkout-layout"><section class="surface cart-items">';
     if (!$items) echo '<div class="empty-state"><h2>Giỏ hàng trống</h2><p>Thêm sản phẩm yêu thích và quay lại nhé.</p><a class="button" href="'.link_to('products').'">Xem sản phẩm</a></div>';
     elseif ($page==='cart') {

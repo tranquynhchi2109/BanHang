@@ -35,3 +35,5 @@ body.ep{--yellow:#ffda24;--bg:#f3f4f6;--ink:#17202b;--navy:#20272e;--red:#d92b25
 .ep .ep-stock,.ep .ret-spec,.ep .ep-benefits small{line-height:1.5}
 @media(max-width:700px){.ep .ep-hero-copy h1{font-size:clamp(24px,5.7vw,33px);line-height:1.24}.ep .ep-promo h2{font-size:15px}.ep .ep-card h3{min-height:40px}.ep .ret-price{font-size:15px}.ep .ep-hero-copy .ep-kicker{font-size:9px;letter-spacing:0}}
 @media(max-width:360px){.ep .ret-price{font-size:13px}}
+
+.ret-spec-table{display:grid;grid-template-columns:minmax(110px,1fr) 2.6fr;margin:0}.ret-spec-table dt,.ret-spec-table dd{margin:0;padding:12px 14px;border-bottom:1px solid #e8eaed;overflow-wrap:anywhere}.ret-spec-table dt{font-weight:600;background:#f6f7f9}.ret-spec-table dd{background:white}.ret-spec-table dt:last-of-type,.ret-spec-table dd:last-of-type{border-bottom:0}.product-specs{padding:0;overflow:hidden}@media(max-width:600px){.ret-spec-table{grid-template-columns:minmax(95px,1fr) 1.7fr}.ret-spec-table dt,.ret-spec-table dd{padding:10px}}

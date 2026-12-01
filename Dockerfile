@@ -18,12 +18,12 @@ RUN chmod 755 /usr/local/bin/banhang-start \
 
 WORKDIR /var/www/html
 COPY . /var/www/html/
-RUN php -l deploy/catalog-expansion.php && php deploy/catalog-download.php
+RUN php -l deploy/catalog-specifications.php && php -l deploy/catalog-expansion.php && php deploy/catalog-download.php
 RUN php deploy/font-download.php
 RUN php -l deploy/bootstrap.php && php -l app.php && php -l support_service.php && php -l chat_service.php && php -l api.php && php -l pages/support_widget.php && php -l admin/index.php && php -l index.php && php -l pages/electro.php && php -l pages/main.php && php -l pages/header.php && php -l pages/footer.php \
     && php deploy/test-storefront-redirects.php
 RUN mkdir -p /opt/banhang-bootstrap \
-    && mv deploy/bootstrap.php deploy/bootstrap-statements.json deploy/catalog-expansion.php deploy/catalog-expansion.json /opt/banhang-bootstrap/ \
+    && mv deploy/bootstrap.php deploy/bootstrap-statements.json deploy/catalog-expansion.php deploy/catalog-expansion.json deploy/catalog-specifications.php deploy/catalog-specifications.json /opt/banhang-bootstrap/ \
     && mkdir -p admin/modules/quanlysp/uploads admin/modules/quanlybaiviet/uploads \
     && chown -R www-data:www-data admin/modules/quanlysp/uploads admin/modules/quanlybaiviet/uploads \
     && chmod 755 admin/modules/quanlysp/uploads admin/modules/quanlybaiviet/uploads

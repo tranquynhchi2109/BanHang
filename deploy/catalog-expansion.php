@@ -3,6 +3,7 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 function seedExpandedCatalog(PDO $pdo,string $imageDir):void{
     $catalog=json_decode(file_get_contents(__DIR__.'/catalog-expansion.json'),true,512,JSON_THROW_ON_ERROR);
+    $content=json_decode(file_get_contents(__DIR__.'/catalog-specifications.json'),true,512,JSON_THROW_ON_ERROR);
     // Verify every image before writing any catalog records.
     foreach($catalog as $item){
         if(!preg_match('/^bh-ext-\d+\.webp$/D',$item['image']))throw new RuntimeException('Invalid catalog filename');
@@ -23,7 +24,9 @@ function seedExpandedCatalog(PDO $pdo,string $imageDir):void{
             $category->execute([$item['category']]);$cid=$category->fetchColumn();
             if($cid===false){$createCategory->execute([$item['category']]);$cid=(int)$pdo->lastInsertId();}
             if($item['category']==='Điện thoại'&&($item['variants']['128GB']??null)!==$item['price'])throw new RuntimeException('Missing base phone price');
-            $createProduct->execute([$item['name'],$item['sku'],$item['price'],$item['stock'],$item['image'],$item['summary'],$item['summary'].' Giá bán và tồn kho là dữ liệu tham khảo phục vụ đồ án BanHang.',(int)$cid]);
+            $details=$content[$item['sku']]??null;
+            $summary=[];foreach($details['spec']??[] as $key=>$value)$summary[]=$key.': '.$value;
+            $createProduct->execute([$item['name'],$item['sku'],$item['price'],$item['stock'],$item['image'],$summary?implode('<br>',$summary):$item['summary'],$details['description']??$item['summary'],(int)$cid]);
             $id=(int)$pdo->lastInsertId();
             foreach($item['variants'] as $variant=>$price)$createVariant->execute([$id,$variant,$price]);
             $added++;
