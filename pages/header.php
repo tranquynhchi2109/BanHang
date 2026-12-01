@@ -1,2 +1,3 @@
 <?php
-page_head(ucfirst($page));
+require_once __DIR__ . '/electro.php';
+ep_page_head(ucfirst($page));

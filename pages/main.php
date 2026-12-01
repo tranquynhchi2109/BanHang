@@ -6,30 +6,7 @@ echo '<main>';
 echo '<div class="container flash">'.(notices_html()??'').'</div>';
 
 if ($page==='home') {
-    $featured=rows('SELECT p.id_sanpham,p.tensanpham,p.giasp,p.hinhanh,p.soluong,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE p.tinhtrang=1 ORDER BY p.id_sanpham DESC LIMIT 8');
-    $categories=rows("SELECT id_danhmuc,tendanhmuc FROM tbl_danhmuc WHERE tendanhmuc NOT LIKE '[DEMO]%' ORDER BY thutu ASC,id_danhmuc ASC LIMIT 8");
-    echo '<div class="container">';
-    echo '<section class="hero-grid"><div class="hero-primary"><div class="hero-copy"><span class="hero-label">NEW DROP · TECH EDITION</span><h1>Thiết bị mới.<br>Cảm hứng mới.</h1><p>Nâng tầm từng khoảnh khắc với những thiết bị công nghệ được chọn lọc.</p><a class="button button--mint" href="'.link_to('products').'">Khám phá sản phẩm ↗</a></div>';
-    echo '<div class="hero-visual"><div class="hero-device">B</div><div class="hero-glow"></div></div></div>';
-    echo '<div class="hero-side"><a class="promo promo--blue" href="'.link_to('products',['category'=>'laptop']).'"><span class="eyebrow">DÀNH CHO SÁNG TẠO</span><h3>Laptop<br>hiệu năng cao</h3><span>Khám phá ngay ↗</span><span class="promo-symbol">⌘</span></a>';
-    echo '<a class="promo promo--peach" href="'.link_to('products',['category'=>'audio']).'"><span class="eyebrow">ÂM THANH ĐỈNH CAO</span><h3>Nghe chất.<br>Sống khác.</h3><span>Khám phá ngay ↗</span><span class="promo-symbol">♫</span></a></div></section>';
-    echo '<div class="benefits"><div>◇ <strong>Mua sắm an tâm</strong><small>Chính sách rõ ràng</small></div><div>♧ <strong>Giao hàng linh hoạt</strong><small>Theo dõi đơn tiện lợi</small></div><div>▣ <strong>Thanh toán thuận tiện</strong><small>COD và VietQR</small></div><div>☏ <strong>Hỗ trợ khách hàng</strong><small>Chăm sóc khi cần</small></div></div>';
-    echo '<section class="section">';
-    section_header('Khám phá theo danh mục','Tìm chính xác thiết bị phù hợp với bạn.');
-    echo '<div class="categories">';
-    foreach ($categories as $i=>$cat) {
-        $picture=backup_image((string)$cat['tendanhmuc']);
-        echo '<a href="'.link_to('products',['category_id'=>(int)$cat['id_danhmuc']]).'"><span class="category-photo"><img loading="lazy" decoding="async" src="'.h($picture).'" alt="'.h($cat['tendanhmuc']).'"></span><strong>'.h($cat['tendanhmuc']).'</strong><small>Khám phá ↗</small></a>';
-    }
-    echo '</div></section><section class="section">';
-    section_header('Được yêu thích nhất','Những sản phẩm công nghệ nổi bật đang có tại cửa hàng.',link_to('products'));
-    product_grid(array_slice($featured,0,4));
-    echo '</section><section class="editorial"><div><span class="hero-label">BỘ SƯU TẬP ĐẶC BIỆT</span><h2>Tìm chất riêng<br>trong từng kết nối.</h2><p>Phụ kiện thông minh. Thiết kế tinh tế.<br>Tối ưu cho mọi nhịp sống.</p><a href="'.link_to('products',['category'=>'accessories']).'" class="button button--mint">Khám phá bộ sưu tập ↗</a></div><div class="editorial-art">♫</div></section>';
-    echo '<section class="section">';
-    section_header('Dành riêng cho bạn','Dựa trên danh mục đang được quan tâm.',link_to('recommendations'));
-    product_grid(array_slice(array_reverse($featured),0,4));
-    echo '</section><section class="newsletter"><div><h2>Công nghệ tốt hơn, mỗi ngày.</h2><p>Khám phá sản phẩm mới và tin tức công nghệ hữu ích.</p></div><a href="'.link_to('news').'" class="button">Đọc tin công nghệ ↗</a></section>';
-    echo '</div>';
+    ep_home();
 }
 elseif ($page==='products' || $page==='recommendations') {
     $q=trim((string)($_GET['q']??''));
@@ -56,6 +33,7 @@ elseif ($page==='products' || $page==='recommendations') {
     }
     echo '<hr><p>Giá và tồn kho được lấy trực tiếp từ cơ sở dữ liệu.</p></aside><section class="catalog-main"><div class="catalog-toolbar"><span><strong>'.(int)($totalRow['n']??0).'</strong> sản phẩm</span><form method="get"><input type="hidden" name="page" value="products"><input type="hidden" name="q" value="'.h($q).'">';
     if ($categoryId) echo '<input type="hidden" name="category_id" value="'.(int)$categoryId.'">';
+    elseif ($category!=='') echo '<input type="hidden" name="category" value="'.h($category).'">';
     echo '<select class="field" name="sort" data-auto-submit><option value="latest"'.selected($sort,'latest').'>Mới nhất</option><option value="price_asc"'.selected($sort,'price_asc').'>Giá tăng dần</option><option value="price_desc"'.selected($sort,'price_desc').'>Giá giảm dần</option><option value="name"'.selected($sort,'name').'>Tên A–Z</option></select></form></div>';
     product_grid($products);
     $pages=(int)ceil((int)($totalRow['n']??0)/$limit);
@@ -76,8 +54,8 @@ elseif ($page==='product') {
         if ($isPhone && !in_array($variant,['128GB','256GB','512GB','1TB'],true)) $variant='128GB';
         $displayPrice=$isPhone?($prices[$variant]??null):(int)$product['giasp'];
         echo '<div class="container section"><p class="breadcrumb"><a href="'.h(project_url('index.php')).'">Trang chủ</a> / '.h($product['tendanhmuc']).' / '.h($product['tensanpham']).'</p>';
-        echo '<div class="product-detail"><div class="product-detail__photo"><img decoding="async" src="'.h(safe_image($product['hinhanh'])).'" data-image-fallback="'.h(backup_image((string)$product['tendanhmuc'])).'" alt="'.h($product['tensanpham']).'"></div><div class="product-detail__info"><span class="badge">CHÍNH HÃNG</span>';
-        echo '<h1>'.h($product['tensanpham']).'</h1><p class="rating">★ 4.9 <span>· Giá được đối chiếu với cơ sở dữ liệu</span></p>';
+        echo '<div class="product-detail"><div class="product-detail__photo">'.ep_media($product,true).'</div><div class="product-detail__info"><span class="badge">CHÍNH HÃNG</span>';
+        echo '<h1>'.h($product['tensanpham']).'</h1><p class="ep-stock">Giá và tồn kho được cập nhật từ cửa hàng</p>';
         echo '<p class="detail-price">'.($displayPrice===null?'Dung lượng chưa có giá bán':money($displayPrice)).'</p>';
         if ($isPhone) {
             echo '<div class="variant-picker"><strong>Chọn dung lượng</strong><div class="variant-options">';
@@ -121,7 +99,7 @@ elseif ($page==='cart' || $page==='checkout') {
         echo '<h2>Sản phẩm đã chọn</h2>';
         foreach ($items as $item) {
             $id=(int)$item['id_sanpham'];
-            echo '<div class="cart-item"><img loading="lazy" decoding="async" src="'.h(safe_image($item['hinhanh'])).'" data-image-fallback="'.h(backup_image((string)$item['tendanhmuc'])).'" alt="'.h($item['tensanpham']).'"><div><strong>'.h($item['tensanpham']).'</strong>';
+            echo '<div class="cart-item">'.ep_media($item).'<div><strong>'.h($item['tensanpham']).'</strong>';
             if ($item['variant_label']!=='') echo '<small class="cart-variant">'.h($item['variant_label']).'</small>';
             echo '<p>'.($item['cart_price_error']?'Dung lượng chưa có giá · vui lòng xóa khỏi giỏ':money((int)$item['cart_unit_price'])).'</p></div>';
             echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="cart_update"><input type="hidden" name="product_id" value="'.$id.'"><input type="hidden" name="cart_key" value="'.h($item['cart_key']).'"><input class="field qty" name="qty" type="number" min="0" max="20" value="'.(int)$item['cart_qty'].'"><button class="button button--light">Cập nhật</button></form></div>';
@@ -151,15 +129,7 @@ elseif ($page==='cart' || $page==='checkout') {
     echo '</aside></div></div>';
 }
 elseif ($page==='login' || $page==='register') {
-    $register=$page==='register';
-    page_title($register?'Tạo tài khoản':'Chào mừng trở lại','Tài khoản BanHang giúp bạn theo dõi mọi đơn hàng.');
-    echo '<div class="container section"><div class="auth-box surface"><h2>'.($register?'Đăng ký khách hàng':'Đăng nhập khách hàng').'</h2><form action="index.php" method="post">'.csrf_field().'<input type="hidden" name="action" value="'.$page.'">';
-    if ($register) input_field('name','Họ và tên','','text','required minlength="2" maxlength="160"');
-    input_field('email','Email','','email','required maxlength="100" autocomplete="email"');
-    if ($register) input_field('phone','Số điện thoại','','tel','required maxlength="25"');
-    input_field('password','Mật khẩu','','password','required '.($register?'minlength="12" maxlength="72"':'').' autocomplete="'.($register?'new-password':'current-password').'"');
-    echo '<button class="button full" type="submit">'.($register?'Tạo tài khoản':'Đăng nhập').'</button></form>';
-    echo '<p>'.($register?'Đã có tài khoản? <a href="'.link_to('login').'">Đăng nhập</a>':'Chưa có tài khoản? <a href="'.link_to('register').'">Đăng ký ngay</a>').'</p></div></div>';
+    ep_auth($page);
 }
 elseif ($page==='account' || $page==='password') {
     $user=require_customer();
@@ -481,6 +451,7 @@ elseif ($page==='news' || $page==='article') {
         page_title('Tin công nghệ','Bài viết, đánh giá, hướng dẫn sử dụng sản phẩm.');
         $posts=rows('SELECT id_baiviet,tenbaiviet,tomtat,hinhanh,ngaydang FROM tbl_tintuc WHERE trangthai=1 ORDER BY ngaydang DESC LIMIT 24');
         echo '<div class="container section article-grid">';
+    if (!$posts) echo '<div class="surface empty-state"><h2>Tin công nghệ đang được cập nhật</h2><p>Khám phá các thiết bị mới trong cửa hàng trong lúc chờ bài viết.</p><a class="button" href="'.h(link_to('products')).'">Xem sản phẩm</a></div>';
         foreach ($posts as $post) echo '<a class="article-card surface" href="'.link_to('article',['id'=>$post['id_baiviet']]).'"><img loading="lazy" src="'.h(safe_image($post['hinhanh'],'news')).'" alt=""><span>'.h($post['ngaydang']).'</span><h3>'.h($post['tenbaiviet']).'</h3><p>'.h(strip_tags($post['tomtat'])).'</p></a>';
         echo '</div>';
     } else {

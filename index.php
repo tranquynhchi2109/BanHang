@@ -256,7 +256,7 @@ function product_grid(array $products): void
 {
     if (!$products) { echo '<div class="empty-state"><h3>Chưa có sản phẩm phù hợp</h3><p>Hãy thử từ khóa hoặc bộ lọc khác.</p></div>'; return; }
     echo '<div class="products-grid">';
-    foreach ($products as $p) product_card($p);
+    foreach ($products as $p) ep_card($p);
     echo '</div>';
 }
 function section_header(string $title,string $subtitle='',string $link=''): void
