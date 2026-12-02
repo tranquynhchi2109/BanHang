@@ -68,7 +68,7 @@ try{
     $chatPost=['_csrf'=>$chatToken,'action'=>'bh_chat','surface'=>'shop','op'=>'ask','question'=>'Điện thoại dưới 30 triệu','context'=>'{}'];
     [$status,$answer]=$request('/api.php',$customer,$chatPost);
     $data=json_decode($answer,true);
-    if($status!==200||empty($data['reply']['products']))throw new RuntimeException('Chat catalog HTTP failed');
+    if($status!==200||($data['reply']['source']??'')!=='unavailable'||($data['reply']['products']??null)!==[])throw new RuntimeException('Chat without consent must not return scripted recommendations');
     $chatPost['op']='history';
     [$status,$answer]=$request('/api.php',$customer,$chatPost);
     if($status!==200||count(json_decode($answer,true)['history']??[])!==1)throw new RuntimeException('Chat history HTTP failed');
@@ -82,7 +82,7 @@ try{
     $chatPost['_csrf']='bad';
     [$status]=$request('/api.php',$manager,$chatPost);
     if($status!==403)throw new RuntimeException('Chat CSRF accepted');
-    echo "PASS HTTP chat roles, history, catalog and CSRF\n";
+    echo "PASS HTTP chat roles, history, AI unavailable and CSRF\n";
     $settings=$page('/admin/index.php?page=settings',$manager,'Tài khoản quản trị');
     $second=[];$secondLogin=$page('/admin/index.php?page=login',$second,'login_admin');
     $redirect('/admin/index.php',$second,['_csrf'=>$csrf($secondLogin),'action'=>'login_admin','username'=>$username,'password'=>$password],'/admin/index.php?page=dashboard');
