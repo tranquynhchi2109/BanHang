@@ -43,6 +43,7 @@ try {
             $contextRaw=$_POST['context']??'{}';$ctx=is_string($contextRaw)&&strlen($contextRaw)<=500?json_decode($contextRaw,true):[];
             if(!is_array($ctx))$ctx=[];
             if($op==='history'){
+                $state['history']=array_values(array_filter($state['history'],static fn($turn)=>($turn['reply']['source']??'')!=='local'&&(!(($turn['reply']['products']??[]))||($turn['reply']['source']??'')==='ai')));
                 foreach($state['history'] as &$turn)if(is_array($turn['reply']??null))$turn['reply']=bh_chat_refresh_reply_copy($turn['reply']);
                 unset($turn);
                 json_out(['ok'=>true,'history'=>$state['history']]);
@@ -53,8 +54,9 @@ try {
                 $ctx['allow_ai']=($_POST['allow_ai']??'')==='1';
                 // Carry only a single validated public product reference into the next turn.
                 $ctx['last_product_id']=(int)($state['last_product_id']??0);
+                $ctx['history']=$state['history'];
                 $reply=bh_chat_answer($p,$q,$ctx);
-                if(count($reply['products']??[])===1)$state['last_product_id']=(int)$reply['products'][0]['id'];
+                if(($reply['source']??'')==='ai'&&count($reply['products']??[])===1)$state['last_product_id']=(int)$reply['products'][0]['id'];
                 $safeQ=bh_chat_sensitive($q)||bh_chat_guard($q)?'[Nội dung không được lưu]':mb_substr($q,0,1000);
                 $state['history'][]=['q'=>$safeQ,'reply'=>$reply];
                 $state['history']=array_slice($state['history'],-12);

@@ -508,3 +508,7 @@ With AI enabled and visitor consent, eligible public product and technology ques
 ### Catalog product content
 
 `deploy/catalog-specifications.json` contains 80 SKU-matched product descriptions and model-level specifications, with source links where checked. Laptop CPU/GPU facts from original listing or image labels are marked as such where applicable; alternate manufacturer configurations do not establish actual inventory. Missing/ambiguous RAM, SSD, region, model and accessory compatibility remain to be verified by the owner. The predeploy enrichment preserves edited descriptions, inventory, prices and historical orders. Admin edits recognized specs in the existing summary field, one `Key: Value` per line. Product pages and chat share that field. The project remains a simulation, disclosed in the footer; do not accept actual transfers for demonstration orders.
+
+### AI-only product consultation
+
+Public shopping questions use the configured AI with visitor consent, up to 120 public catalog entries and four prior successful public AI exchanges from the same session. Retrieval ranks context, not canned replies. Missing configuration, missing consent, quota, upstream failures and invalid model replies show an explicit unavailable status and no product cards. Private order/cart/admin/support operations remain server-authorized; no private history is forwarded. Existing daily limits remain unchanged.
