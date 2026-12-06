@@ -487,7 +487,7 @@ The live service uses Nginx + PHP-FPM 8.3 and MySQL. `banhang.sql` is the additi
 
 ### Customer support / optional 9Router
 
-Customers sign in to submit support requests (5 per 24 hours); Admin replies under Hỗ trợ khách hàng. The owner can read replies at Liên hệ. The assistant has built-in FAQ even when AI is disabled. For optional AI set `CHAT_API_URL` to the trusted HTTPS OpenAI-compatible `/v1/chat/completions` endpoint, `CHAT_API_KEY`, and `CHAT_MODEL` in Railway. AI is limited to 10 calls/customer/day and 100 calls globally, does not read private records or execute actions, and never receives payment data from the database. Do not put keys in Git. SMTP still requires provider configuration; do not enable without verification.
+Customers sign in to submit support requests (5 per 24 hours); Admin replies under Hỗ trợ khách hàng. The owner can read replies at Liên hệ. The assistant has built-in FAQ even when AI is disabled. For optional AI set `CHAT_API_URL` to the trusted HTTPS OpenAI-compatible `/v1/chat/completions` endpoint, `CHAT_API_KEY`, and `CHAT_MODEL` in Railway. AI is limited to 10 calls/guest session/day, 30 calls/customer or admin/day and 100 calls globally, does not read private records or execute actions, and never receives payment data from the database. Do not put keys in Git. SMTP still requires provider configuration; do not enable without verification.
 
 ### Đổi tài khoản Admin
 
@@ -503,7 +503,7 @@ AI advice requires the user's explicit checkbox consent on each page; only gener
 
 ### AI-first public shopping assistant
 
-With AI enabled and visitor consent, eligible public product and technology questions go to the configured model, not a fixed template. Only public catalog fields and the current eligible question are sent; no order/customer/admin rows or chat history. Backend computes hard price extrema, enforces allowed product IDs and validates explicit VND prices; model unavailability/invalid responses fall back to local search. Private order/payment/support/admin queries stay server-side. Guest AI limit 10/day per session, customer/admin 30/day per actor, global 100/day. Tests use injected model responses, not production API secrets.
+With AI enabled and visitor consent, eligible public product and technology questions go to the configured model, not a fixed template. Only bounded public catalog fields, the current eligible question and recent successful public AI context are sent; no order/customer/admin rows or private chat history. Backend computes hard price extrema, enforces allowed product IDs and validates explicit VND prices; model unavailability/invalid responses show an explicit unavailable state. Private order/payment/support/admin queries stay server-side. Guest AI limit 10/day per session, customer/admin 30/day per actor, global 100/day. Tests use injected model responses, not production API secrets.
 
 ### Catalog product content
 
@@ -511,4 +511,17 @@ With AI enabled and visitor consent, eligible public product and technology ques
 
 ### AI-only product consultation
 
-Public shopping questions use the configured AI with visitor consent, up to 120 public catalog entries and four prior successful public AI exchanges from the same session. Retrieval ranks context, not canned replies. Missing configuration, missing consent, quota, upstream failures and invalid model replies show an explicit unavailable status and no product cards. Private order/cart/admin/support operations remain server-authorized; no private history is forwarded. Existing daily limits remain unchanged.
+Public shopping questions use the configured AI with visitor consent. The backend ranks the local catalog and sends up to 8 relevant public product cards, a catalog JSON budget of 6,500 bytes, and up to 2 bounded successful public AI exchanges from the same session. The full serialized request is capped at 14,000 bytes. Retrieval ranks context, not canned replies. HTTP 413 permits one smaller retry charged to the existing daily limits; HTTP 429 returns an explicit quota message. Missing configuration, missing consent, quota, upstream failures and invalid model replies show an explicit unavailable status and no product cards. Private order/cart/admin/support operations remain server-authorized; no private history is forwarded. Existing daily limits remain unchanged.
+
+### Cloudflare Workers AI (direct)
+
+Set these four **service variables** on Railway (not in Git). Use your own account ID and scoped Workers AI API token:
+
+```env
+CHAT_AI_ENABLED=1
+CHAT_API_URL=https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1/chat/completions
+CHAT_API_KEY=YOUR_WORKERS_AI_API_TOKEN
+CHAT_MODEL=@cf/zai-org/glm-4.7-flash
+```
+
+Save and deploy. Open the storefront assistant, consent to AI and send a public shopping question. Inspect Railway logs for an upstream HTTP 200 and verify the response in the widget; deployment success alone is not proof of API connectivity. Other OpenAI-compatible providers remain supported. Never paste credentials into a commit. Cloudflare quota and billing depend on the account and model.
