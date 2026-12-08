@@ -36,6 +36,7 @@
 
 [**✨ Tổng quan**](#overview) ·
 [**🧩 Tính năng**](#features) ·
+[**🖼️ Giao diện**](#preview) ·
 [**🤖 Trợ lý AI**](#assistant) ·
 [**🚀 Cài đặt**](#quickstart) ·
 [**☁️ Triển khai**](#deployment) ·
@@ -121,20 +122,46 @@ Không cần framework hoặc Composer: local chạy với **PHP 8.2+** trên XA
 | **Bảo vệ dữ liệu** | Kiểm tra CSRF, session, prepared statements, kiểm tra giá/tồn kho khi checkout. |
 | **CI** | GitHub Actions lint PHP và chạy integration tests trên **MySQL 8.0** / **MariaDB 10.11**. |
 
-<details>
-<summary><b>🖼️ Xem tài nguyên hình ảnh có sẵn trong repository</b></summary>
+<a id="preview"></a>
+## 🖼️ Website Preview — giao diện thực tế
 
-<br />
+Ảnh chụp trực tiếp từ [website demo trên Railway](https://banhang-production-9b308cd1.up.railway.app/) ngày **08/12/2026**, không phải banner quảng cáo hay mockup. Giá và tồn kho trong ảnh là dữ liệu mô phỏng tại thời điểm chụp.
 
 <div align="center">
 
-<img src="images/banner.png" alt="Banner sản phẩm từ thư mục images của dự án" width="90%" />
-<br /><br />
-<img src="images/banner1.png" alt="Banner thứ hai từ thư mục images của dự án" width="90%" />
+### 🏠 Trang chủ
 
-<sub>Đây là các file banner của dự án, không phải ảnh chụp màn hình một phiên bản đang triển khai.</sub>
+<img src=".github/assets/screenshots/home.jpg" alt="Trang chủ BanHang Tech Store với giao diện vàng đen và danh mục nổi bật" width="100%" />
+
+### 🤖 BanHang Assistant
+
+<img src=".github/assets/screenshots/assistant.jpg" alt="Chatbot trả lời câu hỏi về điện thoại Samsung giá cao nhất và hiển thị thẻ Galaxy Z Fold6" width="100%" />
+
+<sub>Phản hồi AI thực tế: Samsung Galaxy Z Fold6 phiên bản 1TB, kèm thẻ sản phẩm và giá niêm yết.</sub>
 
 </div>
+
+<details open>
+<summary><b>🛍️ Khám phá giao diện mua sắm</b></summary>
+
+<br />
+
+<table>
+<tr>
+<td width="50%" align="center"><b>Danh mục sản phẩm</b><br /><a href=".github/assets/screenshots/catalog.jpg"><img src=".github/assets/screenshots/catalog.jpg" alt="Danh mục và bộ lọc sản phẩm BanHang" width="100%" /></a></td>
+<td width="50%" align="center"><b>Chi tiết sản phẩm</b><br /><a href=".github/assets/screenshots/product.jpg"><img src=".github/assets/screenshots/product.jpg" alt="Chi tiết iPhone 17 Pro và các phiên bản dung lượng" width="100%" /></a></td>
+</tr>
+<tr>
+<td width="50%" align="center"><b>Đăng nhập</b><br /><a href=".github/assets/screenshots/login.jpg"><img src=".github/assets/screenshots/login.jpg" alt="Giao diện đăng nhập khách hàng hiện tại" width="100%" /></a></td>
+<td width="50%" align="center"><b>Đăng ký</b><br /><a href=".github/assets/screenshots/register.jpg"><img src=".github/assets/screenshots/register.jpg" alt="Giao diện đăng ký tài khoản khách hàng hiện tại" width="100%" /></a></td>
+</tr>
+<tr>
+<td width="50%" align="center"><b>Giỏ hàng</b><br /><a href=".github/assets/screenshots/cart.jpg"><img src=".github/assets/screenshots/cart.jpg" alt="Giỏ hàng có iPhone 17 Pro và tổng tiền" width="100%" /></a></td>
+<td width="50%" align="center"><b>Đăng nhập quản trị</b><br /><a href=".github/assets/screenshots/admin-login.jpg"><img src=".github/assets/screenshots/admin-login.jpg" alt="Trang xác thực quản trị BanHang" width="100%" /></a></td>
+</tr>
+</table>
+
+<sub>Nhấn ảnh để xem kích thước đầy đủ. Không hiển thị thông tin đăng nhập, dữ liệu khách hàng hay tài khoản ngân hàng.</sub>
 
 </details>
 
@@ -278,7 +305,7 @@ flowchart LR
 | Cloudflare · GLM-4.7 Flash | Chuyển sang API trực tiếp; ghi nhận timeout và nội dung rỗng |
 | Cloudflare · Llama 3.3 70B FP8 Fast | Cấu hình đang sử dụng; đã thử qua widget thật và nhận phản hồi AI tiếng Việt |
 
-Bài thử production ngày 08/12/2026 với câu hỏi laptop cho sinh viên trả HTTP 200, `source: ai`, hiển thị nội dung trên widget sau khoảng 5,05 giây tính cả mở trang và thao tác tự động. Đây là một lần kiểm thử, không phải SLA hay benchmark. Bài thử vẫn có `products: []`, nên chưa thể khẳng định thẻ sản phẩm luôn hiển thị đúng; mọi ID không hợp lệ bị từ chối. Không có tự động chuyển model, không lưu lịch sử AI vĩnh viễn và chưa có đánh giá bảo mật/tải độc lập.
+Bài thử production ngày 08/12/2026 với câu hỏi laptop cho sinh viên trả HTTP 200, `source: ai`, hiển thị nội dung trên widget sau khoảng 5,05 giây tính cả mở trang và thao tác tự động. Đây là một lần kiểm thử, không phải SLA hay benchmark. Bài thử laptop có `products: []`. Một bài thử khác cùng ngày với câu hỏi “Điện thoại Samsung nào có giá cao nhất?” trả `source: ai` và một thẻ Samsung Galaxy Z Fold6 1TB với giá niêm yết 41.990.000 ₫. [Ảnh kiểm thử thực tế](#preview). Thẻ sản phẩm đã hoạt động trong trường hợp này nhưng chưa thể khẳng định luôn hiển thị cho mọi câu tư vấn; ID không hợp lệ bị từ chối. Không có tự động chuyển model, không lưu lịch sử AI vĩnh viễn và chưa có đánh giá bảo mật/tải độc lập.
 
 <a id="quickstart"></a>
 ## 🚀 Cài đặt & chạy trên XAMPP
