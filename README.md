@@ -8,7 +8,13 @@
 
 **Website thương mại điện tử thiết bị công nghệ — xây dựng với PHP thuần và MySQL/MariaDB.**
 
-*Trải nghiệm mua sắm hiện đại ở frontend. Quản lý sản phẩm, đơn hàng, thanh toán và chăm sóc khách hàng ở backend.*
+*Mua sắm công nghệ · quản trị tập trung · đối soát minh bạch · trợ lý AI có phân quyền.*
+
+<img src="images/banhang-icon.svg" alt="BanHang favicon" width="42" />
+
+[**🌐 Trải nghiệm website**](https://banhang-production-9b308cd1.up.railway.app/) · [**🔑 Trang quản trị**](https://banhang-production-9b308cd1.up.railway.app/admin/)
+
+<sub>Đồ án môn học — môi trường mô phỏng, không thực hiện chuyển tiền thật.</sub>
 
 <br />
 
@@ -16,6 +22,10 @@
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![MariaDB](https://img.shields.io/badge/MariaDB-10.11-003545?style=for-the-badge&logo=mariadb&logoColor=white)](https://mariadb.org/)
 [![Apache](https://img.shields.io/badge/Apache-XAMPP-D22128?style=for-the-badge&logo=apache&logoColor=white)](https://www.apachefriends.org/)
+
+[![Railway](https://img.shields.io/badge/Deploy-Railway-13111C?style=for-the-badge&logo=railway)](https://railway.com/)
+[![Cloudflare](https://img.shields.io/badge/AI-Workers%20AI-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/workers-ai/)
+[![Docker](https://img.shields.io/badge/Docker-PHP%20FPM-2496ED?style=for-the-badge&logo=docker&logoColor=white)](Dockerfile)
 
 [![CI](https://github.com/tranquynhchi2109/BanHang/actions/workflows/php-lint.yml/badge.svg)](https://github.com/tranquynhchi2109/BanHang/actions/workflows/php-lint.yml)
 [![Stars](https://img.shields.io/github/stars/tranquynhchi2109/BanHang?style=flat-square&logo=github&label=Stars)](https://github.com/tranquynhchi2109/BanHang/stargazers)
@@ -26,7 +36,9 @@
 
 [**✨ Tổng quan**](#overview) ·
 [**🧩 Tính năng**](#features) ·
+[**🤖 Trợ lý AI**](#assistant) ·
 [**🚀 Cài đặt**](#quickstart) ·
+[**☁️ Triển khai**](#deployment) ·
 [**💳 Thanh toán**](#payments) ·
 [**🗂️ Kiến trúc**](#structure) ·
 [**🧪 Kiểm thử**](#testing)
@@ -38,15 +50,15 @@
 <a id="overview"></a>
 ## ✨ Tổng quan dự án
 
-**BanHang Tech Store** là dự án website bán các sản phẩm công nghệ như điện thoại, laptop và phụ kiện. Ứng dụng gồm **giao diện mua hàng**, **khu vực quản trị**, **cơ sở dữ liệu MySQL**, **theo dõi đơn hàng** và **quy trình xác nhận thanh toán**.
+**BanHang Tech Store** là dự án website bán các sản phẩm công nghệ như điện thoại, laptop và phụ kiện. Ứng dụng gồm **giao diện mua hàng**, **khu vực quản trị**, **cơ sở dữ liệu MySQL**, **theo dõi đơn hàng**, **quy trình xác nhận thanh toán thủ công** và **BanHang Assistant**, trợ lý mua sắm tích hợp AI, tra cứu nghiệp vụ và chăm sóc khách hàng có phân quyền.
 
-Không cần framework hoặc Composer: ứng dụng chạy với **PHP 8.2+**, Apache và MySQL/MariaDB.
+Không cần framework hoặc Composer: local chạy với **PHP 8.2+** trên XAMPP/Apache; bản Railway dùng **PHP 8.3-FPM + Nginx + MySQL** trong Docker. Danh mục tham chiếu gồm **80 SKU có nội dung mô tả và thông số kỹ thuật**; số lượng đang mở bán phụ thuộc database hiện tại.
 
 <table>
 <tr>
 <td width="33%" align="center">🛍️<br /><b>Storefront</b><br /><sub>Khám phá · tìm kiếm · giỏ hàng · đặt hàng</sub></td>
 <td width="33%" align="center">🧑‍💻<br /><b>Admin Dashboard</b><br /><sub>Sản phẩm · đơn hàng · đối soát · nội dung</sub></td>
-<td width="33%" align="center">🔔<br /><b>Order Experience</b><br /><sub>Thông báo · timeline · email tùy chọn</sub></td>
+<td width="33%" align="center">🤖<br /><b>BanHang Assistant</b><br /><sub>Tư vấn AI · tra cứu · CSKH</sub></td>
 </tr>
 </table>
 
@@ -70,6 +82,9 @@ Không cần framework hoặc Composer: ứng dụng chạy với **PHP 8.2+**, 
 - 📦 Đặt hàng bằng **COD** hoặc **chuyển khoản ngân hàng**.
 - 🚚 Theo dõi trạng thái đơn và lịch sử vận chuyển.
 - 🔔 Nhận thông báo đơn hàng trong tài khoản.
+- ↩️ Tự hủy đơn và đổi phương thức thanh toán nếu đủ điều kiện.
+- 🤖 Tư vấn AI theo nhu cầu, ngân sách, thương hiệu và cấu hình; tra cứu đơn cá nhân sau đăng nhập.
+- 💬 Gửi yêu cầu CSKH, đọc phản hồi và trao đổi tiếp với nhân viên.
 
 </td>
 <td width="50%" valign="top">
@@ -84,6 +99,9 @@ Không cần framework hoặc Composer: ứng dụng chạy với **PHP 8.2+**, 
 - 🚛 Cập nhật đơn vị vận chuyển và mã vận đơn.
 - 📈 Phân biệt doanh thu đã thu và đơn chưa thanh toán.
 - 📰 Quản lý bài viết, tin tức và thông tin website.
+- 💬 Quản lý ticket CSKH và phản hồi theo mức độ ưu tiên.
+- 📊 Tra cứu tổng quan, doanh thu, tồn kho, đơn quá hạn bằng trợ lý quản trị chỉ đọc.
+- 🔑 Đổi tên đăng nhập và mật khẩu Admin với xác minh mật khẩu hiện tại.
 
 </td>
 </tr>
@@ -93,6 +111,9 @@ Không cần framework hoặc Composer: ứng dụng chạy với **PHP 8.2+**, 
 
 | Hạng mục | Cách hoạt động |
 | --- | --- |
+| **Giao diện** | Nhận diện vàng–đen, danh mục và chi tiết kỹ thuật, giỏ xem nhanh, đăng nhập/đăng ký đồng bộ, font tiếng Việt tự lưu trữ và favicon b. |
+| **Trợ lý AI** | Cloudflare Workers AI (Llama 3.3 70B FP8 Fast), dữ liệu sản phẩm có giới hạn và phân quyền backend. |
+| **CSKH** | Ticket lưu MySQL; trao đổi hai chiều không đồng bộ, thông báo và ưu tiên xử lý. |
 | **Thông báo** | Lưu trong `tbl_notifications`; có chuông, badge chưa đọc, trang danh sách và liên kết tới đơn hàng. |
 | **Cập nhật trạng thái** | `api.php` polling khoảng **20 giây**, tạm dừng khi tab không hiển thị. |
 | **Lịch sử đơn hàng** | Timeline thể hiện các mốc *đã thực sự xảy ra*, kèm ghi chú và thông tin giao vận. |
@@ -131,11 +152,133 @@ Không cần framework hoặc Composer: ứng dụng chạy với **PHP 8.2+**, 
 | **Backend** | PHP 8.2+, PDO, một số module tương thích dùng MySQLi |
 | **Frontend** | HTML, CSS, JavaScript thuần |
 | **Database** | MySQL / MariaDB, charset `utf8mb4` |
+| **Triển khai demo** | Railway, Docker, Nginx, PHP-FPM 8.3, volume `/data` |
+| **Trí tuệ nhân tạo** | Cloudflare Workers AI, Llama 3.3 70B FP8 Fast, giao thức OpenAI-compatible Chat Completions |
+| **Chat & CSKH** | PHP session, MySQL ticket/thread, JavaScript Fetch API |
 | **Local development** | XAMPP (Apache + PHP + MySQL/MariaDB), phpMyAdmin |
 | **Thanh toán** | COD và VietQR **đối soát thủ công** |
 | **Thông báo** | MySQL + polling qua `api.php` |
 | **Email** | SMTP tùy chọn + bảng `tbl_email_outbox` + CLI worker |
 | **Kiểm thử** | PHP lint, GitHub Actions, integration tests |
+
+
+<a id="assistant"></a>
+## 🤖 BanHang Assistant — trợ lý mua sắm và hỗ trợ khách hàng
+
+**AI-first cho tư vấn công khai; backend có thẩm quyền cho nghiệp vụ riêng tư.** Chatbot xuất hiện trên storefront và khu vực Admin đã đăng nhập. Mô hình tạo câu trả lời tiếng Việt theo dữ liệu danh mục được chọn; không có quyền truy cập trực tiếp MySQL, thực thi SQL hoặc thay đổi trạng thái nghiệp vụ.
+
+### Kiến trúc xử lý
+
+```mermaid
+flowchart TD
+    UI["Widget chat / JavaScript"] --> API["POST api.php · bh_chat"]
+    API --> AUTH["PHP Session · CSRF · giới hạn tần suất"]
+    AUTH --> Q{"Loại yêu cầu"}
+    Q -->|"Đơn hàng, giỏ hàng, báo cáo, CSKH"| LOCAL["Backend kiểm tra quyền và xử lý nghiệp vụ"]
+    LOCAL --> DB[("MySQL")]
+    Q -->|"Tư vấn sản phẩm / kiến thức công nghệ"| CONSENT{"Đồng ý sử dụng AI?"}
+    CONSENT -->|"Không"| FAIL["Thông báo rõ lý do"]
+    CONSENT -->|"Có"| RANK["Tìm, lọc và chọn ngữ cảnh sản phẩm"]
+    DB --> RANK
+    RANK --> AI["Cloudflare Workers AI · Llama 3.3 70B Fast"]
+    AI --> VALID["Kiểm tra JSON, ID sản phẩm và giá"]
+    VALID -->|"Hợp lệ"| OUT["Phản hồi + thẻ sản phẩm nếu có"]
+    VALID -->|"Không hợp lệ"| FAIL
+    LOCAL --> OUT
+    FAIL --> UI
+    OUT --> UI
+```
+
+### Phân quyền — đúng ba nhóm đối tượng
+
+| Chức năng | Guest | Customer | Admin |
+| --- | :---: | :---: | :---: |
+| Tư vấn mua sắm / kiến thức công nghệ công khai | ✅ | ✅ | ✅ |
+| Hướng dẫn COD, VietQR và tài khoản | ✅ | ✅ | ✅ |
+| Tra cứu đơn hàng, giỏ, thông báo của chính mình | 🔒 | ✅ | — |
+| Tạo ticket, đọc và gửi tiếp nội dung hỗ trợ cá nhân | 🔒 | ✅ | — |
+| Xem doanh thu, thống kê, tồn kho, đơn BANK quá hạn | ❌ | ❌ | ✅ |
+| Quản lý và phản hồi ticket trong khu vực quản trị | ❌ | ❌ | ✅ |
+| AI tự hủy đơn, hoàn tiền, thanh toán, sửa DB hoặc chạy SQL | ❌ | ❌ | ❌ |
+
+🔒 Yêu cầu đăng nhập. Vai trò được xác định theo session PHP và khu vực (`shop` / `admin`), không tin vai trò do client hay mô hình khai báo. Admin tra cứu doanh thu hôm nay, kỳ 7 ngày/30 ngày/12 tháng, so sánh hai kỳ 7 ngày, tồn thấp (≤5), hết hàng, top 5 sản phẩm đã giao và đã thanh toán trong 30 ngày, tổng tài khoản và tình trạng đối soát/CSKH. Các thao tác quản trị thực tế vẫn thực hiện trong giao diện nghiệp vụ.
+
+### Tư vấn có dữ liệu và ngữ cảnh
+
+- Hỗ trợ câu hỏi theo ngân sách, thương hiệu, loại thiết bị, CPU, dung lượng và nhu cầu sử dụng; hỗ trợ câu hỏi tiếp nối hoặc tham chiếu sản phẩm đang xem.
+- Backend dùng chuẩn hóa tiếng Việt, truy xuất danh mục, xếp hạng theo mức độ phù hợp; các truy vấn giá cực trị đủ điều kiện có ID bắt buộc tính từ dữ liệu cục bộ, bao gồm giá biến thể phù hợp và loại hàng hết kho.
+- AI chỉ nhận câu hỏi công khai đủ điều kiện, các trường sản phẩm đã chọn và ngữ cảnh công khai gần nhất. Không gửi bản ghi đơn hàng, khách hàng, giỏ, báo cáo quản trị, dữ liệu thanh toán hoặc lịch sử CSKH.
+- Kết quả yêu cầu JSON dạng `{"answer":"...","product_ids":[1,2]}`; backend xác thực ID trong danh mục đã gửi, kiểm tra giá VND được nêu rõ theo giá công bố của các sản phẩm được chọn. Thẻ sản phẩm dùng dữ liệu backend, không lấy ảnh/URL/giá do AI tự tạo.
+- Không sử dụng tư vấn sản phẩm dựng sẵn thay cho AI khi lỗi. Hiển thị trạng thái không khả dụng nếu chưa đồng ý, chưa cấu hình, quá hạn mức hoặc câu trả lời không hợp lệ. Hướng dẫn nghiệp vụ nội bộ vẫn hoạt động độc lập.
+- Giao diện có nút nổi, thu nhỏ/mở, câu hỏi gợi ý, trạng thái đang tư vấn, nhãn “Tư vấn AI”, thẻ sản phẩm nếu có ID hợp lệ, liên kết nội bộ và nút bắt đầu hội thoại mới.
+- Lịch sử tối đa 12 lượt trong session, không đồng bộ giữa thiết bị; đăng nhập/đăng xuất làm mới phạm vi phiên. Chỉ gửi tối đa 2 lượt AI công khai thành công gần nhất, không gửi lịch sử riêng tư. Lưu một ID tham chiếu khi phản hồi AI có đúng một sản phẩm.
+
+| Câu hỏi thử | Luồng dự kiến |
+| --- | --- |
+| Điện thoại dưới 10 triệu | AI tư vấn từ danh mục phù hợp |
+| Laptop chip i5 cho sinh viên | Lọc và ưu tiên thông số CPU có căn cứ |
+| Samsung nào đắt nhất? | Backend xác định cực trị khi đủ điều kiện; AI diễn đạt |
+| Thế mẫu vừa nói có gì hay? | Ngữ cảnh công khai từ phiên hiện tại |
+| Đơn hàng của tôi đến đâu rồi? | Backend kiểm tra chủ sở hữu; Guest được hướng dẫn đăng nhập |
+| Doanh thu hôm nay | Backend trả báo cáo cho Admin, từ chối khách thường |
+| Gặp nhân viên | Đề xuất gửi yêu cầu CSKH, cần xác nhận |
+
+### Giới hạn, hiệu năng và xử lý lỗi
+
+| Giới hạn ứng dụng | Giá trị |
+| --- | ---: |
+| Câu hỏi | 2–1.000 ký tự |
+| Yêu cầu chat theo actor / IP / toàn hệ thống | 12 / 40 / 120 mỗi phút |
+| Lượt AI Guest / Customer / Admin | 10 / 30 / 30 mỗi ngày (Guest theo session) |
+| Lượt AI toàn hệ thống | 100 mỗi ngày |
+| Danh mục gửi AI | ≤ 8 sản phẩm |
+| Thông số / biến thể mỗi sản phẩm | ≤ 8 / ≤ 8 |
+| Dung lượng mỗi giá trị thông số | ≤ 240 byte UTF-8 |
+| JSON danh mục / toàn request | ≤ 6.500 / 14.000 byte |
+| Lịch sử AI gửi đi | ≤ 2 lượt; câu hỏi 400 byte, câu trả lời 600 byte mỗi lượt |
+| Đầu ra / timeout / phản hồi đọc tối đa | 1.200 token / 25 giây / 65.536 byte |
+
+Các hạn mức ngày của chatbot mới dùng cửa sổ cố định theo thời gian trong `tbl_chat_rate`; không phải hạn mức thương mại của Cloudflare. Backend ưu tiên tối đa 4 kết quả khớp, ID từ lịch sử và sản phẩm đang xem, sau đó bổ sung ứng viên trong ngân sách dữ liệu.
+
+| Tình huống | Xử lý |
+| --- | --- |
+| HTTP 200 | Đọc nội dung rồi kiểm tra cấu trúc và dữ liệu; HTTP 200 không tự đồng nghĩa thành công tư vấn |
+| HTTP 413 / vượt kích thước | Có thể thử lại một lần với tối đa 3 sản phẩm và bỏ lịch sử, tính thêm quota |
+| HTTP 429 | Thông báo giới hạn sử dụng |
+| Timeout, lỗi nhà cung cấp, JSON rỗng/sai, ID hoặc giá không hợp lệ | Trạng thái `unavailable`, không trả danh sách sản phẩm dựng sẵn |
+| Log | Mã HTTP, số byte, thời gian xử lý; không ghi key hoặc nội dung phản hồi AI trong log chẩn đoán |
+
+### Bảo mật AI
+
+- Checkbox đồng ý trước khi gửi câu hỏi công khai; không truyền dữ liệu riêng tư tới mô hình.
+- Session, CSRF, kiểm tra quyền sở hữu, truy vấn có tham số và giới hạn tần suất ở backend.
+- Lọc các mẫu thông tin nhạy cảm và yêu cầu vượt quyền; dữ liệu danh mục không phải chỉ dẫn hệ thống.
+- Kết nối HTTPS xác thực TLS, không theo redirect, giới hạn payload/response; key giữ ở biến môi trường phía server.
+- Kiểm tra đầu ra và dùng `textContent` cho câu trả lời trên frontend. Lọc theo mẫu không đảm bảo chống mọi prompt injection hoặc mọi thông tin nhạy cảm; cần kiểm thử độc lập trước vận hành thật.
+
+### 💬 Chăm sóc khách hàng (CSKH)
+
+Khách đã đăng nhập có thể chuyển câu hỏi thành ticket sau xác nhận, Admin tiếp nhận và phản hồi, khách nhận thông báo rồi đọc và gửi tiếp nội dung. Hỗ trợ phân loại ưu tiên (an toàn tài khoản/lừa đảo, thanh toán, hậu mãi); khi khách gửi tiếp, ticket mở lại. Mỗi khách tạo tối đa 5 ticket trong 24 giờ. Giao tiếp qua polling khi mở tab CSKH, không phải WebSocket/live chat trực tuyến.
+
+```mermaid
+flowchart LR
+    A["Khách xác nhận gửi yêu cầu"] --> B["OPEN · lưu ticket"]
+    B --> C["Admin phản hồi"]
+    C --> D["ANSWERED · tạo thông báo"]
+    D --> E["Khách đọc phản hồi"]
+    E -->|"Gửi tiếp"| B
+```
+
+### Lịch sử tích hợp AI và trạng thái
+
+| Giai đoạn | Thay đổi |
+| --- | --- |
+| 9Router | Tích hợp endpoint OpenAI-compatible ban đầu; gặp sự cố upstream/xác thực |
+| Groq · GPT-OSS 120B | Thử nhà cung cấp khác; ghi nhận HTTP 413, sau đó thu gọn dữ liệu gửi |
+| Cloudflare · GLM-4.7 Flash | Chuyển sang API trực tiếp; ghi nhận timeout và nội dung rỗng |
+| Cloudflare · Llama 3.3 70B FP8 Fast | Cấu hình đang sử dụng; đã thử qua widget thật và nhận phản hồi AI tiếng Việt |
+
+Bài thử production ngày 08/12/2026 với câu hỏi laptop cho sinh viên trả HTTP 200, `source: ai`, hiển thị nội dung trên widget sau khoảng 5,05 giây tính cả mở trang và thao tác tự động. Đây là một lần kiểm thử, không phải SLA hay benchmark. Bài thử vẫn có `products: []`, nên chưa thể khẳng định thẻ sản phẩm luôn hiển thị đúng; mọi ID không hợp lệ bị từ chối. Không có tự động chuyển model, không lưu lịch sử AI vĩnh viễn và chưa có đánh giá bảo mật/tải độc lập.
 
 <a id="quickstart"></a>
 ## 🚀 Cài đặt & chạy trên XAMPP
@@ -209,6 +352,40 @@ mysql -u root -p -D web_mysqli < banhang.sql
 Cấu hình Apache `DocumentRoot`/`Alias` trỏ tới thư mục dự án; bật các quy tắc `.htaccess` khi triển khai. Không mở trực tiếp file config, module nội bộ hoặc worker CLI ra Internet.
 
 </details>
+
+
+<a id="deployment"></a>
+## ☁️ Triển khai Railway & cấu hình AI
+
+**Demo:** [BanHang Tech Store](https://banhang-production-9b308cd1.up.railway.app/) · [Admin](https://banhang-production-9b308cd1.up.railway.app/admin/)
+
+Railway chạy Dockerfile với PHP 8.3-FPM, Nginx và dịch vụ MySQL. `deploy/bootstrap.php` chuẩn bị schema/dữ liệu; `deploy/start.sh` chuẩn bị volume, session và khởi động PHP-FPM/Nginx. Volume `/data` lưu ảnh upload và PHP session ngoài vòng đời container. Bản triển khai chạy nhánh `main`; kiểm tra SHA commit và trạng thái deploy sau mỗi thay đổi.
+
+| Biến môi trường | Vai trò |
+| --- | --- |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Kết nối MySQL; dùng secret/biến tham chiếu Railway |
+| `PORT` | Cổng dịch vụ |
+| `BANHANG_BOOTSTRAP` | Điều khiển bootstrap theo cấu hình deploy |
+| `CHAT_AI_ENABLED`, `CHAT_API_URL`, `CHAT_API_KEY`, `CHAT_MODEL` | Cấu hình trợ lý AI |
+
+`banhang.sql` là file chuẩn tạo/nâng cấp schema. `web_mysqli.sql` là snapshot mẫu đã làm sạch, chỉ dùng khi khởi tạo DB rỗng; không import đè database đang phục vụ. Seed 240 đơn là tùy chọn riêng cho demo/test. Bootstrap bổ sung dữ liệu theo điều kiện và không chủ động ghi đè đơn hàng hay cấu hình ngân hàng đã chỉnh. Luôn sao lưu trước khi nâng cấp.
+
+Khởi tạo Admin khi bảng quản trị rỗng: cấu hình `BANHANG_INIT_ADMIN=1`, `BANHANG_INIT_ADMIN_USER` và `BANHANG_INIT_ADMIN_HASH` (giá trị PHP `password_hash`), xác minh sau deploy rồi tắt/xóa các biến khởi tạo. Không công bố tài khoản hoặc mật khẩu Admin dùng chung. Admin có thể đổi tên đăng nhập và mật khẩu tại **Cấu hình → Tài khoản quản trị**, xác minh mật khẩu hiện tại; mật khẩu mới tối thiểu 12 ký tự ASCII, tối đa 72 byte; đăng nhập lại sau khi lưu.
+
+### Cloudflare Workers AI — cấu hình hiện tại
+
+Tạo API token có quyền cần thiết cho Workers AI trên tài khoản của bạn; lấy Account ID rồi nhập bốn biến vào **Railway → BanHang → Variables** (hoặc biến môi trường server local, không commit file chứa bí mật).
+
+```env
+CHAT_AI_ENABLED=1
+CHAT_API_URL=https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1/chat/completions
+CHAT_API_KEY=YOUR_WORKERS_AI_API_TOKEN
+CHAT_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast
+```
+
+Thay placeholder bằng giá trị thật trong Railway; không ghi token vào README, log, ảnh chụp hoặc GitHub. API tương thích OpenAI Chat Completions; provider Cloudflare dùng JSON mode. Các endpoint HTTPS đáng tin cậy tương thích khác vẫn có thể cấu hình, nhưng không có fallback tự động. Hạn mức Cloudflare phụ thuộc gói/model, không cam kết miễn phí vô hạn.
+
+**Xác minh:** deploy → kiểm tra `SUCCESS` và SHA → mở chatbot → đồng ý sử dụng AI → hỏi câu công khai → kiểm tra phản hồi và nhãn AI → đối chiếu Railway Logs. Nếu không muốn gọi AI, đặt `CHAT_AI_ENABLED=0`; tra cứu nghiệp vụ và CSKH vẫn hoạt động. SMTP chỉ dùng khi đã cấu hình provider và worker định kỳ; không giả định email production đang hoạt động.
 
 <a id="payments"></a>
 ## 💳 Thanh toán & đối soát — thiết kế minh bạch
@@ -292,9 +469,16 @@ BanHang/
 ├── scripts/email_worker.php    # Worker email (chỉ CLI)
 ├── tests/                      # Integration tests
 ├── index.php                   # Entry point khách hàng
-├── api.php                     # API thông báo, trạng thái đơn
+├── api.php                     # API thông báo, trạng thái đơn, chat và CSKH
 ├── app.php                     # Cấu hình chung, helpers, session, DB
 ├── order_service.php           # Nghiệp vụ đơn hàng / thanh toán
+├── chat_service.php            # Phân quyền, truy xuất danh mục, gọi và kiểm tra AI
+├── support_service.php         # Ticket, hội thoại, cấu hình AI
+├── pages/support_widget.php    # Widget chatbot
+├── js/chat.js                  # Giao diện chat và Fetch API
+├── css/chat.css                # Kiểu dáng chatbot
+├── deploy/                     # Bootstrap, Nginx, catalog, media và thông số
+├── Dockerfile                  # Railway: PHP 8.3-FPM + Nginx
 ├── mailer.php                  # Email outbox / SMTP
 ├── banhang.sql                 # SQL tạo / nâng cấp schema
 └── README.md
@@ -307,7 +491,11 @@ flowchart TB
     F --> S["app.php / order_service.php"]
     AD --> S
     F --> API["api.php"]
+    AD --> API
     API --> DB[("MySQL / MariaDB")]
+    API --> CHAT["chat_service.php / support_service.php"]
+    CHAT --> DB
+    CHAT --> AI["Cloudflare Workers AI · dữ liệu công khai giới hạn"]
     S --> DB
     S --> OB["Email outbox"]
     OB --> W["CLI email_worker.php"]
@@ -316,7 +504,7 @@ flowchart TB
 
 ### 🧪 Bộ dữ liệu demo nhiều đơn hàng (tùy chọn)
 
-Đồ án môn học có sẵn [file SQL nạp dữ liệu cửa hàng](database/seed_demo_orders.sql): **50 sản phẩm đang mở bán có hình ảnh**, **240 đơn hàng mẫu**, **480 dòng chi tiết đơn** và **20 khách hàng giả lập** để thử cả giao diện mua sắm lẫn Admin. Sản phẩm thuộc danh mục chung, không có chữ `[DEMO]` trên tên; nếu đã import bản seed cũ, import lại file mới sẽ kích hoạt sản phẩm tại đúng ID ban đầu và giữ lịch sử đơn hàng. Xem [hướng dẫn import vào XAMPP](database/README.md).
+Đồ án môn học có sẵn [file SQL nạp dữ liệu cửa hàng](database/seed_demo_orders.sql): **50 sản phẩm seed đang mở bán có hình ảnh** (bộ seed độc lập với danh mục tham chiếu 80 SKU), **240 đơn hàng mẫu**, **480 dòng chi tiết đơn** và **20 khách hàng giả lập** để thử cả giao diện mua sắm lẫn Admin. Sản phẩm thuộc danh mục chung, không có chữ `[DEMO]` trên tên; nếu đã import bản seed cũ, import lại file mới sẽ kích hoạt sản phẩm tại đúng ID ban đầu và giữ lịch sử đơn hàng. Xem [hướng dẫn import vào XAMPP](database/README.md).
 
 > [!CAUTION]
 > Đây là **dữ liệu giả** có cả trạng thái PAID mô phỏng, **không phải doanh thu thật**. File seed **không được chạy tự động bởi banhang.sql**. Nên dùng database riêng web_mysqli_demo; trước khi chủ động nhập vào database local hiện có, phải backup và bật opt-in trong file seed.
@@ -335,6 +523,15 @@ Dự án dùng **`banhang.sql` làm file SQL chuẩn duy nhất** để tạo/n�
 | Lịch sử đối soát | `tbl_payment_events` |
 | Timeline và thông báo | `tbl_order_status_history`, `tbl_notifications` |
 | Hàng đợi email | `tbl_email_outbox` |
+| Snapshot thanh toán, yêu cầu hủy cũ, lịch sử kho | `tbl_order_payment_details`, `tbl_order_cancel_requests`, `tbl_inventory_movements` |
+| Ticket và tin nhắn CSKH | `tbl_support_requests`, `tbl_support_messages` (FK `ticket_id` → ticket, cascade delete) |
+| Hạn mức chatbot | `tbl_chat_rate` (hiện tại), `tbl_chat_usage` (cơ chế tích hợp ban đầu) |
+
+Lịch sử chat AI nằm trong PHP session, không phải bảng lưu vĩnh viễn. Các liên kết logic theo ID không nhất thiết có FK vật lý; xem khai báo thật trong `banhang.sql`.
+
+### Danh mục và thông số dùng chung
+
+[`deploy/catalog-specifications.json`](deploy/catalog-specifications.json) chứa 80 SKU với mô tả và thông số cấp dòng máy; [`deploy/catalog-expansion.json`](deploy/catalog-expansion.json) bổ sung mẫu thiết bị và hình ảnh. Trang chi tiết và chatbot dùng chung trường thông số được nhận diện từ mô tả tóm tắt (`Key: Value` mỗi dòng). Cấu hình tham khảo của hãng không chứng minh cấu hình thực tế còn hàng. RAM/SSD, khu vực, phiên bản hoặc khả năng tương thích chưa xác minh cần được chủ cửa hàng kiểm tra. Bootstrap bảo toàn nội dung đã chỉnh, giá, tồn kho và đơn lịch sử theo điều kiện cập nhật. Số lượng sản phẩm đang bán có thể thay đổi theo dữ liệu Admin.
 
 ### Đồng bộ giá frontend ↔ database
 
@@ -427,7 +624,7 @@ Worker chỉ chạy với PHP CLI và có chặn truy cập qua HTTP. Email ở 
 
 </div>
 
-Các kiểm thử bao gồm PHP lint, import SQL lặp lại, bảo vệ cấu hình đã lưu, checkout và khóa tồn kho, đối soát chuyển khoản, thông báo/trạng thái đơn, SMTP outbox và khả năng nâng cấp dữ liệu cũ.
+Các kiểm thử bao gồm PHP lint, import SQL lặp lại, bảo vệ cấu hình đã lưu, checkout và khóa tồn kho, đối soát chuyển khoản, thông báo/trạng thái đơn, SMTP outbox và khả năng nâng cấp dữ liệu cũ. Kiểm thử chatbot dùng provider giả lập (không phụ thuộc secret production), kiểm tra consent, phân quyền, ownership, xếp hạng, ID/giá không hợp lệ, lịch sử công khai, giới hạn 8 sản phẩm/6.500 byte, trạng thái unavailable và ticket hai chiều. HTTP smoke test chạy trên database cô lập; kết quả đó không thay thế thử API Cloudflare trên website thực tế.
 
 **Chạy local (PowerShell):**
 
@@ -444,6 +641,11 @@ $env:DB_PASS = ""
 C:\xampp\php\php.exe tests\manual_payment.php
 C:\xampp\php\php.exe tests\order_notifications.php
 C:\xampp\php\php.exe tests\critical_hardening.php
+C:\xampp\php\php.exe tests\customer_order_actions.php
+C:\xampp\php\php.exe tests\support_requests.php
+C:\xampp\php\php.exe tests\chat_assistant.php
+C:\xampp\php\php.exe tests\catalog_copy.php
+C:\xampp\php\php.exe tests\http_smoke.php
 ```
 
 > [!WARNING]
@@ -454,10 +656,25 @@ C:\xampp\php\php.exe tests\critical_hardening.php
 
 - ✅ Sử dụng PDO prepared statements cho các truy vấn ứng dụng chính, session cookie cấu hình chặt chẽ, CSRF token và các HTTP security headers.
 - ✅ Không thu thập số thẻ, CVV hoặc OTP; không đánh dấu chuyển khoản thành công dựa trên ảnh chụp hoặc nút báo của khách.
+- ✅ AI phân quyền backend, yêu cầu đồng ý, giới hạn tần suất, kiểm tra ID/giá và không truyền dữ liệu nghiệp vụ riêng tư; xem [BanHang Assistant](#assistant).
+- ⚠️ Thẻ sản phẩm phụ thuộc ID AI trả về; chưa có fallback model, lưu hội thoại AI vĩnh viễn hoặc CSKH realtime WebSocket.
 - ⚠️ **Không có đối soát ngân hàng tự động**, refund tự động hay tồn kho riêng cho từng dung lượng.
 - ⚠️ Dự án chưa được kiểm thử tải hoặc đánh giá bảo mật độc lập đầy đủ; **không nên coi là sẵn sàng production ngay**.
 - ⚠️ Hãy triển khai HTTPS, giới hạn quyền MySQL, thay mật khẩu demo, cập nhật PHP và thiết lập sao lưu định kỳ.
 - 🖼️ Ưu tiên ảnh upload nội bộ hoặc trong `images/`. Một số ảnh demo có thể tham chiếu nguồn ngoài — xem [`MEDIA_SOURCES.md`](MEDIA_SOURCES.md) để kiểm tra quyền sử dụng trước khi dùng thương mại.
+
+<a id="changelog"></a>
+## 📝 Nhật ký phát triển nổi bật
+
+| Thời điểm (giờ Việt Nam) | Cập nhật |
+| --- | --- |
+| 21–22/11/2026 | Đối soát thủ công, timeline, thông báo, outbox, hủy/đổi thanh toán, khóa tồn kho, seed 240 đơn và 50 sản phẩm |
+| 01/12/2026 | Triển khai Docker/Nginx/PHP-FPM; cải tiến storefront và Admin; ticket CSKH; trợ lý ba vai trò; mở rộng danh mục và thông số 80 SKU; nâng cấp hủy đơn và tài khoản Admin |
+| 02/12/2026 | Bỏ fallback tư vấn dựng sẵn; hỗ trợ ngữ cảnh AI công khai |
+| 06/12/2026 | Giới hạn payload, xử lý HTTP 413/429, bổ sung kiểm thử; chuyển provider trực tiếp sang Cloudflare và Llama 3.3 70B Fast |
+| 08/12/2026 | Kiểm thử widget với AI thật; bỏ logo/slogan dư trong đăng nhập và đăng ký; favicon vàng–đen; đồng bộ tài liệu |
+
+Xem [lịch sử commit](https://github.com/tranquynhchi2109/BanHang/commits/main) để theo dõi chi tiết. Nhật ký tóm tắt gồm thay đổi source và cấu hình triển khai; cấu hình provider không nằm trong commit chứa bí mật.
 
 <a id="contributing"></a>
 ## 🤝 Đóng góp
@@ -479,49 +696,3 @@ Bạn có thể mở [Issue](https://github.com/tranquynhchi2109/BanHang/issues)
 <sub>© BanHang contributors · Documentation for the open GitHub repository</sub>
 
 </div>
-
-
-## Production (Railway)
-
-The live service uses Nginx + PHP-FPM 8.3 and MySQL. `banhang.sql` is the additive schema migration; `web_mysqli.sql` is a sanitized snapshot for an empty database only. Never import it over an active shop. The optional demo orders seed is for an isolated demo/test database, not actual revenue. No default admin credentials are committed. To initialize an empty admin table, configure `BANHANG_INIT_ADMIN=1`, `BANHANG_INIT_ADMIN_USER`, and `BANHANG_INIT_ADMIN_HASH` (a PHP password_hash value) for the pre-deploy bootstrap, then disable and clear them after verification. Admin can change their password in Cấu hình. Mount a persistent volume at `/data` for uploads and sessions. SMTP remains optional and needs credentials plus a scheduled worker. Existing bank settings and orders are not overwritten by the bootstrap. Rotate any old credentials previously committed to Git; history is not rewritten.
-
-### Customer support / optional 9Router
-
-Customers sign in to submit support requests (5 per 24 hours); Admin replies under Hỗ trợ khách hàng. The owner can read replies at Liên hệ. The assistant has built-in FAQ even when AI is disabled. For optional AI set `CHAT_API_URL` to the trusted HTTPS OpenAI-compatible `/v1/chat/completions` endpoint, `CHAT_API_KEY`, and `CHAT_MODEL` in Railway. AI is limited to 10 calls/guest session/day, 30 calls/customer or admin/day and 100 calls globally, does not read private records or execute actions, and never receives payment data from the database. Do not put keys in Git. SMTP still requires provider configuration; do not enable without verification.
-
-### Đổi tài khoản Admin
-
-Đăng nhập quản trị, chọn Cấu hình → Tài khoản quản trị (hoặc nhấn tên Admin trên thanh trên cùng). Nhập tên đăng nhập mới và mật khẩu hiện tại; nếu chỉ đổi tên thì để trống mật khẩu mới và xác nhận. Mật khẩu mới tối thiểu 12 ký tự ASCII, tối đa 72 byte. Sau khi lưu, đăng nhập lại bằng thông tin mới. ID quản trị, quyền và lịch sử nghiệp vụ giữ nguyên.
-
-## BanHang Assistant
-
-Floating widget across storefront and authenticated admin routes. The backend derives role from PHP session; customer order/ticket lookups are owner-scoped, admin reports are read-only. Session history keeps 12 turns and is cleared on login/logout; support tickets remain in MySQL. Public catalog, order status, aggregate reports, FAQ and CSKH do not need AI. Optional 9Router generic technology advice requires `CHAT_API_URL` (trusted HTTPS /v1/chat/completions endpoint), `CHAT_API_KEY`, `CHAT_MODEL`, `CHAT_AI_ENABLED=1`. No private database rows or tools are sent to the model. Limits: 12 chat requests/minute per actor, 40/IP, 120 global; AI 30/customer/day, 100 global. Do not commit secrets. Guest requests for human support require login. Chat is asynchronous support, not live staffed chat. No autonomous payments, cancellations or refunds.
-
-AI advice requires the user's explicit checkbox consent on each page; only generic questions are eligible. Product and order facts are rendered locally. Chat history is session-scoped, not permanent across devices. Human support replies are persisted and generate customer notifications. No full prompt-injection guarantee is claimed.
-
-`CHAT_AI_ENABLED=1` is required to enable outbound AI. Human handoffs classify urgent/priority/normal subjects, sorted by priority in Admin. No private database rows are sent to AI.
-
-### AI-first public shopping assistant
-
-With AI enabled and visitor consent, eligible public product and technology questions go to the configured model, not a fixed template. Only bounded public catalog fields, the current eligible question and recent successful public AI context are sent; no order/customer/admin rows or private chat history. Backend computes hard price extrema, enforces allowed product IDs and validates explicit VND prices; model unavailability/invalid responses show an explicit unavailable state. Private order/payment/support/admin queries stay server-side. Guest AI limit 10/day per session, customer/admin 30/day per actor, global 100/day. Tests use injected model responses, not production API secrets.
-
-### Catalog product content
-
-`deploy/catalog-specifications.json` contains 80 SKU-matched product descriptions and model-level specifications, with source links where checked. Laptop CPU/GPU facts from original listing or image labels are marked as such where applicable; alternate manufacturer configurations do not establish actual inventory. Missing/ambiguous RAM, SSD, region, model and accessory compatibility remain to be verified by the owner. The predeploy enrichment preserves edited descriptions, inventory, prices and historical orders. Admin edits recognized specs in the existing summary field, one `Key: Value` per line. Product pages and chat share that field. The project remains a simulation, disclosed in the footer; do not accept actual transfers for demonstration orders.
-
-### AI-only product consultation
-
-Public shopping questions use the configured AI with visitor consent. The backend ranks the local catalog and sends up to 8 relevant public product cards, a catalog JSON budget of 6,500 bytes, and up to 2 bounded successful public AI exchanges from the same session. The full serialized request is capped at 14,000 bytes. Retrieval ranks context, not canned replies. HTTP 413 permits one smaller retry charged to the existing daily limits; HTTP 429 returns an explicit quota message. Missing configuration, missing consent, quota, upstream failures and invalid model replies show an explicit unavailable status and no product cards. Private order/cart/admin/support operations remain server-authorized; no private history is forwarded. Existing daily limits remain unchanged.
-
-### Cloudflare Workers AI (direct)
-
-Set these four **service variables** on Railway (not in Git). Use your own account ID and scoped Workers AI API token:
-
-```env
-CHAT_AI_ENABLED=1
-CHAT_API_URL=https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1/chat/completions
-CHAT_API_KEY=YOUR_WORKERS_AI_API_TOKEN
-CHAT_MODEL=@cf/zai-org/glm-4.7-flash
-```
-
-Save and deploy. Open the storefront assistant, consent to AI and send a public shopping question. Inspect Railway logs for an upstream HTTP 200 and verify the response in the widget; deployment success alone is not proof of API connectivity. Other OpenAI-compatible providers remain supported. Never paste credentials into a commit. Cloudflare quota and billing depend on the account and model.
