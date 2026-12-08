@@ -14,7 +14,6 @@
 
 [**🌐 Trải nghiệm website**](https://banhang-production-9b308cd1.up.railway.app/) · [**🔑 Trang quản trị**](https://banhang-production-9b308cd1.up.railway.app/admin/)
 
-<sub>Đồ án môn học — môi trường mô phỏng, không thực hiện chuyển tiền thật.</sub>
 
 <br />
 
