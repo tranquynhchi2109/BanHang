@@ -124,8 +124,6 @@ Không cần framework hoặc Composer: local chạy với **PHP 8.2+** trên XA
 <a id="preview"></a>
 ## 🖼️ Website Preview — giao diện thực tế
 
-Ảnh chụp trực tiếp từ [website demo trên Railway](https://banhang-production-9b308cd1.up.railway.app/) ngày **08/12/2026**, không phải banner quảng cáo hay mockup. Giá và tồn kho trong ảnh là dữ liệu mô phỏng tại thời điểm chụp.
-
 <div align="center">
 
 ### 🏠 Trang chủ
