@@ -146,6 +146,7 @@ function ep_page_head(string $title): void
 {
     $full = h($title . ' | ' . setting('store_name', 'BanHang Tech Store'));
     echo '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
+    echo '<link rel="icon" type="image/svg+xml" sizes="any" href="' . h(asset_url('images/banhang-icon.svg')) . '">';
     echo '<title>' . $full . '</title><meta name="description" content="BanHang — công nghệ cho cuộc sống hiện đại.">';
     echo '<meta name="csrf-token" content="' . h(csrf_token()) . '">';
     echo '<meta name="api-url" content="' . h(project_url('api.php')) . '">';

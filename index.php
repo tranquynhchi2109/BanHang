@@ -207,6 +207,7 @@ try {
         ? 'Máy chủ đang thiếu bảng hoặc cột cần thiết để xử lý đơn hàng. Quản trị viên cần sao lưu dữ liệu và chạy banhang.sql trong phpMyAdmin, không nhập lại bản SQL mẫu.'
         : 'Có lỗi khi xử lý yêu cầu. Vui lòng kiểm tra nhật ký PHP/Apache trên máy chủ.';
     echo '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
+    echo '<link rel="icon" type="image/svg+xml" sizes="any" href="' . h(asset_url('images/banhang-icon.svg')) . '">';
     echo '<title>' . h($title) . ' | BanHang</title><link rel="stylesheet" href="' . h(asset_url('css/style.css')) . '"></head><body>';
     echo '<main class="container section"><div class="surface" style="max-width:690px;margin:70px auto">';
     echo '<h1>' . h($title) . '</h1><p>' . h($explanation) . '</p>';
