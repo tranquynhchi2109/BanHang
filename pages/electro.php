@@ -118,7 +118,7 @@ function ep_home(): void {
 }
 function ep_auth(string $page): void {
     $register=$page==='register';$phone=ep_pick('phone','iPhone 17 Pro');$audio=ep_pick('head','AirPods Pro 3');
-    echo '<div class="container ep-auth"><aside class="ep-auth-brand"><a class="brand" href="'.h(link_to('home')).'"><span class="brand__mark">b.</span><span>banhang<small>TECH STORE</small></span></a><span class="ep-kicker">YOUR TECH. YOUR WAY.</span><h1>Công nghệ<br>trong tầm tay.</h1><p>Một tài khoản, mọi thiết bị bạn yêu thích. Theo dõi đơn hàng và mua sắm theo cách của bạn.</p><div class="ep-auth-media">';
+    echo '<div class="container ep-auth"><aside class="ep-auth-brand"><h1>Công nghệ<br>trong tầm tay.</h1><p>Một tài khoản, mọi thiết bị bạn yêu thích. Theo dõi đơn hàng và mua sắm theo cách của bạn.</p><div class="ep-auth-media">';
     if($phone)echo '<div class="ep-auth-phone">'.ep_media($phone,true).'</div>';
     if($audio)echo '<div class="ep-auth-audio">'.ep_media($audio).'</div>';
     echo '</div><div class="ep-auth-trust">'.ep_icon('shield').' Bảo mật tài khoản &nbsp; · &nbsp; Hỗ trợ tận tâm</div></aside><section class="ep-auth-form"><div class="ep-auth-inner"><div class="ep-auth-tabs"><a class="'.(!$register?'active':'').'" href="'.h(link_to('login')).'">Đăng nhập</a><a class="'.($register?'active':'').'" href="'.h(link_to('register')).'">Đăng ký</a></div><div class="ep-kicker">BANHANG MEMBERS</div><h2>'.($register?'Bắt đầu hành trình.':'Rất vui gặp lại!').'</h2><p>'.($register?'Tạo tài khoản để khám phá cửa hàng.':'Đăng nhập để tiếp tục mua sắm.').'</p><form action="'.h(project_url('index.php')).'" method="post">'.csrf_field().'<input type="hidden" name="action" value="'.$page.'">';
