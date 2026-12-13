@@ -97,11 +97,75 @@ function bh_agent_prepare_cart(array $p,array &$state,string $mode,int $id,strin
         $action.': '.$product['tensanpham']."\nGiỏ hàng sau khi xác nhận:\n".bh_agent_cart_text($preview));
 }
 
+/** Return even invalid/withdrawn cart rows so they can be removed. */
+function bh_agent_cart_view(array $p): array {
+    if(!bh_agent_allowed($p))throw new DomainException('Không hỗ trợ trong khu vực quản trị.');
+    $cart=$_SESSION['cart']??[];$lines=[];$total=0;$valid=true;
+    foreach(array_slice($cart,0,50,true) as $key=>$qty){
+        [$id,$variant]=parse_cart_key((string)$key);
+        $name='Sản phẩm #'.$id;$price=null;$error='';
+        try{
+            $product=bh_agent_product($id);$name=$product['tensanpham'];
+            $v=bh_agent_variant($product,$variant==='BASE'&&is_phone_product($product)?'128GB':$variant);
+            $price=variant_price($product,$v);
+            if((int)$qty<1||cart_product_quantity($cart,$id)>min(20,(int)$product['soluong']))throw new DomainException('Số lượng vượt tồn kho.');
+            $total+=$price*(int)$qty;
+        }catch(DomainException $e){$error=$e->getMessage();$valid=false;}
+        $lines[]=['key'=>(string)$key,'id'=>$id,'variant'=>$variant,'name'=>$name,'qty'=>(int)$qty,'price'=>$price,'error'=>$error];
+    }
+    if(count($cart)>50)$valid=false;
+    return bh_agent_reply($cart?($valid?'Giỏ hàng hiện tại · Tạm tính: '.money($total):'Giỏ hàng có dòng cần điều chỉnh trước khi đặt.'):'Giỏ hàng đang trống.',[
+        'agent_cart_lines'=>$lines,'agent_cart_signature'=>bh_agent_cart_signature($cart),'agent_payment_choice'=>$valid&&!!$cart,
+        'links'=>[['label'=>'Xem giỏ hàng','url'=>link_to('cart')]]]);
+}
+
+/** Exact cart key, never a model-selected ambiguous product. */
+function bh_agent_prepare_line(array $p,array &$state,string $key,int $qty,string $signature): array {
+    if(!bh_agent_allowed($p)||$qty<0||$qty>20)throw new DomainException('Thao tác không hợp lệ.');
+    $cart=$_SESSION['cart']??[];
+    if(!hash_equals(bh_agent_cart_signature($cart),$signature)||!array_key_exists($key,$cart))throw new DomainException('Giỏ hàng đã thay đổi. Hãy mở lại giỏ.');
+    [$id,$variant]=parse_cart_key($key);
+    $next=$cart;
+    if($qty===0)unset($next[$key]);
+    else {
+        $product=bh_agent_product($id);
+        variant_price($product,$variant);
+        if(cart_product_quantity($cart,$id,$key)+$qty>min(20,(int)$product['soluong']))throw new DomainException('Số lượng vượt tồn kho.');
+        $next[$key]=$qty;
+    }
+    // Removing one bad line must work even if another bad line remains.
+    return bh_agent_preview($p,$state,'cart_line',['before'=>$signature,'key'=>$key,'qty'=>$qty,'next'=>$next],
+        ($qty===0?'Xóa dòng':'Đặt số lượng thành '.$qty).' · Sản phẩm #'.$id.' · '.$variant."\nThay đổi chỉ được áp dụng sau khi xác nhận.");
+}
+
+function bh_agent_reorder(array $p,array &$state,array $order): array {
+    if(($p['role']??'')!=='customer'||(int)$order['user_id']!==$p['id'])throw new DomainException('Không tìm thấy đơn thuộc tài khoản của bạn.');
+    $cart=$_SESSION['cart']??[];$next=$cart;$added=[];$skipped=[];
+    $items=rows('SELECT product_id,product_name,variant_label,quantity FROM tbl_order_items WHERE order_id=? ORDER BY id LIMIT 51',[(int)$order['id']]);
+    if(count($items)>50)throw new DomainException('Đơn quá nhiều dòng. Vui lòng chọn lại từng sản phẩm.');
+    foreach($items as $item){
+        try{
+            $id=(int)$item['product_id'];$qty=(int)$item['quantity'];
+            $product=bh_agent_product($id);$variant=bh_agent_variant($product,(string)$item['variant_label']);
+            $key=cart_key($id,$variant);variant_price($product,$variant);
+            if($qty<1||cart_product_quantity($next,$id)+$qty>min(20,(int)$product['soluong']))throw new DomainException('Không đủ tồn kho hoặc vượt giới hạn số lượng.');
+            $next[$key]=(int)($next[$key]??0)+$qty;
+            $added[]=$product['tensanpham'].' · '.$variant.' × '.$qty;
+        }catch(DomainException $e){$skipped[]=$item['product_name'].' — '.$e->getMessage();}
+    }
+    $detail=$skipped?"\nKhông thêm được:\n".implode("\n",$skipped):'';
+    if(!$added)return bh_agent_reply('Không có sản phẩm nào trong đơn cũ có thể thêm lại.'.$detail);
+    $preview=bh_agent_cart_lines($next);
+    return bh_agent_preview($p,$state,'cart',['before'=>bh_agent_cart_signature($cart),'next'=>$next,'preview'=>$preview],
+        'Mua lại đơn '.$order['order_code']." theo giá hiện tại (chưa đặt đơn mới):\n".implode("\n",$added).$detail."\nGiỏ hàng sau khi xác nhận:\n".bh_agent_cart_text($preview));
+}
+
 function bh_agent_checkout(array $p,array &$state,string $method): array {
     if (($p['role']??'')!=='customer') {
         return bh_agent_reply('Bạn đăng nhập trước khi đặt hàng nhé. Giỏ hàng vẫn được giữ trong phiên.',['links'=>[['label'=>'Đăng nhập','url'=>link_to('login')]]]);
     }
-    if (!in_array($method,['COD','BANK'],true)) return bh_agent_reply('Bạn muốn thanh toán khi nhận hàng hay chuyển khoản VietQR?',['agent_payment_choice'=>true]);
+    if (!in_array($method,['COD','BANK'],true)) { $state['agent_followup']=['type'=>'checkout_method','expires'=>time()+300]; return bh_agent_reply('Bạn muốn thanh toán khi nhận hàng hay chuyển khoản VietQR?',['agent_payment_choice'=>true]); }
+    unset($state['agent_followup']);
     $user=current_user();
     if (!$user || (int)$user['id_dangky']!==$p['id']) throw new DomainException('Vui lòng đăng nhập lại.');
     $cart=$_SESSION['cart']??[];
@@ -199,6 +263,20 @@ function bh_agent_method(string $n): string {
 function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
     if (!bh_agent_allowed($p) || bh_chat_sensitive($q) || bh_chat_guard($q) || mb_strlen($q)>1000) return null;
     $n=bh_chat_norm($q);
+    $follow=$state['agent_followup']??null;
+    unset($state['agent_followup']);
+    if(is_array($follow)&&($follow['expires']??0)>=time()){
+        if($follow['type']==='checkout_method'&&preg_match('/^(?:cod|vietqr|chuyen khoan|bank|tien mat|khi nhan hang)$/',$n))return bh_agent_checkout($p,$state,bh_agent_method($n));
+        if($follow['type']==='cancel_reason'&&preg_match('/^(?:ly do|vi)\b/',$n)){
+            $reason=trim(preg_replace('/^(?:lý do|ly do|vì|vi)\s*[:：]?\s*/iu','',$q));
+            return bh_agent_prepare_order($p,$state,'cancel',bh_agent_order($p,$follow['code'],false),$reason);
+        }
+    }
+    if(preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay|muon)\s+)*(?:mua lai|dat lai)\s+don\b/',$n)){
+        $code='';if(preg_match('/\bBH[A-Z0-9]{8,22}\b/i',$q,$m))$code=strtoupper($m[0]);
+        elseif(($ctx['page']??'')==='order'&&preg_match('/\bdon nay\b/',$n))$code=(string)($ctx['code']??'');
+        return bh_agent_reorder($p,$state,bh_agent_order($p,$code,(bool)preg_match('/\b(?:gan nhat|moi nhat|vua dat)\b/',$n)));
+    }
     // New input invalidates old previews; never treat free-form "yes" as confirmation.
     if (preg_match('/\b(?:khong muon|dung (?:them|mua|dat|huy|doi)|chua muon|khong can|khong them|khong dat|khong huy)\b/',$n)) return null;
     $method=bh_agent_method($n);
@@ -211,7 +289,7 @@ function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
         elseif (($ctx['page']??'')==='order' && preg_match('/\bdon nay\b/',$n)) $code=(string)($ctx['code']??'');
         $o=bh_agent_order($p,$code,(bool)preg_match('/\b(?:gan nhat|moi nhat|vua dat)\b/',$n));
         if (str_contains($n,'huy don')) {
-            if(!preg_match('/(?:lý do|ly do|vì|vi)\s*[:：]?\s*(.+)$/iu',$q,$reason)) return bh_agent_reply('Bạn nhập lý do hủy nhé, ví dụ: Hủy đơn '.$o['order_code'].' lý do: Đặt nhầm sản phẩm.');
+            if(!preg_match('/\b(?:lý do|ly do|vì|vi)\s*[:：]?\s*(.+)$/iu',$q,$reason)) { $state['agent_followup']=['type'=>'cancel_reason','code'=>$o['order_code'],'expires'=>time()+300]; return bh_agent_reply('Bạn nhập lý do hủy nhé, ví dụ: Lý do: Đặt nhầm sản phẩm.'); }
             return bh_agent_prepare_order($p,$state,'cancel',$o,trim($reason[1]));
         }
         if (preg_match('/\bdoi\b/',$n)) return bh_agent_prepare_order($p,$state,'change',$o,$method);
@@ -226,7 +304,7 @@ function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
     elseif(preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay)\s+)*(?:xoa|bo)\b/',$n) && str_contains($n,'gio')) $mode='remove';
     elseif(preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay)\s+)*(?:cap nhat|doi|tang|giam|sua)\b/',$n) && preg_match('/\b(?:so luong|gio hang|len|xuong)\b/',$n)) $mode='set';
     if ($mode==='') {
-        if (preg_match('/^(?:xem|kiem tra|tinh tong|tong tien)(?:.{0,25})gio hang\b/',$n)) return bh_agent_reply(bh_agent_cart_text(bh_agent_cart_lines($_SESSION['cart']??[])),['links'=>[['label'=>'Giỏ hàng','url'=>link_to('cart')]],'agent_payment_choice'=>!empty($_SESSION['cart'])]);
+        if (preg_match('/^(?:xem|kiem tra|tinh tong|tong tien)(?:.{0,25})gio hang\b/',$n)) return bh_agent_cart_view($p);
         return null;
     }
     if (preg_match('/\b(?:dat hang|dat don|huy don)\b/',$n)) return bh_agent_reply('Mình làm từng bước để tránh đặt nhầm. Hãy thêm sản phẩm vào giỏ trước, rồi yêu cầu đặt hàng.');
@@ -264,10 +342,20 @@ function bh_agent_confirm(array $p,array &$state,string $token,bool $ack): array
     if ($pending['ack']!=='' && !$ack) throw new DomainException('Bạn cần tích vào ô xác nhận trước.');
     $d=$pending['data'];$type=$pending['type'];
     unset($state['agent_pending']);
-    if ($type==='cart') {
+    if ($type==='cart_line') {
+        $cart=$_SESSION['cart']??[];
+        if(bh_agent_cart_signature($cart)!==$d['before']||!array_key_exists($d['key'],$cart))throw new DomainException('Giỏ hàng đã thay đổi. Vui lòng tạo lại yêu cầu.');
+        if($d['qty']>0){
+            [$id,$variant]=parse_cart_key($d['key']);$product=bh_agent_product($id);
+            variant_price($product,$variant);
+            if(cart_product_quantity($cart,$id,$d['key'])+$d['qty']>min(20,(int)$product['soluong']))throw new DomainException('Tồn kho đã thay đổi.');
+        }
+        $_SESSION['cart']=$d['next'];
+        $reply=bh_agent_cart_view($p);$reply['agent_cart_changed']=true;
+    } elseif ($type==='cart') {
         if (bh_agent_cart_signature($_SESSION['cart']??[])!==$d['before'] || bh_agent_cart_lines($d['next'])!==$d['preview']) throw new DomainException('Giỏ hàng, giá hoặc tồn kho đã thay đổi. Vui lòng tạo lại yêu cầu.');
         $_SESSION['cart']=$d['next'];
-        $reply=bh_agent_reply("Đã cập nhật giỏ hàng.\n".bh_agent_cart_text($d['preview']),['links'=>[['label'=>'Xem giỏ hàng','url'=>link_to('cart')]],'agent_payment_choice'=>!empty($d['next']),'agent_cart_changed'=>true]);
+        $reply=bh_agent_cart_view($p);$reply['text']="Đã cập nhật giỏ hàng.\n".$reply['text'];$reply['agent_cart_changed']=true;
     } elseif ($type==='checkout') {
         $u=current_user();
         if ($p['role']!=='customer'||!$u||(int)$u['id_dangky']!==$p['id']) throw new DomainException('Vui lòng đăng nhập lại.');

@@ -730,3 +730,5 @@ Bạn có thể mở [Issue](https://github.com/tranquynhchi2109/BanHang/issues)
 - Mỗi yêu cầu ghi dữ liệu có bản xem trước và token xác nhận riêng (5 phút). Không gửi dữ liệu cá nhân cho AI; không tin giá, ID người dùng hay vai trò do mô hình khai báo.
 - Dùng lại giao dịch đặt hàng, khóa tồn kho, kiểm tra giá từng dòng và mã đơn chống tạo trùng; xác nhận chuyển khoản thực nhận vẫn do quản trị viên đối soát thủ công.
 - Đây là bộ định tuyến câu lệnh tiếng Việt có giới hạn và UI xác nhận, không phải quyền gọi hàm tùy ý từ mô hình. Khi không rõ sản phẩm, yêu cầu người dùng chọn; thao tác quản trị vẫn đọc dữ liệu như trước.
+
+- Mua lại đơn cũ theo giá/tồn kho hiện tại; liệt kê sản phẩm không thể mua lại. Xem, sửa hoặc xóa từng dòng giỏ ngay trong chat, kể cả sản phẩm ngừng bán; hỗ trợ trả lời tiếp `COD`/`VietQR` và `Lý do: ...` trong 5 phút.

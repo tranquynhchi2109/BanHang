@@ -64,7 +64,15 @@ try {
                     }else{
                         unset($state['agent_pending']);
                         $kind=$_POST['kind']??'';
-                        if($kind==='add'){
+                        unset($state['agent_followup']);
+                        if($kind==='cart_view'){
+                            $reply=bh_agent_cart_view($p);
+                        }elseif($kind==='cart_line'){
+                            $k=$_POST['cart_key']??'';$sig=$_POST['cart_signature']??'';
+                            $qty=filter_var($_POST['qty']??null,FILTER_VALIDATE_INT);
+                            if(!is_string($k)||strlen($k)>50||!is_string($sig)||$qty===false)throw new DomainException('Dữ liệu giỏ không hợp lệ.');
+                            $reply=bh_agent_prepare_line($p,$state,$k,$qty,$sig);
+                        }elseif($kind==='add'){
                             $id=filter_var($_POST['product_id']??null,FILTER_VALIDATE_INT);
                             $qty=filter_var($_POST['qty']??null,FILTER_VALIDATE_INT);
                             $v=$_POST['variant']??'';
@@ -91,7 +99,7 @@ try {
                 }catch(DomainException $e){$reply=bh_agent_reply($e->getMessage());}
                 if(!empty($reply['products']))$state['agent_products']=array_map('intval',array_column($reply['products'],'id'));
                 // Proposals can include delivery details and single-use tokens; never persist them in chat history.
-                if(isset($reply['agent_confirmation'])){
+                if(isset($reply['agent_confirmation'])||isset($reply['agent_cart_lines'])){
                     $_SESSION['bh_chat'][$key]=$state;
                     json_out(['ok'=>true,'reply'=>$reply]);
                 }
