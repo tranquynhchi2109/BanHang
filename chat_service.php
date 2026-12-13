@@ -46,7 +46,7 @@ function bh_chat_budget(string $n): ?int {
 }
 function bh_chat_product_card(array $p,array $variants=[]): array {
     $price=is_phone_product($p)?($variants['128GB']??null):(int)$p['giasp'];
-    return ['id'=>(int)$p['id_sanpham'],'name'=>$p['tensanpham'],'category'=>$p['tendanhmuc'],'price'=>$price,'price_text'=>$price>0?money($price):'Chưa có giá','stock'=>(int)$p['soluong']>0?'Còn hàng':'Hết hàng','variants'=>$variants,'specs'=>catalog_product_specs((string)($p['tomtat']??'')),'image'=>safe_image($p['hinhanh']),'url'=>link_to('product',['id'=>(int)$p['id_sanpham']])];
+    return ['id'=>(int)$p['id_sanpham'],'name'=>$p['tensanpham'],'category'=>$p['tendanhmuc'],'price'=>$price,'price_text'=>$price>0?money($price):'Chưa có giá','stock'=>(int)$p['soluong']>0?'Còn hàng':'Hết hàng','stock_count'=>(int)$p['soluong'],'variants'=>$variants,'specs'=>catalog_product_specs((string)($p['tomtat']??'')),'image'=>safe_image($p['hinhanh']),'url'=>link_to('product',['id'=>(int)$p['id_sanpham']])];
 }
 function bh_chat_price_order(string $n): string {
     if(preg_match('/\b(?:mac|dat|cao gia|gia cao|mac tien|dat tien|nhieu tien)\s*(?:tien\s*)?nhat\b|\b(?:tu cao den thap|gia giam dan|expensive|highest price)\b/',$n))return 'desc';
@@ -62,8 +62,26 @@ function bh_chat_catalog(): array {
     foreach(rows('SELECT v.product_id,v.variant_code,v.price FROM tbl_product_variants v JOIN tbl_sanpham p ON p.id_sanpham=v.product_id WHERE p.tinhtrang=1 AND v.is_active=1 AND v.price>0 LIMIT 2000') as $v)$map[(int)$v['product_id']][$v['variant_code']]=(int)$v['price'];
     return array_map(static fn($p)=>bh_chat_product_card($p,$map[(int)$p['id_sanpham']]??[]),$all);
 }
+/** Exact, normalized catalog names outrank incidental words such as "Pro". */
+function bh_chat_named_products(string $n,array $catalog): array {
+    $matches=[];
+    foreach($catalog as $card){
+        $name=bh_chat_norm($card['name']);
+        if($name!==''&&preg_match('/\b'.preg_quote($name,'/').'\b/',$n))$matches[]=$card;
+    }
+    return array_values(array_filter($matches,static function($card)use($matches){
+        $name=bh_chat_norm($card['name']);
+        foreach($matches as $other){
+            $long=bh_chat_norm($other['name']);
+            if(strlen($long)>strlen($name)&&preg_match('/\b'.preg_quote($name,'/').'\b/',$long))return false;
+        }
+        return true;
+    }));
+}
 function bh_chat_products(string $q,int $contextId=0,?array $catalog=null,int $limit=5): array {
     $n=bh_chat_norm($q);$budget=bh_chat_budget($n);$sort=bh_chat_price_order($n);
+    $catalog=$catalog??bh_chat_catalog();$exact=bh_chat_named_products($n,$catalog);
+    if($exact)$catalog=$exact;
     $category='';
     foreach(['may tinh bang'=>['may tinh bang','tablet','ipad','galaxy tab'],'tai nghe'=>['tai nghe','airpods','headphone','loa bluetooth'],'dong ho'=>['dong ho','watch','smartwatch'],'phu kien'=>['phu kien','cu sac','cap sac','op lung','pin du phong'],'laptop'=>['laptop','lap top','macbook','may tinh xach tay','gaming','lap trinh'],'dien thoai'=>['dien thoai','iphone','smartphone','oppo','realme','vivo','galaxy s','galaxy z','galaxy a']] as $cat=>$terms){
         foreach($terms as $term)if(preg_match('/\b'.preg_quote($term,'/').'\b/',$n)){$category=$cat;break 2;}
@@ -76,18 +94,18 @@ function bh_chat_products(string $q,int $contextId=0,?array $catalog=null,int $l
     $cpu='';if(preg_match('/\b(?:core\s*)?(i[3579])(?:[- ]?\d{4,5}[a-z]{0,3})?\b/',$n,$cpuMatch))$cpu=$cpuMatch[1];
     if($cpu!==''&&$category==='')$category='laptop';
     $matches=[];
-    foreach($catalog??bh_chat_catalog() as $card){
+    foreach($catalog as $card){
         if($specific&&(int)$card['id']!==$contextId)continue;
-        if(!$specific&&$category!==''&&!str_contains(bh_chat_norm($card['category']),$category))continue;
+        if(!$exact&&!$specific&&$category!==''&&!str_contains(bh_chat_norm($card['category']),$category))continue;
         $name=bh_chat_norm($card['name']);
-        if(!$specific&&$brand!==''&&!preg_match('/\b'.($brand==='apple'?'(?:apple|iphone|ipad|macbook|airpods|homepod|magsafe)':preg_quote($brand,'/')).'\b/',$name))continue;
+        if(!$exact&&!$specific&&$brand!==''&&!preg_match('/\b'.($brand==='apple'?'(?:apple|iphone|ipad|macbook|airpods|homepod|magsafe)':preg_quote($brand,'/')).'\b/',$name))continue;
         $specs=$card['specs']??[];
         $specText=bh_chat_norm(implode(' ',array_values($specs)));
         if($cpu!==''&&!preg_match('/\b'.$cpu.'(?:\b|[- ]?\d)/',$specText))continue;
         $score=0;foreach($tokens as $token)if(preg_match('/\b'.preg_quote($token,'/').'\b/',$name.' '.$specText))$score++;
         if($cpu!==''&&preg_match('/\b'.$cpu.'(?:\b|[- ]?\d)/',bh_chat_norm($specs['CPU']??'')))$score+=10;
         if(!$specific&&$category===''&&$brand===''&&$budget===null&&$sort===''&&(!$tokens||$score===0))continue;
-        if(preg_match('/\b(128gb|256gb|512gb|1tb)\b/i',$n,$v)){
+        if($card['variants']&&preg_match('/\b(128gb|256gb|512gb|1tb)\b/i',$n,$v)){
             $wanted=strtoupper($v[1]);if(!isset($card['variants'][$wanted]))continue;
             $card['price']=$card['variants'][$wanted];$card['price_text']=money($card['price']).' · '.$wanted;
         }elseif($sort==='desc'&&!empty($card['variants'])&&$budget===null){
@@ -277,6 +295,51 @@ function bh_chat_public_history(array $history): array {
     }
     return array_slice($out,-2);
 }
+/** Factual catalog replies are rendered from the database, including comparisons.
+ * This also works when AI is disabled or unavailable. No invented price or stock.
+ */
+function bh_chat_catalog_answer(string $q,array $ctx,?array $catalog=null): ?array {
+    $n=bh_chat_norm($q);
+    if(!preg_match('/\b(?:gia|bao nhieu|ton kho|con hang|het hang|thong so|cau hinh|dung luong|so sanh|tim|goi y|duoi|tam|khoang|ngan sach|toi da|trieu|cu|tr)\b/',$n))return null;
+    if(!bh_chat_can_send_public($q))return null;
+    $catalog=$catalog??bh_chat_catalog();
+    $exact=bh_chat_named_products($n,$catalog);
+    $budget=bh_chat_budget($n);
+    if(!$exact&&$budget===null){
+        $id=($ctx['page']??'')==='product'?(int)($ctx['product_id']??0):(int)($ctx['last_product_id']??0);
+        if(!$id||!preg_match('/\b(?:nay|vua|no|co ban|con hang|gia bao nhieu)\b/',$n))return null;
+        $exact=array_values(array_filter($catalog,static fn($c)=>(int)$c['id']===$id));
+        if(!$exact)return null;
+    }
+    $cards=$exact?:bh_chat_products($q,0,$catalog,5);
+    if(!$exact){
+        $cards=array_values(array_filter($cards,static fn($c)=>$c['stock']==='Còn hàng'));
+        if(!$cards)return bh_chat_reply('Mình chưa tìm thấy sản phẩm còn hàng phù hợp với ngân sách này. Bạn có thể đổi hãng hoặc mức giá.',['source'=>'catalog']);
+    }
+    $cards=array_slice($cards,0,5);
+    $lines=[];
+    foreach($cards as &$card){
+        $variant='';
+        if(preg_match('/\b(128gb|256gb|512gb|1tb)\b/i',$n,$m)&&$card['variants'])$variant=strtoupper($m[1]);
+        if($variant!==''&&!isset($card['variants'][$variant])){
+            $lines[]=$card['name'].' — chưa niêm yết bản '.$variant.'.';
+            continue;
+        }
+        if($variant!==''){
+            $card['price']=$card['variants'][$variant];
+            $card['price_text']=money($card['price']).' · '.$variant;
+        }
+        $stock=isset($card['stock_count'])?$card['stock'].' ('.$card['stock_count'].' sản phẩm)':$card['stock'];
+        $lines[]=$card['name'].' — '.$card['price_text'].' · '.$stock.'.';
+        if(preg_match('/\b(?:so sanh|thong so|cau hinh)\b/',$n)){
+            foreach(array_slice($card['specs']??[],0,5,true) as $key=>$value)$lines[]=$key.': '.$value;
+        }
+    }
+    unset($card);
+    $intro=$exact?'Thông tin niêm yết tại BanHang:':'Các mẫu còn hàng trong ngân sách của bạn:';
+    if(count($cards)>1&&str_contains($n,'so sanh'))$intro='So sánh các thông tin cửa hàng đã niêm yết:';
+    return bh_chat_reply($intro."\n".implode("\n",$lines),['products'=>$cards,'source'=>'catalog']);
+}
 function bh_chat_public_answer(array $p,string $q,array $ctx,?callable $provider=null): array {
     if(!bh_chat_can_send_public($q))return bh_chat_unavailable($p);
     if($provider===null&&(!chat_configured()||getenv('CHAT_AI_ENABLED')!=='1'))return bh_chat_unavailable($p);
@@ -352,5 +415,5 @@ function bh_chat_answer(array $p,string $question,array $ctx=[],?callable $provi
     if(preg_match('/thong bao|yeu cau ho tro|ticket/',$n)&&$role==='customer')return bh_chat_reply('Bạn có '.unread_notification_count($uid).' thông báo chưa đọc. Mở mục CSKH trong hộp chat để xem yêu cầu và phản hồi.',['links'=>[['label'=>'Thông báo','url'=>link_to('notifications')]],'tickets'=>true]);
     if(preg_match('/\b(?:cod|vietqr|chuyen khoan|thanh toan)\b/',$n))return bh_chat_reply('Dạ, BanHang hỗ trợ thanh toán khi nhận hàng (COD) và chuyển khoản VietQR. Nếu chọn chuyển khoản, bạn vui lòng dùng thông tin trong đơn hàng. Cửa hàng sẽ kiểm tra giao dịch và thông báo khi xác nhận đã nhận tiền nhé.',['links'=>[['label'=>'Đơn hàng','url'=>link_to('orders')]]]);
     if(preg_match('/dang ky|dang nhap|doi mat khau|tai khoan/',$n))return bh_chat_reply('Bạn có thể đăng ký, đăng nhập hoặc cập nhật tài khoản tại website. Không gửi mật khẩu vào chat.',['links'=>[['label'=>'Tài khoản','url'=>link_to('account')]]]);
-    return bh_chat_public_answer($p,$q,$ctx,$provider);
+    return bh_chat_catalog_answer($q,$ctx)??bh_chat_public_answer($p,$q,$ctx,$provider);
 }

@@ -32,6 +32,15 @@ try{
     agent_ok($_SESSION['cart'][$k]===2,'cart added');
     bh_agent_confirm($p,$s,$t,true);
     agent_ok($_SESSION['cart'][$k]===2,'cart confirm replay idempotent');
+    $r=bh_agent_command($p,'Tăng số lượng lên ba',[],$s);
+    agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'× 3'),'natural number and single cart line');
+    agent_ok($_SESSION['cart'][$k]===2,'natural quantity requires confirmation');
+    unset($s['agent_pending']);
+    agent_ok(bh_agent_quantity('lay cai thu hai')===null,'ordinal is not quantity');
+    agent_ok(bh_agent_quantity('lay hai cai luon')===2,'Vietnamese word quantity');
+    $r=bh_agent_command($p,'Chốt con này đi',[], $s);
+    agent_ok(is_array($r)&&!isset($r['agent_confirmation']),'ambiguous context does not mutate');
+
     agent_refuses(fn()=>bh_agent_prepare_cart($p,$s,'add',$pid,'BASE',4),'aggregate quantity exceeds stock');
     $r=bh_agent_prepare_cart($p,$s,'set',$pid,'BASE',3);$t=$r['agent_confirmation']['token'];
     run('UPDATE tbl_sanpham SET giasp=1600000 WHERE id_sanpham=?',[$pid]);
@@ -113,6 +122,29 @@ try{
     bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
     agent_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$multi['id']])['order_status']==='CONFIRMED','admin order confirmed');
     agent_ok(row('SELECT payment_status FROM tbl_orders WHERE id=?',[$multi['id']])['payment_status']==='UNPAID','admin order confirmation not payment confirmation');
+    $_SESSION['cart']=[];
+    $phoneCat=(int)row("SELECT id_danhmuc FROM tbl_danhmuc WHERE tendanhmuc='Điện thoại' LIMIT 1")['id_danhmuc'];
+    run('INSERT INTO tbl_sanpham(tensanpham,masp,giasp,soluong,hinhanh,tomtat,noidung,tinhtrang,id_danhmuc) VALUES (?,?,1000000,5,?,?,?,1,?)',['Agent Phone '.$tag,'AGENTPHONE-'.$tag,'','','',$phoneCat]);
+    $phoneId=(int)db()->lastInsertId();
+    try{
+        foreach(['128GB'=>1000000,'256GB'=>1200000] as $variant=>$price)
+            run('INSERT INTO tbl_product_variants(product_id,variant_code,price,is_active) VALUES (?,?,?,1)',[$phoneId,$variant,$price]);
+        $r=bh_agent_command($p,'Thêm Agent Phone '.$tag.' vào giỏ hàng',[],$s);
+        agent_ok(($s['agent_followup']['type']??'')==='choose_variant'&&!isset($r['agent_confirmation']),'missing capacity asks a followup');
+        $r=bh_agent_command($p,'256GB',[],$s);
+        agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'256GB'),'capacity answer prepares exact product');
+        $r=bh_agent_command($p,'Mua ngay Agent Phone '.$tag.' 128GB',[],$s);
+        agent_ok(($s['agent_followup']['type']??'')==='checkout_method'&&!isset($r['agent_confirmation']),'buy now asks for payment method');
+        $r=bh_agent_command($p,'COD',[],$s);
+        agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'128GB')&&$s['agent_pending']['data']['preserve_cart'],'direct checkout preserves selected item across turns');
+        // A bare qualified capacity clause uses the explicitly named previous product.
+        $r=bh_agent_multi_command($p,'Thêm Agent Phone '.$tag.' 128GB và 256GB',[],$s);
+        agent_ok(isset($r['agent_confirmation'])&&count($s['agent_pending']['data']['next'])===2,'multiple capacities of one named product');
+
+    }finally{
+        run('DELETE FROM tbl_product_variants WHERE product_id=?',[$phoneId]);
+        run('DELETE FROM tbl_sanpham WHERE id_sanpham=?',[$phoneId]);
+    }
     $catalog=[['id'=>1,'name'=>'Samsung Galaxy A16'],['id'=>2,'name'=>'Samsung Galaxy A36']];
     agent_ok(bh_agent_resolve('lay cai thu hai',$catalog,['agent_products'=>[1,2]],[])[0]['id']===2,'ordinal context');
     agent_ok(count(bh_agent_resolve('them samsung galaxy a16 va samsung galaxy a36',$catalog,[],[]))===2,'ambiguous multiple models not silently selected');

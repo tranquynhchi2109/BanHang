@@ -40,7 +40,7 @@ ca(!isset($public[0]['specifications']['Unsafe'])&&strlen($public[0]['specificat
 
 ca(count(bh_chat_products('Điện thoại dưới 30 triệu'))>0,'catalog real data');
 $reply=bh_chat_answer($guest,'Điện thoại dưới 30 triệu');
-ca($reply['source']==='unavailable'&&$reply['products']===[],'no AI means no canned product recommendations');
+ca($reply['source']==='catalog'&&count($reply['products'])>0&&max(array_column($reply['products'],'price'))<=30000000,'budget catalog answer is grounded without AI');
 ca(!str_contains(bh_chat_refresh_reply_copy(['text'=>'Đây là các sản phẩm phù hợp trong danh mục BanHang. Giá và tình trạng hàng lấy từ MySQL; thông số chưa có thì cần kiểm tra trang chi tiết.'])['text'],'MySQL'),'old chat history copy updated');
 ca(count(bh_chat_products('Điện thoại dưới 1 triệu'))===0,'budget filtering');
 // Isolated database fixture: never depend on production catalog contents.
@@ -55,6 +55,14 @@ try{
         run('INSERT INTO tbl_product_variants(product_id,variant_code,price,is_active) VALUES (?,?,?,1)',[$id,'256GB',$high]);
     }
 $catalog=bh_chat_catalog();
+$named=bh_chat_catalog_answer('Giá Samsung CI phone bản 256GB, tồn kho bao nhiêu?',[],$catalog);
+ca($named['source']==='catalog'&&count($named['products'])===1&&$named['products'][0]['id']===$fixtureProducts[1]&&$named['products'][0]['price']===34990000&&str_contains($named['text'],'5 sản phẩm'),'explicit model variant and exact stock grounded');
+$compare=bh_chat_catalog_answer('So sánh Samsung CI phone và Samsung CI accessory',[],$catalog);
+ca(count($compare['products'])===2&&in_array($fixtureProducts[0],array_column($compare['products'],'id'),true)&&in_array($fixtureProducts[1],array_column($compare['products'],'id'),true),'explicit comparison retains both models');
+$budget=bh_chat_catalog_answer('Cho mình con điện thoại ngon nhất tầm 1 củ, ưu tiên Samsung',[],$catalog);
+ca($budget['source']==='catalog'&&count($budget['products'])>0&&max(array_column($budget['products'],'price'))<=1000000,'natural Vietnamese budget exact maximum');
+$unknown=bh_chat_catalog_answer('Giá Samsung CI phone 1TB bao nhiêu?',[],$catalog);
+ca(str_contains($unknown['text'],'chưa niêm yết bản 1TB'),'unlisted variant never invented');
 $samsung=array_values(array_filter($catalog,static fn($c)=>preg_match('/\bsamsung\b/',bh_chat_norm($c['name']))&&$c['stock']==='Còn hàng'&&$c['price']>0));
 $maxPrice=max(array_map(static fn($c)=>max(array_merge([(int)$c['price']],array_values($c['variants']))),$samsung));
 $top=bh_chat_products('samsung nào mắc tiền nhất');

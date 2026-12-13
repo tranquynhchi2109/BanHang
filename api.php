@@ -45,10 +45,16 @@ try {
             $contextRaw=$_POST['context']??'{}';$ctx=is_string($contextRaw)&&strlen($contextRaw)<=500?json_decode($contextRaw,true):[];
             if(!is_array($ctx))$ctx=[];
             if($op==='history'){
-                $state['history']=array_values(array_filter($state['history'],static fn($turn)=>($turn['reply']['source']??'')!=='local'&&(!(($turn['reply']['products']??[]))||($turn['reply']['source']??'')==='ai')));
+                $state['history']=array_values(array_filter($state['history'],static fn($turn)=>($turn['reply']['source']??'')!=='local'&&(!(($turn['reply']['products']??[]))||in_array($turn['reply']['source']??'',['ai','catalog','shopping_agent'],true))));
                 foreach($state['history'] as &$turn)if(is_array($turn['reply']??null))$turn['reply']=bh_chat_refresh_reply_copy($turn['reply']);
                 unset($turn);
-                json_out(['ok'=>true,'history'=>$state['history']]);
+                $pending=$state['agent_pending']??null;$draft=null;
+                if(is_array($pending)&&($pending['principal']??null)===$p&&($pending['expires']??0)>=time()&&is_string($pending['text']??null)){
+                    $draft=bh_agent_reply($pending['text'],['agent_confirmation'=>[
+                        'token'=>$pending['token'],'label'=>$p['role']==='admin'?'Xác nhận quản trị':'Xác nhận',
+                        'ack'=>$pending['ack'],'expires_in'=>max(0,$pending['expires']-time())]]);
+                }
+                json_out(['ok'=>true,'history'=>$state['history'],'pending'=>$draft]);
             }
             if($op==='reset'){unset($_SESSION['bh_chat'][$key]);json_out(['ok'=>true]);}
             if(in_array($op,['agent_prepare','agent_confirm','agent_discard'],true)){
@@ -87,6 +93,7 @@ try {
                         }else throw new DomainException('Thao tác không được hỗ trợ.');
                     }
                 } finally {$_SESSION['bh_chat'][$key]=$state;}
+                if(!empty($reply['agent_cart_changed']))$reply['agent_cart_count']=array_sum(array_map('intval',$_SESSION['cart']??[]));
                 json_out(['ok'=>true,'reply'=>$reply]);
             }
             if($op==='ask'){
@@ -105,7 +112,7 @@ try {
                     $_SESSION['bh_chat'][$key]=$state;
                     json_out(['ok'=>true,'reply'=>$reply]);
                 }
-                if(($reply['source']??'')==='ai'&&count($reply['products']??[])===1)$state['last_product_id']=(int)$reply['products'][0]['id'];
+                if(in_array($reply['source']??'',['ai','catalog','shopping_agent'],true)&&count($reply['products']??[])===1)$state['last_product_id']=(int)$reply['products'][0]['id'];
                 $safeQ=bh_chat_sensitive($q)||bh_chat_guard($q)?'[Nội dung không được lưu]':mb_substr($q,0,1000);
                 $state['history'][]=['q'=>$safeQ,'reply'=>$reply];
                 $state['history']=array_slice($state['history'],-12);

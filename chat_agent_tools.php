@@ -20,8 +20,9 @@ function bh_agent_batch(array $p,array &$state,array $items,string $method=''): 
 function bh_agent_public_phrase(string $q): ?string {
     if(bh_chat_sensitive($q)||bh_chat_guard($q)||mb_strlen($q)>400)return null;
     $n=bh_chat_norm($q);
+    $intent=preg_replace('/\bkhong day\b/','',$n);
     if(!preg_match('/\b(?:them|lay|mua|chon|dat|bo vao)\b/',$n))return null;
-    if(preg_match('/\b(?:khong|dung|chua|neu|vi du|gia su|thu nghiem|co the|huy|xoa|doi|giam|tang|bao nhieu|nen mua|tu van|so sanh|dia chi|giao ve|gui ve|nhan tai|ten toi|ten minh|so dien thoai|email|tai khoan|mat khau|otp|ma don|don hang|khach hang|admin|quan tri|doanh thu|hoan tien|doi soat|thanh toan|chuyen khoan)\b/',$n)||preg_match('/https?:|www\.|\bBH[A-Z0-9]{8,}\b|\d{6,}/i',$q))return null;
+    if(preg_match('/\b(?:khong|dung|chua|neu|vi du|gia su|thu nghiem|co the|huy|xoa|doi|giam|tang|bao nhieu|nen mua|tu van|so sanh|dia chi|giao ve|gui ve|nhan tai|ten toi|ten minh|so dien thoai|email|tai khoan|mat khau|otp|ma don|don hang|khach hang|admin|quan tri|doanh thu|hoan tien|doi soat|thanh toan|chuyen khoan)\b/',$intent)||preg_match('/https?:|www\.|\bBH[A-Z0-9]{8,}\b|\d{6,}/i',$q))return null;
     // Never transmit private session/cart/order records. Only catalog and explicit public purchase text.
     return $n;
 }
@@ -49,10 +50,13 @@ function bh_agent_tool_plan(array $p,string $q,array $ctx,array $state,?callable
             if(strlen($json)>10000)return null;
             $opts=stream_context_create(['http'=>['method'=>'POST','header'=>"Content-Type: application/json\r\nAuthorization: Bearer ".trim((string)getenv('CHAT_API_KEY'))."\r\n",'content'=>$json,'timeout'=>12,'follow_location'=>0,'max_redirects'=>0,'ignore_errors'=>true],'ssl'=>['verify_peer'=>true,'verify_peer_name'=>true]]);
             $raw=@file_get_contents(trim((string)getenv('CHAT_API_URL')),false,$opts,0,65536);
-            if($raw===false||!preg_match('/\s200\s/',$http_response_header[0]??''))return null;
+            $status=preg_match('/^HTTP\/\S+\s+(\d{3})\b/',$http_response_header[0]??'',$m)?(int)$m[1]:0;
+            if($raw===false||$status!==200){error_log('[BanHang tool] upstream HTTP='.$status);return null;}
             $result=json_decode($raw,true);
         }
-        return bh_agent_parse_tool($result,$ids);
+        $plan=bh_agent_parse_tool($result,$ids);
+        if($provider===null)error_log('[BanHang tool] upstream HTTP=200 validated_tool_call='.($plan===null?'no':'yes'));
+        return $plan;
     }catch(Throwable $e){error_log('[BanHang tool] provider unavailable or invalid');return null;}
 }
 
@@ -77,7 +81,7 @@ function bh_agent_parse_tool(mixed $result,array $ids): ?array {
 function bh_agent_multi_command(array $p,string $q,array $ctx,array &$state): ?array {
     if(!bh_agent_allowed($p)||bh_chat_sensitive($q)||bh_chat_guard($q)||mb_strlen($q)>1000)return null;
     $n=bh_chat_norm($q);
-    if(!preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay|muon|toi muon|minh muon)\s+)*(?:them|lay|mua(?: ngay)?|dat mua)\b/',$n))return null;
+    if(!preg_match('/^(?:(?:toi|minh|tao|cho minh|cho tao|giup minh|giup tao|hay|muon|toi muon|minh muon)\s+)*(?:them|lay|mua(?: ngay)?|dat mua)\b/',$n))return null;
     if(preg_match('/\b(?:khong|dung|chua|neu|vi du|gia su|co the|nen mua|huy|xoa|doi|so sanh|tu van|mua lai|dat lai|bao nhieu)\b/',$n))return null;
     $method=bh_agent_method($n);
     $purchase=$method!==''&&preg_match('/\b(?:dat|mua|thanh toan)\b/',$n);
@@ -90,11 +94,12 @@ function bh_agent_multi_command(array $p,string $q,array $ctx,array &$state): ?a
             if($part==='')continue;
             if(preg_match('/^(?:(?:dat hang|thanh toan)\s+)?(?:cod|vietqr|chuyen khoan|tien mat|khi nhan hang)(?:\s+luon)?$/',$part))continue;
             $cards=bh_agent_resolve($part,$catalog,$state,$ctx);
+            if(!$cards&&$items&&preg_match('/^(?:(?:them|lay) )?(?:(?:\d+|mot|hai|ba|bon|nam) (?:cai|chiec) )?(?:ban )?(?:128gb|256gb|512gb|1tb)(?: (?:nhe|luon))?$/',$part)){
+                $lastId=$items[array_key_last($items)]['id'];
+                $cards=array_values(array_filter($catalog,static fn($c)=>(int)$c['id']===$lastId));
+            }
             if(count($cards)!==1){$resolved=false;break;}
-            $qty=1;
-            if(preg_match('/(?:^|\b)(\d+)\s*(?:cai|chiec|may|san pham)\b/',$part,$m))$qty=(int)$m[1];
-            elseif(preg_match('/\b(?:them|lay|mua|dat mua)\s+(\d+)\s/',$part,$m))$qty=(int)$m[1];
-            elseif(preg_match('/(?:^|\b)(mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi)\s+(?:cai|chiec|may)\b/',$part,$m))$qty=['mot'=>1,'hai'=>2,'ba'=>3,'bon'=>4,'nam'=>5,'sau'=>6,'bay'=>7,'tam'=>8,'chin'=>9,'muoi'=>10][$m[1]];
+            $qty=bh_agent_quantity($part)??1;
             $v=preg_match('/\b(128gb|256gb|512gb|1tb)\b/',$part,$m)?strtoupper($m[1]):'';
             $items[]=['id'=>(int)$cards[0]['id'],'variant'=>$v,'qty'=>$qty];
         }
@@ -103,14 +108,14 @@ function bh_agent_multi_command(array $p,string $q,array $ctx,array &$state): ?a
             catch(DomainException $e){return bh_agent_reply($e->getMessage()."\nChưa thay đổi giỏ hàng.",['products'=>array_values(array_filter($catalog,static fn($c)=>in_array((int)$c['id'],array_column($items,'id'),true)))]);}
         }
         $plan=bh_agent_tool_plan($p,$q,$ctx,$state);
-        if($plan)return bh_agent_batch($p,$state,$plan);
+        if($plan)return array_replace(bh_agent_batch($p,$state,$plan),['source'=>'function_call']);
         return bh_agent_reply('Mình chưa xác định đủ từng sản phẩm. Ghi tên chính xác, dung lượng và số lượng, ngăn cách bằng dấu phẩy hoặc “và”. Chưa thay đổi giỏ hàng.');
     }
     // Exact simple commands remain local. Use function calling for ambiguous natural purchase phrases.
     $catalog=bh_chat_catalog();
     if(count(bh_agent_resolve($n,$catalog,$state,$ctx))===1)return null;
     $plan=bh_agent_tool_plan($p,$q,$ctx,$state);
-    return $plan?bh_agent_batch($p,$state,$plan):null;
+    return $plan?array_replace(bh_agent_batch($p,$state,$plan),['source'=>'function_call']):null;
 }
 
 function bh_admin_agent_authorize(array $p): void {
@@ -120,7 +125,7 @@ function bh_admin_agent_authorize(array $p): void {
 function bh_admin_agent_preview(array $p,array &$state,string $type,array $data,string $text): array {
     bh_admin_agent_authorize($p);
     $token=bin2hex(random_bytes(24));$ack='Tôi đã kiểm tra nội dung và đồng ý thực hiện thao tác quản trị này.';
-    $state['agent_pending']=['token'=>$token,'principal'=>$p,'type'=>$type,'data'=>$data,'expires'=>time()+300,'ack'=>$ack];
+    $state['agent_pending']=['token'=>$token,'principal'=>$p,'type'=>$type,'data'=>$data,'expires'=>time()+300,'ack'=>$ack,'text'=>$text];
     return bh_agent_reply($text,['agent_confirmation'=>['token'=>$token,'label'=>'Xác nhận quản trị','ack'=>$ack,'expires_in'=>300]]);
 }
 function bh_admin_agent_product(int $id,bool $lock=false): array {

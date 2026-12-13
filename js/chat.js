@@ -24,7 +24,13 @@ async function agentRequest(op,fields,controls){
         else buttons.forEach(b=>b.disabled=false);
         result(d.reply);
         if(d.reply.agent_cart_changed){
-            // The server cart is authoritative; don't pretend a stale page shows new quantities.
+            const count=d.reply.agent_cart_count;
+            if(Number.isInteger(count))for(const cart of document.querySelectorAll('[data-ep-cart]')){
+                cart.setAttribute('aria-label','Giỏ hàng: '+count+' sản phẩm');
+                cart.dataset.cartRefresh='1';
+                const badge=cart.querySelector('.ep-count');if(badge)badge.textContent=String(count);
+            }
+            // The cart drawer and checkout still need a server-rendered refresh.
             const n=msg('Giỏ hàng đã được cập nhật trên máy chủ.');
             n.append(button('Làm mới trang',()=>location.reload()));
         }
@@ -57,15 +63,17 @@ function agentCartControls(r){
     return box;
 }
 function agentConfirmation(r){
-    const box=el('div',undefined,'bh-chat-agent-controls');
+    const box=el('div',undefined,'bh-chat-agent-controls bh-chat-confirmation');
     const info=r.agent_confirmation;
     let ack=null;
     if(info.ack){const label=el('label');ack=el('input');ack.type='checkbox';label.append(ack,document.createTextNode(' '+info.ack));box.append(label);}
     const confirmButton=button(info.label||'Xác nhận',()=>agentRequest('agent_confirm',{token:info.token,ack:!ack||ack.checked?'1':'0'},box));
+    if(ack){confirmButton.disabled=true;ack.addEventListener('change',()=>{confirmButton.disabled=!ack.checked;});}
     box.append(confirmButton,button('Bỏ qua',()=>agentRequest('agent_discard',{token:info.token},box)));
     return box;
 }
-function result(r,q=''){const n=msg(r.text||'Xin lỗi, mình chưa có câu trả lời. Bạn thử lại nhé.');if(r.source==='ai')n.append(el('small','Tư vấn AI','bh-chat-source'));for(const p of r.products||[]){const a=link('',p.url);if(!a)continue;a.className='bh-chat-product';const src=url(p.image,true);if(src){const i=el('img');i.src=src;i.alt='';i.loading='lazy';i.addEventListener('error',()=>i.remove());a.append(i);}const info=el('div');info.append(el('strong',p.name),el('b',p.price_text),el('small',p.stock));const vs=Object.entries(p.variants||{});if(vs.length)info.append(el('small',vs.map(([v,x])=>v+': '+Number(x).toLocaleString('vi-VN')+' đ').join(' · ')));a.append(info);n.append(a);if(root.dataset.surface==='shop'&&p.stock==='Còn hàng')n.append(agentProductControls(p));}
+function expireConfirmations(){for(const box of log.querySelectorAll('.bh-chat-confirmation')){box.replaceChildren(el('small','Bản xác nhận này đã được thay thế.'));box.classList.remove('bh-chat-confirmation');}}
+function result(r,q=''){if(r.agent_confirmation)expireConfirmations();const n=msg(r.text||'Xin lỗi, mình chưa có câu trả lời. Bạn thử lại nhé.');if(r.source==='ai')n.append(el('small','Tư vấn AI','bh-chat-source'));if(r.source==='catalog')n.append(el('small','Dữ liệu danh mục','bh-chat-source'));if(r.source==='function_call')n.append(el('small','AI · Function Calling (chờ xác nhận)','bh-chat-source'));for(const p of r.products||[]){const a=link('',p.url);if(!a)continue;a.className='bh-chat-product';const src=url(p.image,true);if(src){const i=el('img');i.src=src;i.alt='';i.loading='lazy';i.addEventListener('error',()=>i.remove());a.append(i);}const info=el('div');info.append(el('strong',p.name),el('b',p.price_text),el('small',p.stock));const vs=Object.entries(p.variants||{});if(vs.length)info.append(el('small',vs.map(([v,x])=>v+': '+Number(x).toLocaleString('vi-VN')+' đ').join(' · ')));a.append(info);n.append(a);if(root.dataset.surface==='shop'&&p.stock==='Còn hàng')n.append(agentProductControls(p));}
 for(const l of r.links||[]){const a=link(l.label,l.url);if(a)n.append(a);}
 if(r.handoff&&root.dataset.role==='customer'&&q)n.append(button('Gửi câu hỏi này tới CSKH',()=>handoff(q)));
 if(r.tickets)n.append(button('Xem yêu cầu hỗ trợ',()=>switchMode('tickets')));
@@ -74,8 +82,8 @@ if(Array.isArray(r.agent_cart_lines))n.append(agentCartControls(r));
 if(r.agent_payment_choice&&root.dataset.surface==='shop'){const box=el('div',undefined,'bh-chat-agent-controls');for(const [method,label] of [['COD','Đặt hàng COD'],['BANK','Đặt hàng VietQR']])box.append(button(label,()=>agentRequest('agent_prepare',{kind:'checkout',method},box)));n.append(box);}
 bottom();}
 function suggestions(){quick.replaceChildren();if(mode!=='chat')return;let qs=root.dataset.role==='admin'?['Tổng quan hôm nay','Doanh thu hôm nay','Tồn kho thấp','Liệt kê đơn chờ xác nhận','Liệt kê yêu cầu hỗ trợ']:ctx.page==='product'?['Sản phẩm này còn hàng không?','Thêm sản phẩm này vào giỏ','Có bản 256GB không?']:ctx.page==='order'?['Đơn này đến đâu rồi?','Mua lại đơn này','Hủy đơn này','Gặp nhân viên']:ctx.page==='cart'||ctx.page==='checkout'?['Kiểm tra giỏ hàng','Đặt hàng','Gặp nhân viên']:['Điện thoại dưới 10 triệu','Laptop dưới 15 triệu','Kiểm tra giỏ hàng','Gặp nhân viên'];for(const q of qs)quick.append(button(q,()=>ask(q)));}
-async function load(){if(loaded)return;loaded=true;try{const d=await api('history');if(d.history.length){log.replaceChildren();for(const item of d.history){msg(item.q,'user');result(item.reply,item.q);}}}catch(e){msg(e.message);}suggestions();}
-async function ask(q){if(busy||!q.trim())return;busy=true;send.disabled=true;latestQuestion=q;input.value='';msg(q,'user');const wait=msg('Mình đang tư vấn cho bạn…');try{const d=await api('ask',{question:q,allow_ai:root.querySelector('[data-bh-consent]')?.checked?'1':'0'});wait.remove();result(d.reply,q);}catch(e){wait.remove();msg(e.message);}finally{busy=false;send.disabled=false;}}
+async function load(){if(loaded)return;loaded=true;try{const d=await api('history');if(d.history.length){log.replaceChildren();for(const item of d.history){msg(item.q,'user');result(item.reply,item.q);}}if(d.pending)result(d.pending);}catch(e){msg(e.message);}suggestions();}
+async function ask(q){if(busy||!q.trim())return;busy=true;send.disabled=true;expireConfirmations();latestQuestion=q;input.value='';msg(q,'user');const wait=msg('Mình đang tư vấn cho bạn…');try{const d=await api('ask',{question:q,allow_ai:root.querySelector('[data-bh-consent]')?.checked?'1':'0'});wait.remove();result(d.reply,q);}catch(e){wait.remove();msg(e.message);}finally{busy=false;send.disabled=false;}}
 async function handoff(q){if(busy)return;if(!confirm('Gửi nội dung câu hỏi này tới bộ phận CSKH?'))return;busy=true;try{const d=await api('handoff',{question:q,request_id:crypto.randomUUID()});msg('Mình đã gửi yêu cầu #'+d.id+' tới bộ phận chăm sóc khách hàng. Nhân viên sẽ phản hồi sau khi tiếp nhận nhé.');await switchMode('tickets');}catch(e){msg(e.message);}finally{busy=false;}}
 async function tickets(){const d=await api('tickets');log.replaceChildren();msg('Các yêu cầu hỗ trợ của bạn. Bạn có thể mở từng yêu cầu để xem phản hồi hoặc gửi thêm thông tin.');for(const t of d.tickets){const n=msg('#'+t.id+' · '+t.subject+' · '+(t.status==='OPEN'?'Chờ phản hồi':'Đã phản hồi'));n.append(button('Mở hội thoại',()=>thread(t.id)));}if(!d.tickets.length)msg('Chưa có yêu cầu nào.');}
 async function thread(id){const d=await api('thread',{id:String(id)});const sig=JSON.stringify(d.messages);if(activeTicket===id&&threadSig===sig)return;threadSig=sig;activeTicket=id;log.replaceChildren();msg('Yêu cầu #'+id);for(const m of d.messages)msg(m.body,m.actor==='CUSTOMER'?'user':'bot');quick.replaceChildren(button('← Danh sách yêu cầu',()=>switchMode('tickets')));bottom();}
