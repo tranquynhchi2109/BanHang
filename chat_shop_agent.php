@@ -164,15 +164,24 @@ function bh_agent_resolve(string $n,array $catalog,array $state,array $ctx): arr
         $id=(int)($state['agent_products'][$index-1]??0);
         return isset($byId[$id])?[$byId[$id]]:[];
     }
-    $exact=[];$length=0;
+    $exact=[];
     foreach ($catalog as $c) {
         $name=bh_chat_norm((string)$c['name']);
         if ($name!=='' && preg_match('/\b'.preg_quote($name,'/').'\b/',$n)) {
-            if (strlen($name)>$length) {$exact=[];$length=strlen($name);}
-            if (strlen($name)===$length) $exact[]=$c;
+            $exact[]=$c;
         }
     }
-    if ($exact) return $exact;
+    if ($exact) {
+        // A name contained within a longer name is not a separate explicit product.
+        return array_values(array_filter($exact,static function($c)use($exact){
+            $n=bh_chat_norm((string)$c['name']);
+            foreach($exact as $other){
+                $long=bh_chat_norm((string)$other['name']);
+                if(strlen($long)>strlen($n)&&preg_match('/\b'.preg_quote($n,'/').'\b/',$long))return false;
+            }
+            return true;
+        }));
+    }
     if (preg_match('/\b(?:san pham nay|cai nay|may nay|mau nay|con nay|vua gioi thieu|vua goi y|vua tu van)\b/',$n)) {
         $ids=($ctx['page']??'')==='product'?[(int)($ctx['product_id']??0)]:($state['agent_products']??[]);
         $cards=[];foreach ($ids as $id) if(isset($byId[(int)$id]))$cards[]=$byId[(int)$id];
@@ -191,8 +200,9 @@ function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
     if (!bh_agent_allowed($p) || bh_chat_sensitive($q) || bh_chat_guard($q) || mb_strlen($q)>1000) return null;
     $n=bh_chat_norm($q);
     // New input invalidates old previews; never treat free-form "yes" as confirmation.
-    if (preg_match('/\b(?:khong muon|dung|chua muon|khong can|khong them|khong dat|khong huy)\b/',$n)) return null;
+    if (preg_match('/\b(?:khong muon|dung (?:them|mua|dat|huy|doi)|chua muon|khong can|khong them|khong dat|khong huy)\b/',$n)) return null;
     $method=bh_agent_method($n);
+    if(preg_match('/\b(?:sang|thanh)\s+(cod|tien mat|khi nhan hang|vietqr|chuyen khoan|bank)\b/',$n,$destination))$method=bh_agent_method($destination[1]);
     $orderOp=preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay)\s+)*(?:huy don|doi (?:don|thanh toan|phuong thuc)|(?:toi |minh )?da chuyen khoan|bao da chuyen khoan)\b/',$n);
     if ($orderOp) {
         if ($p['role']!=='customer') return bh_agent_reply('Vui lòng đăng nhập để quản lý đơn.',['links'=>[['label'=>'Đăng nhập','url'=>link_to('login')]]]);
@@ -229,7 +239,10 @@ function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
     $variant='';if(preg_match('/\b(128gb|256gb|512gb|1tb)\b/',$n,$m))$variant=strtoupper($m[1]);
     $qty=$mode==='add'?1:0;
     if(preg_match('/\b(\d+)\s*(?:cai|chiec|san pham|may)\b/',$n,$m)||preg_match('/\b(?:so luong|len|xuong)\s*(\d+)\b/',$n,$m))$qty=(int)$m[1];
+    elseif(preg_match('/\b(?:them|lay|mua ngay|len|xuong)\s+(\d+)\b/',$n,$m))$qty=(int)$m[1];
+    elseif(preg_match('/\b(?:them|lay|len|xuong)\s+(mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi)\s+(?:cai|chiec|may)\b/',$n,$m))$qty=['mot'=>1,'hai'=>2,'ba'=>3,'bon'=>4,'nam'=>5,'sau'=>6,'bay'=>7,'tam'=>8,'chin'=>9,'muoi'=>10][$m[1]];
     if ($mode==='set' && $qty===0) throw new DomainException('Bạn ghi số lượng mới từ 1–20 nhé.');
+    if(!$cards && $mode==='set' && count($_SESSION['cart']??[])===1 && preg_match('/^(?:tang|giam|cap nhat|sua)\s+(?:so luong\s+)?(?:len|xuong|thanh)?\s*\d+\b/',$n))$cards=$catalog;
     if (count($cards)!==1) {
         if ($mode!=='add') return bh_agent_reply('Bạn ghi đúng tên sản phẩm và dung lượng trong giỏ nhé.',['links'=>[['label'=>'Xem giỏ hàng','url'=>link_to('cart')]]]);
         $cards=$cards?:bh_chat_products($q,0,$catalog,5);
@@ -269,8 +282,8 @@ function bh_agent_confirm(array $p,array &$state,string $token,bool $ack): array
                 $order=row('SELECT * FROM tbl_orders WHERE order_code=? AND user_id=?',[$code,$p['id']]);
                 if (!$order) throw $e;
             }
-            if(bh_agent_cart_signature($_SESSION['cart']??[])===$d['before'])unset($_SESSION['cart'],$_SESSION['checkout_token']);
         }
+        if(bh_agent_cart_signature($_SESSION['cart']??[])===$d['before'])unset($_SESSION['cart'],$_SESSION['checkout_token']);
         $reply=bh_agent_reply('Đặt hàng thành công! Mã đơn '.$order['order_code'].' · '.money((int)$order['total_amount']).'. '.($order['payment_method']==='BANK'?'Mở đơn để xem VietQR chính thức. Cửa hàng xác nhận tiền sau đối soát.':'Cửa hàng sẽ xác nhận và chuẩn bị hàng.'),['links'=>[['label'=>'Xem đơn / thanh toán','url'=>link_to('order',['code'=>$order['order_code']])]],'agent_cart_changed'=>true]);
     } else {
         $order=bh_agent_order($p,$d['code'],false);
@@ -280,6 +293,10 @@ function bh_agent_confirm(array $p,array &$state,string $token,bool $ack): array
         elseif($type==='report'){report_bank_transfer($d['code'],$p['id'],'');$message='Đã gửi thông báo chuyển khoản. Đơn vẫn chưa được xác nhận thanh toán.';}
         else throw new DomainException('Thao tác không được hỗ trợ.');
         $reply=bh_agent_reply($message,['links'=>[['label'=>'Chi tiết đơn','url'=>link_to('order',['code'=>$d['code']])]]]);
+    }
+    if($type==='checkout' && $order['payment_method']==='BANK'){
+        $snapshot=order_payment_snapshot((int)$order['id']);
+        if($snapshot)$reply['text'].="\nNgân hàng: ".bank_display_label((string)$snapshot['bank_id'])."\nSố tài khoản: ".$snapshot['bank_account']."\nChủ tài khoản: ".$snapshot['bank_account_name']."\nSố tiền: ".money((int)$snapshot['expected_amount'])."\nNội dung: ".$snapshot['transfer_content'];
     }
     $state['agent_done'][$token]=['principal'=>$p,'reply'=>$reply];
     $state['agent_done']=array_slice($state['agent_done'],-20,null,true);

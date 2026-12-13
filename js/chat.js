@@ -21,6 +21,7 @@ async function agentRequest(op,fields,controls){
     try{
         const d=await api(op,fields);wait.remove();
         if(controls&&op!=='agent_prepare')controls.remove();
+        else buttons.forEach(b=>b.disabled=false);
         result(d.reply);
         if(d.reply.agent_cart_changed){
             // The server cart is authoritative; don't pretend a stale page shows new quantities.

@@ -48,6 +48,9 @@ jobs:
           php -l order_service.php
           php -l mailer.php
           php -l api.php
+          php -l chat_shop_agent.php
+          php -l tests/chat_shop_agent.php
+          node --check js/chat.js
           php -l index.php
           php -l pages/main.php
           php -l pages/electro.php
@@ -89,6 +92,7 @@ jobs:
         run: |
           php tests/support_requests.php
           php tests/chat_assistant.php
+          php tests/chat_shop_agent.php
           php tests/catalog_copy.php
           php tests/http_smoke.php
           php tests/manual_payment.php
