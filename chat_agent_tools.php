@@ -288,7 +288,7 @@ function bh_agent_cart_entity(string $phrase,array $cart,array $state,array $ctx
     if(!$cards){
         // Match whole category or an unambiguous substring of product name, not a guessed ID.
         $term=trim(preg_replace('/^(?:cai|mau|san pham|con)\s+|\s+(?:ra|khoi gio|trong gio|nay|do)$/','',$phrase));
-        if(mb_strlen($term)>=3)$cards=array_values(array_filter($catalog,static fn($c)=>str_contains(bh_chat_norm($c['name']),$term)||bh_chat_norm($c['category'])===$term));
+        if(mb_strlen($term)>=3)$cards=array_values(array_filter($catalog,static fn($c)=>str_contains(bh_chat_norm($c['name']),$term)||(bool)preg_match('/\b'.preg_quote($term,'/').'\b/',bh_chat_norm($c['category']))));
     }
     $ids=array_column($cards,'id');
     if(count($ids)!==1)throw new DomainException('Cần chọn rõ một sản phẩm trong giỏ: '.$phrase.'. Chưa thay đổi gì.');

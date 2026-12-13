@@ -15,3 +15,10 @@
 - Tests: 9 PHP suites đã xanh trước điều chỉnh UI cuối; 531 checkpoint. Chromium cô lập thử đăng nhập, thêm giỏ, checkout editor, xác nhận dirty form, 5 viewport, reload, hoàn tất đơn, lịch sử (14 check PASS). Không coi kết quả mock native tools là production.
 - Files: api.php, chat_shop_agent.php, chat_agent_tools.php, chat_service.php, js/chat.js, css/chat.css, tests/chat_shop_agent.php, tests/chat_assistant.php, docs/AI_AGENT_PROGRESS.md.
 - Còn: CI hai DB và production deploy/smoke, native variant tool call thật, test bảo mật payload qua HTTP, SQL production private, audit session không bền qua logout. Nhiều dòng tổ hợp tự do chưa được hỗ trợ; không giả định AI có quyền thực thi.
+
+## Giai đoạn 5–6 — production QA đang tiếp tục
+- Commit triển khai giai đoạn 2–4: e43fa7e1cbb8b03239853b61dc583de8bdd4753f, Railway bf285a0a-cfc0-4b5c-b093-205d3b529d33 SUCCESS, CI run 49126676288 SUCCESS.
+- Chromium local: 16 check PASS gồm mini cart cập nhật không reload, comparison, checkout và responsive 360/390/768/1024/1440.
+- Cloud Browser production: comparison iPhone 17 Pro/vivo X21 PASS; native thật "Mua 1 cái iPhone 17 Pro 256GB" PASS. Railway log 2026-12-13T15:18:09Z `validated_tool_call=yes tool=prepare_cart_batch variants=256GB`, preview 32.990.000 ₫.
+- Lỗi production: giữ "tai nghe" không resolve vì category là "Tai nghe & Loa". Không ghi một phần; sửa match cụm từ nguyên vẹn trong tên category; thêm fixture regression. 9 PHP suites, 532 checkpoint sau sửa.
+- Tiếp tục: push bản sửa nhóm, deploy, retest giỏ Cloud Browser; production checkout edit/payload, notification và hoàn kho qua HTTP, báo cáo cuối. SQL production vẫn private; audit metadata chỉ phiên.

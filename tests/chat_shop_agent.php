@@ -225,6 +225,16 @@ try{
         agent_ok(isset($r['agent_confirmation'])&&count($_SESSION['cart'])===2&&count($s['agent_pending']['data']['next'])===1,'compound remove keep preview no mutation');
         bh_agent_confirm($p,$s,$r['agent_confirmation']['token'],true);
         agent_ok($_SESSION['cart']===[cart_key($pid2,'BASE')=>1],'compound removes exactly phone and preserves accessory');
+        run('INSERT INTO tbl_danhmuc(tendanhmuc,thutu) VALUES (?,999)',['Tai nghe & Loa QA '.$tag]);
+        $audioCat=(int)db()->lastInsertId();
+        run('UPDATE tbl_sanpham SET id_danhmuc=? WHERE id_sanpham=?',[$audioCat,$pid2]);
+        try{
+            $_SESSION['cart']=[cart_key($phoneId,'128GB')=>1,cart_key($pid2,'BASE')=>1];
+            $r=bh_agent_cart_compound($p,'Bỏ điện thoại, giữ tai nghe',$s,[]);
+            agent_ok(isset($r['agent_confirmation'])&&$s['agent_pending']['data']['next']===[cart_key($pid2,'BASE')=>1],'category phrase matches Tai nghe & Loa');
+            bh_agent_confirm($p,$s,$r['agent_confirmation']['token'],true);
+        }finally{run('UPDATE tbl_sanpham SET id_danhmuc=? WHERE id_sanpham=?',[$cat,$pid2]);run('DELETE FROM tbl_danhmuc WHERE id_danhmuc=?',[$audioCat]);}
+
         agent_refuses(fn()=>bh_agent_cart_compound($p,'Bỏ Agent Accessory '.$tag.', giữ Agent Accessory '.$tag,$s,[]),'conflicting compound rejected');
         $_SESSION['cart']=[cart_key($phoneId,'128GB')=>1];
         $r=bh_agent_cart_compound($p,'Đổi điện thoại sang bản 256GB và tăng số lượng lên hai',$s,[]);
