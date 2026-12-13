@@ -94,7 +94,7 @@ function deduct_checkout_stock(
  * Create an order using the exact stock-locking primitives used by the storefront.
  * The controller clears the session cart only after this transaction commits.
  */
-function create_order_from_cart(array $user, array $cart, array $data): array
+function create_order_from_cart(array $user, array $cart, array $data, ?string $agentCode = null, ?array $agentPrices = null): array
 {
     $customerId = (int)($user['id_dangky'] ?? 0);
     if ($customerId < 1) throw new DomainException('Vui lòng đăng nhập trước khi đặt hàng.');
@@ -154,7 +154,12 @@ function create_order_from_cart(array $user, array $cart, array $data): array
             throw new DomainException('Giá hoặc tổng tiền đã thay đổi. Vui lòng kiểm tra lại giỏ hàng trước khi đặt.');
         }
 
-        $code = 'BH' . strtoupper(bin2hex(random_bytes(6)));
+        if ($agentPrices!==null) {
+            $actual=array_map(static fn($l)=>['id'=>$l['id'],'variant'=>$l['variant'],'price'=>$l['price'],'qty'=>$l['qty']],$lines);
+            if($actual!==$agentPrices)throw new DomainException('Giá từng sản phẩm đã thay đổi. Vui lòng xác nhận lại.');
+        }
+        if($agentCode!==null&&!preg_match('/^BH[A-F0-9]{20}$/D',$agentCode))throw new DomainException('Mã đặt hàng không hợp lệ.');
+        $code = $agentCode ?? ('BH' . strtoupper(bin2hex(random_bytes(6))));
         run(
             'INSERT INTO tbl_orders(order_code,user_id,customer_name,phone,delivery_address,note,total_amount,payment_method)
              VALUES (?,?,?,?,?,?,?,?)',

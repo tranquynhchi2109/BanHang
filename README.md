@@ -720,3 +720,13 @@ Bạn có thể mở [Issue](https://github.com/tranquynhchi2109/BanHang/issues)
 <sub>© BanHang contributors · Documentation for the open GitHub repository</sub>
 
 </div>
+
+
+### Trợ lý mua sắm có xác nhận (Shopping Agent)
+
+- Khách vãng lai và khách đã đăng nhập có thể chọn dung lượng, số lượng và thêm hàng từ thẻ sản phẩm trong chat.
+- Ví dụ câu lệnh: `Thêm Samsung Galaxy A16 128GB vào giỏ`, `Lấy cái thứ hai`, `Xóa Samsung Galaxy A16 128GB khỏi giỏ`, `Kiểm tra giỏ hàng`, `Đặt hàng COD`, `Đặt hàng VietQR`.
+- Khách đã đăng nhập có thể đặt hàng bằng thông tin nhận hàng đã lưu, hủy đơn kèm lý do, đổi thanh toán hoặc báo chuyển khoản (chỉ trong phạm vi đơn của mình).
+- Mỗi yêu cầu ghi dữ liệu có bản xem trước và token xác nhận riêng (5 phút). Không gửi dữ liệu cá nhân cho AI; không tin giá, ID người dùng hay vai trò do mô hình khai báo.
+- Dùng lại giao dịch đặt hàng, khóa tồn kho, kiểm tra giá từng dòng và mã đơn chống tạo trùng; xác nhận chuyển khoản thực nhận vẫn do quản trị viên đối soát thủ công.
+- Đây là bộ định tuyến câu lệnh tiếng Việt có giới hạn và UI xác nhận, không phải quyền gọi hàm tùy ý từ mô hình. Khi không rõ sản phẩm, yêu cầu người dùng chọn; thao tác quản trị vẫn đọc dữ liệu như trước.

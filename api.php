@@ -4,6 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/app.php';
 require_once __DIR__ . '/support_service.php';
 require_once __DIR__ . '/chat_service.php';
+require_once __DIR__ . '/chat_shop_agent.php';
 migrate_legacy_session();
 
 header('Content-Type: application/json; charset=utf-8');
@@ -49,13 +50,51 @@ try {
                 json_out(['ok'=>true,'history'=>$state['history']]);
             }
             if($op==='reset'){unset($_SESSION['bh_chat'][$key]);json_out(['ok'=>true]);}
+            if(in_array($op,['agent_prepare','agent_confirm','agent_discard'],true)){
+                if(!bh_agent_allowed($p))json_out(['ok'=>false,'error'=>'Không hỗ trợ trong khu vực quản trị.'],403);
+                try {
+                    if($op==='agent_discard'){
+                        $t=$_POST['token']??'';
+                        if(is_string($t)&&isset($state['agent_pending']['token'])&&hash_equals($state['agent_pending']['token'],$t))unset($state['agent_pending']);
+                        $reply=bh_agent_reply('Đã bỏ bản xác nhận. Không thực hiện thay đổi.');
+                    }elseif($op==='agent_confirm'){
+                        $t=$_POST['token']??'';
+                        if(!is_string($t))throw new DomainException('Xác nhận không hợp lệ.');
+                        $reply=bh_agent_confirm($p,$state,$t,($_POST['ack']??'')==='1');
+                    }else{
+                        unset($state['agent_pending']);
+                        $kind=$_POST['kind']??'';
+                        if($kind==='add'){
+                            $id=filter_var($_POST['product_id']??null,FILTER_VALIDATE_INT);
+                            $qty=filter_var($_POST['qty']??null,FILTER_VALIDATE_INT);
+                            $v=$_POST['variant']??'';
+                            if(!$id||$qty===false||!is_string($v))throw new DomainException('Dữ liệu sản phẩm không hợp lệ.');
+                            $reply=bh_agent_prepare_cart($p,$state,'add',$id,$v,$qty);
+                        }elseif($kind==='checkout'){
+                            $method=$_POST['method']??'';
+                            if(!is_string($method))throw new DomainException('Phương thức không hợp lệ.');
+                            $reply=bh_agent_checkout($p,$state,$method);
+                        }else throw new DomainException('Thao tác không được hỗ trợ.');
+                    }
+                } finally {$_SESSION['bh_chat'][$key]=$state;}
+                json_out(['ok'=>true,'reply'=>$reply]);
+            }
             if($op==='ask'){
                 $q=$_POST['question']??'';if(!is_string($q))throw new DomainException('Câu hỏi không hợp lệ.');
                 $ctx['allow_ai']=($_POST['allow_ai']??'')==='1';
                 // Carry only a single validated public product reference into the next turn.
                 $ctx['last_product_id']=(int)($state['last_product_id']??0);
                 $ctx['history']=$state['history'];
-                $reply=bh_chat_answer($p,$q,$ctx);
+                unset($state['agent_pending']);
+                try{
+                    $reply=bh_agent_command($p,$q,$ctx,$state)??bh_chat_answer($p,$q,$ctx);
+                }catch(DomainException $e){$reply=bh_agent_reply($e->getMessage());}
+                if(!empty($reply['products']))$state['agent_products']=array_map('intval',array_column($reply['products'],'id'));
+                // Proposals can include delivery details and single-use tokens; never persist them in chat history.
+                if(isset($reply['agent_confirmation'])){
+                    $_SESSION['bh_chat'][$key]=$state;
+                    json_out(['ok'=>true,'reply'=>$reply]);
+                }
                 if(($reply['source']??'')==='ai'&&count($reply['products']??[])===1)$state['last_product_id']=(int)$reply['products'][0]['id'];
                 $safeQ=bh_chat_sensitive($q)||bh_chat_guard($q)?'[Nội dung không được lưu]':mb_substr($q,0,1000);
                 $state['history'][]=['q'=>$safeQ,'reply'=>$reply];
