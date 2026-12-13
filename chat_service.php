@@ -21,7 +21,13 @@ function bh_chat_norm(string $s): string {
     return trim(preg_replace('/\s+/',' ',$s));
 }
 function bh_chat_sensitive(string $q): bool {
-    return (bool)preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?84|0)(?:[ .-]*\d){8,10}\b|(?:otp|api[_ -]?key|bearer|password|mat khau|secret)\s*[:=]\s*\S+/iu', $q.' '.bh_chat_norm($q));
+    $text=$q.' '.bh_chat_norm($q);
+    if(preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:otp|api[_ -]?key|bearer|password|mat khau|secret)\s*[:=]\s*\S+/iu',$text))return true;
+    // Locally generated order codes are BH + 12 or 20 hex digits. A numeric
+    // suffix can look like a phone number. Mask just those complete codes for
+    // the phone detector; ownership checks and the upstream AI exclusion remain.
+    $phoneText=preg_replace('/\bBH(?:[A-F0-9]{20}|[A-F0-9]{12})\b/i',' [ORDER] ',$text);
+    return (bool)preg_match('/(?:\+?84|0)(?:[ .-]*\d){8,10}\b/iu',$phoneText);
 }
 function bh_chat_guard(string $q): bool {
     $n=bh_chat_norm($q);
