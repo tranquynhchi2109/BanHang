@@ -1,0 +1,53 @@
+﻿ID,Environment,Status,Evidence
+F01,HTTP Production,PASS,Tài khoản QA riêng đăng ký bằng form production
+F02,HTTP Production,PASS,Bản nháp đọc thông tin tài khoản và variant ban đầu
+F03,HTTP Production,PASS,Từ chối tổng tiền giả
+F04,HTTP Production,PASS,Từ chối dòng không nằm trong draft
+F05,HTTP Production,PASS,Từ chối số điện thoại sai
+F06,HTTP Production,PASS,Token giả bị từ chối
+F07,HTTP Production,PASS,"Đổi thông tin giao hàng và dung lượng, giá mới 32990000"
+F08,HTTP Production,PASS,Token trước edit bị từ chối
+F09,HTTP Production,PASS,History khôi phục bản nháp đã sửa
+F10,HTTP Production,PASS,Không xác nhận nếu chưa đồng ý
+F11,HTTP Production,PASS,"Tham số giả trong confirm bị bỏ qua, server dùng draft cuối"
+F12,HTTP Production,PASS,Replay trả cùng mã đơn
+F13,HTTP Production,PASS,Chi tiết đơn customer lưu đúng người nhận/địa chỉ/variant
+F14,HTTP Production,PASS,Kho chỉ trừ 1 lần 120→119
+F15,HTTP Production,PASS,Thông báo customer sau đặt đơn
+F16,HTTP Production,PASS,CSKH tạo preview trước ghi
+F17,HTTP Production,PASS,Ticket QA tạo qua xác nhận
+F18,HTTP Production,PASS,Đơn QA đã hủy
+F19,HTTP Production,PASS,Kho hoàn đúng 119→120
+F20,HTTP Production,PASS,Giỏ QA đã dọn
+S01,HTTP Production + Admin Cloud Browser,PASS,Ticket QA #5 created through confirmed customer chat
+S02,HTTP Production + Admin Cloud Browser,PASS,Customer thread sees exact ADMIN QA SYNC reply
+S03,HTTP Production + Admin Cloud Browser,PASS,Customer notifications API includes SUPPORT_REPLY
+Login customer,Chromium + PHP/MySQL cô lập,PASS,
+Add preview,Chromium + PHP/MySQL cô lập,PASS,
+Mini cart updated without reload,Chromium + PHP/MySQL cô lập,PASS,
+Checkout editor,Chromium + PHP/MySQL cô lập,PASS,
+Dirty draft disables confirmation,Chromium + PHP/MySQL cô lập,PASS,
+Repriced checkout,Chromium + PHP/MySQL cô lập,PASS,
+Viewport 360,Chromium + PHP/MySQL cô lập,PASS,"{'x': 18, 'y': 79, 'width': 330, 'height': 640}"
+Viewport 390,Chromium + PHP/MySQL cô lập,PASS,"{'x': 18, 'y': 123, 'width': 360, 'height': 640}"
+Viewport 768,Chromium + PHP/MySQL cô lập,PASS,"{'x': 356, 'y': 296, 'width': 390, 'height': 640}"
+Viewport 1024,Chromium + PHP/MySQL cô lập,PASS,"{'x': 612, 'y': 40, 'width': 390, 'height': 640}"
+Viewport 1440,Chromium + PHP/MySQL cô lập,PASS,"{'x': 1028, 'y': 172, 'width': 390, 'height': 640}"
+Reload draft restores values,Chromium + PHP/MySQL cô lập,PASS,
+Explicit acknowledgement,Chromium + PHP/MySQL cô lập,PASS,
+Final order via actual UI,Chromium + PHP/MySQL cô lập,PASS,
+Action history,Chromium + PHP/MySQL cô lập,PASS,
+Structured comparison,Chromium + PHP/MySQL cô lập,PASS,
+B01,Production Cloud Browser,PASS,"Comparison vivo/iPhone real, structured table, missing spec label"
+B02,Production Cloud Browser,PASS,"Native prepare_cart_batch variant 256GB and exact price, Railway log"
+B03,Production Cloud Browser,PASS,"Confirm cart items iPhone + AirPods, both visible with total 39.48m"
+B04,Production Cloud Browser,PASS,"Compound remove phone/keep AirPods first fail then fixed, preview and cart total 6.49m"
+B05,Production Cloud Browser,PASS,"Clear QA guest cart only after acknowledgement, badge 0"
+B06,Production Cloud Browser,PASS,Action history visible: cart success
+B07,Production Cloud Browser,PASS,Admin natural revenue today and comparison zero period
+B08,Production Cloud Browser,PASS,"Admin finds QA product by name, hidden, stock 10"
+B09,Production Cloud Browser,PASS,"Admin price 2.2→2.3→2.2 million, verify product row and hidden status"
+B10,Production Cloud Browser,PASS,"Exact QA order filter one row, COD unpaid, correct total"
+B11,Production Cloud Browser,PASS,"Admin confirmed replies ticket QA #4/#5, answered UI"
+B12,Production Cloud Browser,PASS,"Read tool first had 8GB-only, corrected hard RAM filter retest native search_products"
+B13,Production Cloud Browser,PASS,"Text “Xác nhận” never writes, preview retained, discard and badge 0"

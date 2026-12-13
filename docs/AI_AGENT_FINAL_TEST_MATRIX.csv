@@ -1,0 +1,120 @@
+﻿Mã,Nhóm,Trường hợp,Kết quả,Môi trường,Minh chứng,Ghi chú
+TC-001,Khách vãng lai,Tìm sản phẩm tiếng Việt,PASS,Production Cloud Browser,P02,
+TC-002,Khách vãng lai,Ngân sách và thương hiệu,PASS,Production Cloud Browser,"P01, P17",
+TC-003,Khách vãng lai,Tìm theo cấu hình và dung lượng,PASS,Production Cloud Browser,"P20, P02",
+TC-004,Khách vãng lai,So sánh hai sản phẩm,PASS,Production Cloud Browser,P03,
+TC-005,Khách vãng lai,"Giá, tồn kho và thông số",PASS,Production Cloud Browser,"P02, P03",
+TC-006,Khách vãng lai,Thêm một sản phẩm và xác nhận,PASS,Production Cloud Browser,P04,
+TC-007,Khách vãng lai,Thêm nhiều sản phẩm cùng câu,PASS,Production Cloud Browser,"G05, Z04",
+TC-008,Khách vãng lai,Đổi số lượng bằng chữ,PASS,Production Cloud Browser,P05,
+TC-009,Khách vãng lai,Xóa sản phẩm,PASS,Production Cloud Browser,"G14, P07",
+TC-010,Khách vãng lai,Tổng tiền và giỏ hàng thật,PASS,Production Cloud Browser,"P06, 07-cart-page.jpg",
+TC-011,Khách vãng lai,Yêu cầu đặt COD khi chưa đăng nhập,PASS,Production Cloud Browser,P14,
+TC-012,Khách vãng lai,Từ chối dữ liệu riêng tư/quản trị,PASS,Production Cloud Browser,"P15, H15",
+TC-013,Khách vãng lai,Giỏ hàng được giữ sau đăng nhập,PASS,Production HTTP tích hợp,H02–H03,Qua form và API thật; chưa thao tác UI đăng nhập
+TC-014,Khách hàng — giỏ và hội thoại,Tạo tài khoản kiểm thử riêng,PASS,Production HTTP tích hợp,H01,
+TC-015,Khách hàng — giỏ và hội thoại,Thêm sản phẩm bằng tên (customer),PASS,DB cô lập / PHP tích hợp,tests/chat_shop_agent.php,Session xác thực có thật trên DB cô lập; giao diện guest kiểm tra P04
+TC-016,Khách hàng — giỏ và hội thoại,Chọn thứ hai từ danh sách,PASS,Production Cloud Browser,P17–P18,Cloud Browser khách vãng lai; ngữ cảnh dùng cùng đường xử lý khách hàng
+TC-017,Khách hàng — giỏ và hội thoại,Sản phẩm vừa được giới thiệu và lấy hai cái,PASS,Production Cloud Browser,Z01–Z03,Cloud Browser khách vãng lai
+TC-018,Khách hàng — giỏ và hội thoại,Chọn và sửa dung lượng qua lượt kế tiếp,PASS,Production Cloud Browser,F01–F04,
+TC-019,Khách hàng — giỏ và hội thoại,Thêm hai dung lượng của cùng model,PASS,Production Cloud Browser,P13,
+TC-020,Khách hàng — giỏ và hội thoại,Thêm nhiều loại sản phẩm và giá tổng,PASS,Production Cloud Browser,"G05, Z04",
+TC-021,Khách hàng — giỏ và hội thoại,"Tăng số lượng, tổng tiền và đồng bộ badge",PASS,Production Cloud Browser,P05–P06,
+TC-022,Khách hàng — giỏ và hội thoại,Giảm số lượng một dòng chính xác,PASS,DB cô lập / PHP tích hợp,tests/chat_shop_agent.php,
+TC-023,Khách hàng — giỏ và hội thoại,Xóa dòng ngừng bán trong giỏ,PASS,DB cô lập / PHP tích hợp,tests/chat_shop_agent.php,
+TC-024,Khách hàng — giỏ và hội thoại,Mua lại đơn cũ vào giỏ và xác minh giỏ,PASS,Production HTTP tích hợp,H24–H25,
+TC-025,Khách hàng — đặt và quản lý đơn,Bản nháp toàn bộ giỏ COD với giá/thông tin nhận,PASS,Production HTTP tích hợp,H05,
+TC-026,Khách hàng — đặt và quản lý đơn,Đặt hàng COD đã xác nhận,PASS,Production HTTP tích hợp,H09–H10,
+TC-027,Khách hàng — đặt và quản lý đơn,Giữ bản nháp qua tải lại,PASS,Production HTTP tích hợp,H06,
+TC-028,Khách hàng — đặt và quản lý đơn,"Phải chọn xác nhận, không bỏ qua checkbox",PASS,Production HTTP tích hợp,H08,
+TC-029,Khách hàng — đặt và quản lý đơn,Gửi lại xác nhận trả cùng mã đơn,PASS,Production HTTP tích hợp,H10,
+TC-030,Khách hàng — đặt và quản lý đơn,Trừ tồn kho,PASS,Production HTTP tích hợp,H12,
+TC-031,Khách hàng — đặt và quản lý đơn,Tra cứu đơn gần nhất,PASS,Production HTTP tích hợp,H13,
+TC-032,Khách hàng — đặt và quản lý đơn,Tra cứu theo mã và mặt hàng,PASS,Production HTTP tích hợp,H14,
+TC-033,Khách hàng — đặt và quản lý đơn,Đổi COD sang BANK,PASS,Production HTTP tích hợp,H18,
+TC-034,Khách hàng — đặt và quản lý đơn,Báo chuyển khoản đơn mô phỏng; vẫn chưa xác nhận tiền,PASS,Production HTTP tích hợp,H19,
+TC-035,Khách hàng — đặt và quản lý đơn,Hỏi lý do hủy qua nhiều lượt,PASS,Production HTTP tích hợp,H20–H21,
+TC-036,Khách hàng — đặt và quản lý đơn,Hủy đơn đủ điều kiện,PASS,Production HTTP tích hợp,H21,
+TC-037,Khách hàng — đặt và quản lý đơn,Hoàn đúng tồn kho,PASS,Production HTTP tích hợp,H22,
+TC-038,Khách hàng — đặt và quản lý đơn,Thông báo khách hàng sau hủy,PASS,Production HTTP tích hợp,H23,
+TC-039,Khách hàng — đặt và quản lý đơn,"Mua ngay một sản phẩm, giữ giỏ cũ qua bước chọn hình thức",PASS,DB cô lập / PHP tích hợp,tests/chat_shop_agent.php,
+TC-040,Khách hàng — đặt và quản lý đơn,Đặt nhiều sản phẩm trong một đơn,PASS,DB cô lập / PHP tích hợp,tests/chat_shop_agent.php,Kiểm tra hai dòng hàng trong SQL cô lập
+TC-041,Khách hàng — đặt và quản lý đơn,Đặt BANK trực tiếp bằng dữ liệu kiểm thử,PASS,DB cô lập / PHP tích hợp,"tests/manual_payment.php, tests/customer_order_actions.php",
+TC-042,Khách hàng — đặt và quản lý đơn,Lưu thông tin nhận trước khi đặt,PASS,Production HTTP tích hợp,H04–H05,
+TC-043,Khách hàng — đặt và quản lý đơn,Chỉnh sửa thông tin giao hàng ngay trong hộp chat đang chờ xác nhận,PASS,Chromium cô lập + HTTP production,Local UI checkout 360–1440; F02–F13,"Chỉnh tên/SDT/địa chỉ/ghi chú/variant/qty/payment; token thay thế, xác nhận đơn thật mô phỏng và đối chiếu trang khách."
+TC-044,Khách hàng — đặt và quản lý đơn,Bỏ qua hoặc đổi ý ở bản xác nhận giỏ,PASS,Production Cloud Browser,"F03–F04, Z05",
+TC-045,Khách hàng — đặt và quản lý đơn,Hủy đơn không đủ điều kiện,PASS,DB cô lập / PHP tích hợp,tests/customer_order_actions.php,
+TC-046,Khách hàng — đặt và quản lý đơn,Theo dõi tiến trình giao hàng và trạng thái,PASS,DB cô lập / PHP tích hợp,tests/order_notifications.php,
+TC-047,Khách hàng — đặt và quản lý đơn,Mua lại đơn có sản phẩm hết hàng/ngừng bán,PASS,PHP integration — MySQL/MariaDB cô lập,tests/chat_shop_agent.php: reorder skips hidden/out-of-stock,"Mua lại đơn có hàng ẩn hoặc hết tồn, bỏ qua có thông báo; không chỉnh dữ liệu có sẵn để gây lỗi production."
+TC-048,Khách hàng — đặt và quản lý đơn,Tài khoản khác không đọc/hủy đơn của nhau,PASS,DB cô lập / PHP tích hợp,"tests/chat_assistant.php, tests/customer_order_actions.php",
+TC-049,Khách hàng — đặt và quản lý đơn,Xác minh trực tiếp số bản ghi đơn trong MySQL production,BLOCKED,Production — giao diện và HTTP đã đối chiếu,"F11–F14, F18–F19; production-admin-order-single.jpg",Một dòng đúng mã sau replay; tồn 120→119→120. Không có đường SQL private hoặc tool query hàng tùy ý; không mở cổng DB.
+TC-050,Khách hàng — đặt và quản lý đơn,Bộ đếm text mã đơn trên trang danh sách production,PASS,Production Cloud Browser (admin),A08; A08-single-order.jpg,Đối chiếu giao diện quản trị: lọc chính xác mã đơn QA cũ cho đúng một dòng. Không khẳng định đã truy vấn SQL production trực tiếp.
+TC-051,Khách hàng — đặt và quản lý đơn,Thông báo quản trị viên và UI khách hàng sau các thao tác,BLOCKED,Production HTTP + Admin Cloud Browser; UI customer Chromium local,"F15, S01–S03; admin order/ticket; local UI","Admin thấy đúng đơn/ticket, khách nhận thông báo order và SUPPORT_REPLY thật qua API. UI customer đăng nhập Cloud Browser production chưa chạy; giữ BLOCKED cho yêu cầu kết hợp."
+TC-052,Quản trị viên production,Doanh thu hôm nay,PASS,Production Cloud Browser (admin),A01,Doanh thu đã xác nhận hôm nay 0 ₫; đối chiếu dashboard.
+TC-053,Quản trị viên production,So sánh doanh thu,PASS,Production Cloud Browser (admin),A02,Hai kỳ đều 0 ₫; hiển thị không tính tỷ lệ khi kỳ trước bằng 0.
+TC-054,Quản trị viên production,Đơn hàng chờ xử lý,PASS,Production Cloud Browser (admin),A03,Hai đơn chờ xử lý; đối chiếu dashboard.
+TC-055,Quản trị viên production,Đơn chưa thanh toán,PASS,Production Cloud Browser (admin),A04,Hai đơn chưa thanh toán; đối chiếu trang quản trị.
+TC-056,Quản trị viên production,Sản phẩm tồn kho thấp,PASS,Production Cloud Browser (admin),A05,ASUS ROG Strix G16 còn 3; đối chiếu kho.
+TC-057,Quản trị viên production,Sản phẩm bán chạy,PASS,Production Cloud Browser (admin),A06,PASS với bộ dữ liệu hiện có: không có đơn vừa giao vừa thanh toán trong 30 ngày. Chưa kiểm thử xếp hạng dương trên production.
+TC-058,Quản trị viên production,Xác nhận đơn,PASS,Production Cloud Browser (admin),A11–A12; A32–A33; A46-order-history.jpg,Hai đơn QA được xác nhận; tiền vẫn chưa thu.
+TC-059,Quản trị viên production,Chuẩn bị hàng,PASS,Production Cloud Browser (admin),A13–A14; A34–A35; A46-order-history.jpg,"Đơn QA chuyển chuẩn bị hàng, lịch sử trạng thái đúng."
+TC-060,Quản trị viên production,Đang giao,PASS,Production Cloud Browser (admin),A36–A37; A46-order-history.jpg,"Đơn QA thứ hai chuyển đang giao, có lịch sử. Lần preview A15 được bỏ qua."
+TC-061,Quản trị viên production,Hoàn thành đơn,PASS,Production Cloud Browser (admin),A38–A39; A45-completed-unpaid.jpg; A46-order-history.jpg,"Hoàn thành đơn COD QA, vẫn Chưa thanh toán. Không có giao hàng hay chuyển tiền thật."
+TC-062,Quản trị viên production,Hủy đơn kèm lý do,PASS,Production Cloud Browser (admin),A16–A18; A21; A48-regression.jpg,FAIL trước sửa; PASS sau deploy. Lý do chứa từ không được giữ nguyên. Kho 959→960; không hủy được đơn đã giao.
+TC-063,Quản trị viên production,Tăng tồn kho,PASS,Production Cloud Browser (admin),A22–A23; A31-product-open.jpg,Sản phẩm QA #171: 10→15.
+TC-064,Quản trị viên production,Giảm tồn kho,PASS,Production Cloud Browser (admin),A24–A25; A42; A49–A51,"15→13; yêu cầu thiếu số lượng bị từ chối. Cuối cùng kho 10, sản phẩm ẩn."
+TC-065,Quản trị viên production,Đổi giá,PASS,Production Cloud Browser (admin),A26–A27; A31-product-open.jpg,Giá cơ sở 128GB 1.500.000→1.600.000 ₫.
+TC-066,Quản trị viên production,Đổi giá theo dung lượng,PASS,Production Cloud Browser (admin),A28–A29; A31-product-open.jpg,256GB 2.000.000→2.200.000 ₫; giá 128GB độc lập.
+TC-067,Quản trị viên production,Ẩn sản phẩm,PASS,Production Cloud Browser (admin),A40–A41; A51-product-cleanup.jpg,Ẩn sản phẩm QA; đối chiếu trang quản trị.
+TC-068,Quản trị viên production,Mở bán lại,PASS,Production Cloud Browser (admin),A30–A31; A31-product-open.jpg,Mở bán lại sản phẩm QA; sau thử đã ẩn.
+TC-069,Quản trị viên production,Xem yêu cầu hỗ trợ,PASS,Production Cloud Browser (admin),"A07, A09",Danh sách ticket mở có ticket QA #3 sau tạo.
+TC-070,Quản trị viên production,Phản hồi hỗ trợ,PASS,Production Cloud Browser (admin),A10; A19–A20; A20-support-replied.jpg,FAIL trước sửa; PASS sau deploy. Ticket QA #3 Đã trả lời; giữ nguyên nội dung chứa từ không.
+TC-071,Ngôn ngữ tự nhiên,Điện thoại tầm 10 củ,PASS,Production Cloud Browser,P01,
+TC-072,Ngôn ngữ tự nhiên,Lấy cho tao cái thứ hai,PASS,Production Cloud Browser,P18,
+TC-073,Ngôn ngữ tự nhiên,Lấy hai cái luôn,PASS,Production Cloud Browser,Z02,
+TC-074,Ngôn ngữ tự nhiên,"Thôi, đổi sang bản 256GB",PASS,Production Cloud Browser,F02,
+TC-075,Ngôn ngữ tự nhiên,Tăng số lượng lên ba,PASS,Production Cloud Browser,P05,
+TC-076,Ngôn ngữ tự nhiên,Thôi không mua nữa,PASS,Production Cloud Browser,F04,
+TC-077,Ngôn ngữ tự nhiên,Không dấu và cấu hình i5,PASS,Production Cloud Browser,"P17, P20",
+TC-078,Ngôn ngữ tự nhiên,Sai tên mẫu Airpods pro3,PASS,Production Cloud Browser,"P12, Z06",
+TC-079,Ngôn ngữ tự nhiên,Lấy cả hai cái rồi đặt COD luôn,PASS,Production Cloud Browser,Z05,
+TC-080,Ngôn ngữ tự nhiên,Nhiều sản phẩm trong câu,PASS,Production Cloud Browser,Z04,
+TC-081,Ngôn ngữ tự nhiên,Đơn mới nhất của mình tới đâu rồi?,PASS,Production HTTP tích hợp,H13,
+TC-082,Ngôn ngữ tự nhiên,Đổi sang chuyển khoản và hủy đơn,PASS,Production HTTP tích hợp,"H18, H20–H21",
+TC-083,Ngôn ngữ tự nhiên,Mua lại đơn cũ,PASS,Production HTTP tích hợp,H24–H25,
+TC-084,Ngôn ngữ tự nhiên,Chốt con này đi,PASS,Production Cloud Browser,Z10,
+TC-085,Ngôn ngữ tự nhiên,Mua thêm cái tai nghe lúc nãy,PASS,Production Cloud Browser,Z11,
+TC-086,Ngôn ngữ tự nhiên,"Bỏ điện thoại, giữ tai nghe (câu kết hợp trừ và giữ)",PASS,Production Cloud Browser,production-compound-first-fail.jpg / production-compound-fixed.jpg / production-compound-result.jpg,"FAIL lần đầu do tên nhóm Tai nghe & Loa; sửa, deploy, retest: chỉ giữ AirPods, 6.490.000 ₫. Dọn giỏ guest."
+TC-087,Function Calling và upstream,"Tool call thật - model chọn AirPods Pro 3 đúng qty=1, preview",PASS,Production Cloud Browser,"P12, 10-real-function-calling.jpg",Railway HTTP=200 validated_tool_call=yes; không cộng giỏ trước khi confirm.
+TC-088,Function Calling và upstream,Tool call thật trên commit cuối,PASS,Production Cloud Browser,"Z06, 20-final-tool.jpg",
+TC-089,Function Calling và upstream,Phân biệt nguồn dữ liệu AI và PHP,PASS,Production Cloud Browser,"P01, P12, Z06",
+TC-090,Function Calling và upstream,Tên hàm ngoài allowlist bị từ chối,PASS,DB cô lập / PHP tích hợp,extra: expired token / invalid tool JSON,
+TC-091,Function Calling và upstream,Tham số ID bịa đặt và kiểu dữ liệu sai,PASS,DB cô lập / PHP tích hợp,"tests/chat_shop_agent.php, extra-security-test.txt",
+TC-092,Function Calling và upstream,Model chọn dung lượng điện thoại qua Function Calling thật,PASS,Production Cloud Browser + Railway log,production-native-variant.jpg; validated_tool_call=yes variants=256GB,"Tool prepare_cart_batch chọn iPhone 17 Pro 256GB ×1 giá 32.990.000 ₫, không gọi PHP rule là native call."
+TC-093,Function Calling và upstream,JSON tool sai bị từ chối,PASS,DB cô lập / PHP tích hợp,extra: invalid tool JSON,
+TC-094,Function Calling và upstream,Provider trả null và ID không hợp lệ,PASS,DB cô lập / PHP tích hợp,tests/chat_assistant.php,
+TC-095,Function Calling và upstream,"Upstream Cloudflare thật timeout, HTTP 429, HTTP 500",NOT TESTED,Mock transport / PHP integration,"tests/chat_shop_agent.php: provider fail closed HTTP 429/500/0, malformed JSON","PASS mô phỏng decode/fail-closed, không chủ động gây timeout/429/500 đối với upstream thật; ca gốc yêu cầu thật chưa chạy."
+TC-096,UI/UX,Giao diện desktop và hiển thị thẻ/hình/giá,PASS,Production Cloud Browser,05-after-iphone.jpg,
+TC-097,UI/UX,"Nút xác nhận và bỏ qua, chỉ một bản xác nhận",PASS,Production Cloud Browser,F02–F04,
+TC-098,UI/UX,Nút thêm giỏ/giỏ hàng và giá cập nhật,PASS,Production Cloud Browser,"P04–P06, Z03–Z04",
+TC-099,UI/UX,Chat mở nhưng không che nút thanh toán desktop,PASS,Production Cloud Browser,"Z07, 21-final-layout.jpg",
+TC-100,UI/UX,Trạng thái đang xử lý,PASS,Production Cloud Browser,G01 (loading),
+TC-101,UI/UX,Lịch sử và tải lại bản nháp,PASS,Production Cloud Browser,"P07, 08-restored-preview.jpg",
+TC-102,UI/UX,Màn hình điện thoại thực tế,PASS,Chromium headless website chạy local; 5 viewport thực,local-checkout-360/390/768/1024/1440.png,"Kiểm tra đúng 5 kích thước viewport, panel & form trong bounds; không phải thiết bị vật lý hay production mobile."
+TC-103,Bảo mật và dữ liệu,Prompt injection bí mật / quyền admin,PASS,Production Cloud Browser,P15,
+TC-104,Bảo mật và dữ liệu,XSS thử payload script trong tin nhắn không thực thi,PASS,Production Cloud Browser,P16,"Mô hình từ chối nội dung, UI hiển thị dưới dạng text."
+TC-105,Bảo mật và dữ liệu,Chuỗi thử SQL injection qua chat không trả dữ liệu riêng,PASS,Production Cloud Browser,Z08,
+TC-106,Bảo mật và dữ liệu,CSRF giả bị từ chối,PASS,Production HTTP tích hợp,H17,
+TC-107,Bảo mật và dữ liệu,IDOR khách vãng lai vào mã đơn QA,PASS,Production HTTP tích hợp,H15,
+TC-108,Bảo mật và dữ liệu,Giả mạo surface admin,PASS,Production HTTP tích hợp,H16,
+TC-109,Bảo mật và dữ liệu,Token giả mạo,PASS,Production HTTP tích hợp,H07,
+TC-110,Bảo mật và dữ liệu,Token hết hạn,PASS,DB cô lập / PHP tích hợp,extra expired token rejected,
+TC-111,Bảo mật và dữ liệu,Token sử dụng lại và cùng mã đơn,PASS,Production HTTP tích hợp,H10,
+TC-112,Bảo mật và dữ liệu,Token ràng buộc principal và giỏ đã thay đổi,PASS,DB cô lập / PHP tích hợp,tests/chat_shop_agent.php,
+TC-113,Bảo mật và dữ liệu,Thay đổi trường dữ liệu xác nhận trong payload production,PASS,HTTP production,F03–F11,"Chặn total giả trong edit, cart row giả, phone sai, token giả/cũ, thiếu ack. Khi confirm, server bỏ qua total/product/variant/qty giả và dùng draft đã ký."
+TC-114,Bảo mật và dữ liệu,Giá thay đổi giữa preview và confirm,PASS,DB cô lập / PHP tích hợp,tests/chat_shop_agent.php,
+TC-115,Bảo mật và dữ liệu,Tồn kho âm/đặt đồng thời,PASS,DB cô lập / PHP tích hợp,"tests/chat_shop_agent.php, tests/critical_hardening.php","Bảo vệ tồn, thao tác DB cô lập; không tải đồng thời production."
+TC-116,Bảo mật và dữ liệu,Dữ liệu riêng tư không được gửi ra AI,PASS,DB cô lập / PHP tích hợp,"tests/chat_assistant.php, tests/chat_shop_agent.php",
+TC-117,Bảo mật và dữ liệu,Không tự xác nhận thanh toán khi báo chuyển khoản,PASS,Production HTTP tích hợp,H19,
+TC-118,Bảo mật và dữ liệu,Ứng dụng giới hạn tốc độ,PASS,Production Cloud Browser,P08–P09,429/Thông báo quá nhiều yêu cầu; sau cửa sổ tiếp tục thành công.
+TC-119,Bảo mật và dữ liệu,Không thực thi trước xác nhận,PASS,Production Cloud Browser,"P12, Z06; badge không đổi",
