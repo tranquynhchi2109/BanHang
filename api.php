@@ -132,10 +132,10 @@ try {
                 $ctx['last_product_id']=(int)($state['last_product_id']??0);
                 $ctx['history']=$state['history'];$ctx['recent_products']=$state['agent_products']??[];$ctx['last_order_code']=$state['last_order_code']??'';
                 try{
-                    $reply=$p['role']==='customer'?bh_agent_checkout_followup($p,$q,$state):null;
+                    $reply=bh_agent_confirmation_followup($p,$q,$state)??($p['role']==='customer'?bh_agent_checkout_followup($p,$q,$state):null);
                     if($reply===null){
                         bh_agent_abandon($state,'replaced');
-                        $reply=$p['role']==='admin'?(bh_admin_agent_natural($p,$q,$state)??bh_admin_agent_command($p,$q,$state)??bh_chat_answer($p,$q,$ctx)):(bh_agent_cart_compound($p,$q,$state,$ctx)??bh_agent_multi_command($p,$q,$ctx,$state)??bh_agent_command($p,$q,$ctx,$state)??bh_chat_catalog_answer($q,$ctx)??bh_agent_read_tool($p,$q,$ctx)??bh_chat_answer($p,$q,$ctx));
+                        $reply=$p['role']==='admin'?(bh_admin_agent_natural($p,$q,$state)??bh_admin_agent_command($p,$q,$state)??bh_chat_answer($p,$q,$ctx)):(bh_agent_cart_compound($p,$q,$state,$ctx)??bh_agent_multi_command($p,$q,$ctx,$state)??bh_agent_command($p,$q,$ctx,$state)??bh_chat_catalog_answer($q,$ctx)??bh_agent_read_tool($p,$q,$ctx)??(bh_chat_spec_constraints(bh_chat_norm($q))?bh_chat_catalog_answer($q,array_replace($ctx,['allow_ai'=>false])):null)??bh_chat_answer($p,$q,$ctx));
                     }
                 }catch(DomainException $e){
                     $reply=bh_agent_reply($e->getMessage());

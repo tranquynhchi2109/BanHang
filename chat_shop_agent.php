@@ -253,6 +253,20 @@ function bh_agent_checkout_edit(array $p,array &$state,string $token,array $edit
     // A changed item selection is a standalone order; never silently delete unrelated cart lines.
     return bh_agent_checkout_preview($p,$state,$cart,$shipping,$d['before'],$d['preserve_cart']||$cart!==$d['cart']);
 }
+/** Natural assent does not execute writes. Keep the authoritative pending card visible. */
+function bh_agent_confirmation_followup(array $p,string $q,array &$state): ?array {
+    $pending=$state['agent_pending']??null;
+    if(!is_array($pending)||($pending['principal']??null)!==$p||bh_chat_guard($q))return null;
+    $n=bh_chat_norm($q);
+    if($pending['type']==='checkout'&&bh_chat_sensitive($q)){
+        $pending=bh_agent_pending($p,$state,$pending['token'],'checkout');
+        $reply=bh_agent_pending_reply($p,$pending);$reply['text']="Để bảo vệ thông tin giao hàng, hãy dùng nút Chỉnh sửa bản nháp, không nhập số điện thoại/địa chỉ vào hội thoại.\n".$reply['text'];return $reply;
+    }
+    if(!preg_match('/^(?:xac nhan|dong y|ok|oke|yes|chot)(?: nhe| nha| luon)?$/',$n))return null;
+    $pending=bh_agent_pending($p,$state,$pending['token']);
+    $reply=bh_agent_pending_reply($p,$pending);$reply['text']="Bấm nút xác nhận bên dưới (và tích đồng ý nếu có) để thực hiện. Chưa thực hiện thao tác.\n".$reply['text'];return $reply;
+}
+
 function bh_agent_checkout_followup(array $p,string $q,array &$state): ?array {
     $pending=$state['agent_pending']??null;
     if(($pending['type']??'')!=='checkout'||($pending['principal']??null)!==$p||bh_chat_sensitive($q)||bh_chat_guard($q))return null;

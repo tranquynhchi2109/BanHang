@@ -22,3 +22,10 @@
 - Cloud Browser production: comparison iPhone 17 Pro/vivo X21 PASS; native thật "Mua 1 cái iPhone 17 Pro 256GB" PASS. Railway log 2026-12-13T15:18:09Z `validated_tool_call=yes tool=prepare_cart_batch variants=256GB`, preview 32.990.000 ₫.
 - Lỗi production: giữ "tai nghe" không resolve vì category là "Tai nghe & Loa". Không ghi một phần; sửa match cụm từ nguyên vẹn trong tên category; thêm fixture regression. 9 PHP suites, 532 checkpoint sau sửa.
 - Tiếp tục: push bản sửa nhóm, deploy, retest giỏ Cloud Browser; production checkout edit/payload, notification và hoàn kho qua HTTP, báo cáo cuối. SQL production vẫn private; audit metadata chỉ phiên.
+
+## Giai đoạn 6–7 — kiểm thử production
+- d47980800597647097c0d35c6bb51103d2f19253: CI #134 SUCCESS, Railway 000b85ba-7a47-4064-abf0-b3ca654ad22d SUCCESS. Compound "Bỏ điện thoại, giữ tai nghe" PASS: chỉ giữ AirPods, 6.490.000 ₫; giỏ guest dọn sạch. Admin theo tên/giá theo ngữ cảnh PASS, sửa giá QA 2,2→2,3→2,2 triệu, vẫn ẩn.
+- F01–F20: 20/20 PASS HTTP production: draft edit, forged payload, invalid token, old token, reload, ack, exact order, replay, stock and cancel, support create. QA order BHDF34160175DCB329F0D0, một dòng admin, tồn iPhone 17 Pro 120→119→120, đã hủy, giỏ QA sạch.
+- S01–S03: 3/3 PASS customer API/admin UI: ticket QA #5 trả lời, customer thread và SUPPORT_REPLY nhận đúng. #4 cũng đã trả lời. Không có tiền thật/giao hàng thật.
+- Phát hiện native read chọn mẫu RAM 8GB khi người dùng ghi 16GB: thêm hard filter RAM/SSD theo dữ liệu thực trước tool, fallback PHP nếu không có AI; giữ cấu hình dòng máy như dữ liệu. Bổ sung test RAM/SSD, reorder hết hàng, bỏ giá cao nhất, xác nhận bằng lời chỉ giữ card chứ không thực thi, redirect PII vào form.
+- Kết quả PHP mới nhất: 538 checkpoint PASS qua 9 suites. Tiếp tục deploy bản lọc cấu hình và retest native read. SQL trực tiếp chưa có quyền/đường mạng; Cloud Browser không đăng nhập customer QA (HTTP production + Chromium local đã test), không đánh dấu những yêu cầu đó PASS khống.

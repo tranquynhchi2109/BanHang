@@ -77,6 +77,7 @@ function bh_agent_tool_plan(array $p,string $q,array $ctx,array $state,?callable
             $explicit=bh_agent_resolve($phrase,$catalog,$state,$ctx);
             if(count($explicit)===1&&(int)$explicit[0]['id']!==$plan[0]['id'])$plan=null;
             elseif(preg_match('/\b(128gb|256gb|512gb|1tb)\b/',$phrase,$v)&&strtoupper($v[1])!==$plan[0]['variant'])$plan=null;
+            elseif(($qty=bh_agent_quantity($phrase))!==null&&$qty!==$plan[0]['qty'])$plan=null;
         }
         if($provider===null)error_log('[BanHang tool] validated_tool_call='.($plan===null?'no':'yes').($plan===null?'':' tool=prepare_cart_batch variants='.implode(',',array_column($plan,'variant'))));
         return $plan;
@@ -352,7 +353,7 @@ function bh_agent_cart_compound(array $p,string $q,array &$state,array $ctx): ?a
     if($next===$cart)return bh_agent_reply('Giỏ không cần thay đổi.');
     $preview=bh_agent_cart_lines($next);
     return bh_agent_preview($p,$state,'cart',['before'=>bh_agent_cart_signature($cart),'next'=>$next,'preview'=>$preview],
-        "Bản xem trước các thao tác giỏ (áp dụng cùng lúc):\n".implode("\n",$ops)."\nGiỏ sau xác nhận:\n".bh_agent_cart_text($preview));
+        "Bản xem trước các thao tác giỏ (áp dụng cùng lúc):\n"."Yêu cầu: ".$q."\nGiỏ sau xác nhận:\n".bh_agent_cart_text($preview));
 }
 
 /** Resolve admin mutations only against actual database IDs. No external AI,
@@ -395,6 +396,7 @@ function bh_admin_agent_natural(array $p,string $q,array &$state): ?array {
     $term=trim(preg_replace('/^(?:mau |san pham |cai )+/','',$term));
     if(preg_match('/^(?:nay|do|vua xem|vua roi|dien thoai vua roi|laptop vua xem|dien thoai nay)$/',$term)){
         $id=(int)($state['admin_product_id']??0);$products=$id?[bh_admin_agent_product($id)]:[];
+        if($products&&preg_match('/^(dien thoai|laptop)\b/',$term,$c)&&!str_contains(bh_chat_norm($products[0]['tendanhmuc']),$c[1]))throw new DomainException('Sản phẩm vừa xem không thuộc nhóm bạn yêu cầu. Ghi tên chính xác hoặc ID.');
     }else{
         // Bound catalogue search; exact names win only across all matching rows.
         $tokens=preg_split('/\s+/',preg_replace('/\b(?:dien thoai|laptop|mau|san pham)\b/','',$term),-1,PREG_SPLIT_NO_EMPTY);
@@ -427,7 +429,7 @@ function bh_agent_read_tool(array $p,string $q,array $ctx,?callable $provider=nu
     if(!preg_match('/\b(?:tim|goi y|so sanh|chon|thong so|cau hinh|gia|dung luong|con hang|ton kho)\b/',$n)||preg_match('/\b(?:mua|them|lay|dat|doi|huy|xoa|giao|ship|gui|dia chi|nguoi nhan)\b/',$n))return null;
     if($provider===null&&(!chat_configured()||getenv('CHAT_AI_ENABLED')!=='1'))return null;
     $catalog=bh_chat_catalog();$cards=bh_chat_products($q,(int)($ctx['last_product_id']??0),$catalog,12);
-    if(!$cards)return null;
+    if(!$cards)return bh_chat_spec_constraints($n)?bh_chat_reply('Chưa có mẫu có thông số niêm yết đáp ứng cấu hình đã nêu.',['source'=>'catalog']):null;
     $cards=array_slice($cards,0,8);$public=bh_chat_public_context($cards);
     $ids=array_column($public,'id');$tools=bh_agent_public_registry($ids,'catalog_read');
     $body=['model'=>trim((string)getenv('CHAT_MODEL')),'stream'=>false,'max_tokens'=>250,'temperature'=>0.1,'messages'=>[

@@ -84,6 +84,31 @@ function bh_chat_named_products(string $n,array $catalog): array {
         return true;
     }));
 }
+/** Explicit numeric specifications are hard constraints, not model preferences.
+ * Variant ranges in catalogue specs remain labelled as ranges (not a promise). */
+function bh_chat_spec_constraints(string $n): array {
+    $out=[];
+    foreach(['ram','ssd'] as $field){
+        if(preg_match('/\b'.$field.'\s+(?:(toi thieu|it nhat|tu)\s+)?(\d+)\s*(gb|tb)\b/',$n,$m))
+            $out[$field]=['value'=>(int)$m[2]*($m[3]==='tb'?1024:1),'min'=>!empty($m[1])];
+        elseif(preg_match('/\b(?:(toi thieu|it nhat|tu)\s+)?(\d+)\s*(gb|tb)\s+'.$field.'\b/',$n,$m))
+            $out[$field]=['value'=>(int)$m[2]*($m[3]==='tb'?1024:1),'min'=>!empty($m[1])];
+    }
+    return $out;
+}
+function bh_chat_matches_specs(array $card,array $constraints): bool {
+    foreach($constraints as $field=>$require){
+        $values=[];
+        foreach(($card['specs']??[]) as $key=>$raw){
+            $k=bh_chat_norm((string)$key);
+            if(!preg_match('/^(?:'.$field.'|'.($field==='ram'?'bo nho ram':'o cung ssd|luu tru ssd').')\b/',$k))continue;
+            if(!preg_match_all('/\b(\d+(?:\s*(?:\/|hoac|,)\s*\d+)*)\s*(gb|tb)\b/',bh_chat_norm(str_replace('/',',',(string)$raw)),$matches,PREG_SET_ORDER))continue;
+            foreach($matches as $m)foreach(preg_split('/\s*(?:\/|hoac|,)\s*/',$m[1]) as $v)$values[]=(int)$v*($m[2]==='tb'?1024:1);
+        }
+        if(!array_filter($values,static fn($v)=>$require['min']?$v>=$require['value']:$v===$require['value']))return false;
+    }
+    return true;
+}
 function bh_chat_products(string $q,int $contextId=0,?array $catalog=null,int $limit=5): array {
     $n=bh_chat_norm($q);$budget=bh_chat_budget($n);$sort=bh_chat_price_order($n);
     $catalog=$catalog??bh_chat_catalog();$exact=bh_chat_named_products($n,$catalog);
@@ -99,13 +124,14 @@ function bh_chat_products(string $q,int $contextId=0,?array $catalog=null,int $l
     $tokens=array_values(array_filter(preg_split('/[\s.,+]+/',$n),static fn($t)=>strlen($t)>=2&&!in_array($t,['toi','ban','cho','minh','mua','tim','xem','con','nay','hang','khong','gia','bao','nhieu','trieu','duoi','tr','cu','tam','khoang','ngan','sach','san','pham','dien','thoai','laptop','lap','top','tai','nghe','may','tinh','bang','dong','ho','phu','kien','nao','tot','nen','co','tu','van','so','sanh','hoc','trinh','game','gaming','phong','choi','dung','de','mac','dat','re','tien','nhat','cao','thap','tren','toi','da','den','sap','xep','giam','tang','dan','giup','nhe','voi','loai','cua','muon','mau','chiec','trong','shop','cua','hang','samsung','apple','asus','dell','lenovo','oppo','realme','vivo','huawei','sony','beats','anker','xiaomi','acer','hp','msi','logitech'],true)&&!preg_match('/^\d+(?:[.,]\d+)?$/',$t)&&!preg_match('/^\d+(?:gb|tb)$/',$t)));
     $cpu='';if(preg_match('/\b(?:core\s*)?(i[3579])(?:[- ]?\d{4,5}[a-z]{0,3})?\b/',$n,$cpuMatch))$cpu=$cpuMatch[1];
     if($cpu!==''&&$category==='')$category='laptop';
-    $matches=[];
+    $constraints=bh_chat_spec_constraints($n);$matches=[];
     foreach($catalog as $card){
         if($specific&&(int)$card['id']!==$contextId)continue;
         if(!$exact&&!$specific&&$category!==''&&!str_contains(bh_chat_norm($card['category']),$category))continue;
         $name=bh_chat_norm($card['name']);
         if(!$exact&&!$specific&&$brand!==''&&!preg_match('/\b'.($brand==='apple'?'(?:apple|iphone|ipad|macbook|airpods|homepod|magsafe)':preg_quote($brand,'/')).'\b/',$name))continue;
         $specs=$card['specs']??[];
+        if($constraints&&!bh_chat_matches_specs($card,$constraints))continue;
         $specText=bh_chat_norm(implode(' ',array_values($specs)));
         if($cpu!==''&&!preg_match('/\b'.$cpu.'(?:\b|[- ]?\d)/',$specText))continue;
         $score=0;foreach($tokens as $token)if(preg_match('/\b'.preg_quote($token,'/').'\b/',$name.' '.$specText))$score++;
@@ -315,6 +341,10 @@ function bh_chat_catalog_answer(string $q,array $ctx,?array $catalog=null): ?arr
         $ids=array_slice(array_values(array_unique(array_map('intval',$ctx['recent_products']))),0,4);
         if(preg_match('/\b(?:vua gioi thieu|vua xem|cac mau|hai mau|ca hai|nhung mau)\b/',$n))
             $exact=array_values(array_filter($catalog,static fn($c)=>in_array((int)$c['id'],$ids,true)));
+    }
+    if(!$exact&&$budget===null&&bh_chat_spec_constraints($n)&&empty($ctx['allow_ai'])){
+        $exact=bh_chat_products($q,0,$catalog,4);
+        if(!$exact)return bh_chat_reply('Chưa có mẫu nào có thông số niêm yết đáp ứng cấu hình đã nêu.',['source'=>'catalog']);
     }
     if(!$exact&&$budget===null){
         $id=($ctx['page']??'')==='product'?(int)($ctx['product_id']??0):(int)($ctx['last_product_id']??0);

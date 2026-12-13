@@ -62,6 +62,13 @@ ca($named['source']==='catalog'&&count($named['products'])===1&&$named['products
 $compare=bh_chat_catalog_answer('So sánh Samsung CI phone và Samsung CI accessory',[],$catalog);
 ca(count($compare['products'])===2&&in_array($fixtureProducts[0],array_column($compare['products'],'id'),true)&&in_array($fixtureProducts[1],array_column($compare['products'],'id'),true),'explicit comparison retains both models');
 ca(count($compare['comparison']['columns'])===2&&count($compare['comparison']['rows'])>=3,'structured grounded comparison');
+$specCatalog=[
+ ['id'=>123001,'name'=>'QA laptop 8','category'=>'Laptop','price'=>8000000,'price_text'=>'8.000.000 đ','stock'=>'Còn hàng','variants'=>[],'specs'=>['RAM'=>'8 GB LPDDR5','SSD'=>'512 GB']],
+ ['id'=>123002,'name'=>'QA laptop options','category'=>'Laptop','price'=>9000000,'price_text'=>'9.000.000 đ','stock'=>'Còn hàng','variants'=>[],'specs'=>['RAM (dòng máy)'=>'4 / 8 / 16 / 32 GB','SSD'=>'512 GB / 1 TB']],
+ ['id'=>123003,'name'=>'QA laptop unknown','category'=>'Laptop','price'=>7000000,'price_text'=>'7.000.000 đ','stock'=>'Còn hàng','variants'=>[],'specs'=>['CPU'=>'Intel i5']],
+];
+ca(array_column(bh_chat_products('Tìm laptop RAM 16GB',0,$specCatalog),'id')===[123002],'hard RAM filter rejects 8GB and missing specs');
+ca(array_column(bh_chat_products('Tìm laptop RAM tối thiểu 16GB SSD 1TB',0,$specCatalog),'id')===[123002],'RAM minimum and SSD TB intersection');
 $budget=bh_chat_catalog_answer('Cho mình con điện thoại ngon nhất tầm 1 củ, ưu tiên Samsung',[],$catalog);
 ca($budget['source']==='catalog'&&count($budget['products'])>0&&max(array_column($budget['products'],'price'))<=1000000,'natural Vietnamese budget exact maximum');
 $unknown=bh_chat_catalog_answer('Giá Samsung CI phone 1TB bao nhiêu?',[],$catalog);

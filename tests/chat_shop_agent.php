@@ -198,6 +198,11 @@ try{
         $r=bh_agent_command($p,'COD',[],$s);
         agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'128GB')&&$s['agent_pending']['data']['preserve_cart'],'direct checkout preserves selected item across turns');
         $oldToken=$r['agent_confirmation']['token'];
+        $nBefore=(int)row('SELECT COUNT(*) n FROM tbl_orders WHERE user_id=?',[$uid])['n'];
+        $assent=bh_agent_confirmation_followup($p,'Xác nhận',$s);
+        agent_ok($assent['agent_confirmation']['token']===$oldToken&&(int)row('SELECT COUNT(*) n FROM tbl_orders WHERE user_id=?',[$uid])['n']===$nBefore,'natural assent retains token but never executes');
+        $sensitive=bh_agent_confirmation_followup($p,'Đổi số điện thoại 0901234567',$s);
+        agent_ok($sensitive['agent_confirmation']['token']===$oldToken&&!str_contains($sensitive['text'],'0901234567'),'private shipping input redirected to form without replacing draft');
         $oldCart=$_SESSION['cart'];$draft=$r['agent_checkout_draft'];
         agent_ok($draft['ready']&&$draft['lines'][0]['variant']==='128GB','checkout draft exposes structured owned rows');
         $edits=['shipping'=>['name'=>'QA Edited','phone'=>'0901111222','address'=>'Địa chỉ QA đã chỉnh sửa','note'=>'Gọi trước khi giao','payment'=>'BANK'],'lines'=>[['key'=>$draft['lines'][0]['key'],'variant'=>'256GB','qty'=>2]]];
@@ -244,6 +249,12 @@ try{
         $r=bh_agent_reorder($p,$s,$multi);
         agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'Không thêm được')&&count($s['agent_pending']['data']['next'])===1,'reorder skips hidden product visibly');
         run('UPDATE tbl_sanpham SET tinhtrang=1 WHERE id_sanpham=?',[$pid2]);
+        $stockSaved=(int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$pid2])['soluong'];
+        run('UPDATE tbl_sanpham SET soluong=0 WHERE id_sanpham=?',[$pid2]);
+        try{$r=bh_agent_reorder($p,$s,$multi);agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'Không thêm được')&&count($s['agent_pending']['data']['next'])===1,'reorder skips out-of-stock item visibly');}
+        finally{run('UPDATE tbl_sanpham SET soluong=? WHERE id_sanpham=?',[$stockSaved,$pid2]);}
+        $r=bh_agent_reorder($p,$s,$multi,true);
+        agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'đơn giá cũ cao nhất')&&count($s['agent_pending']['data']['next'])===1,'reorder excludes uniquely highest original unit price');
         $r=bh_admin_agent_natural($admin,'Xem Agent Phone '.$tag,$adminState);
         agent_ok(str_contains($r['text'],'#'.$phoneId),'admin resolves actual product by name');
         $r=bh_admin_agent_natural($admin,'Đổi giá bản 256GB của sản phẩm này thành 1.3 triệu',$adminState);
