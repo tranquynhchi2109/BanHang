@@ -112,16 +112,45 @@ try{
     agent_refuses(fn()=>bh_admin_agent_confirm($admin,$adminState,$token,false),'admin acknowledgement required');
     bh_admin_agent_confirm($admin,$adminState,$token,true);bh_admin_agent_confirm($admin,$adminState,$token,true);
     agent_ok((int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['soluong']===$stockBefore+2,'admin stock adjusts once');
+    agent_refuses(fn()=>bh_admin_agent_command($admin,'Giảm tồn kho ID '.$pid,$adminState),'ambiguous inventory change cannot hide product');
+    $r=bh_admin_agent_command($admin,'Giảm tồn kho 2 cái ID '.$pid,$adminState);
+    agent_ok($adminState['agent_pending']['type']==='admin_stock','natural stock reduction interpreted as inventory');
+    bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
+    agent_ok((int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['soluong']===$stockBefore,'admin stock decrease correct');
+
     $r=bh_admin_agent_command($admin,'Đổi giá ID '.$pid.' thành 1700000',$adminState);
     bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
     agent_ok((int)row('SELECT giasp FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['giasp']===1700000,'admin price updates');
     $r=bh_admin_agent_command($admin,'Ẩn sản phẩm ID '.$pid,$adminState);
     bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
     agent_ok((int)row('SELECT tinhtrang FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['tinhtrang']===0,'admin hide');
+    $r=bh_admin_agent_command($admin,'Mở bán lại sản phẩm ID '.$pid,$adminState);
+    bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
+    agent_ok((int)row('SELECT tinhtrang FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['tinhtrang']===1,'admin reopens product');
+    $pending=bh_admin_agent_command($admin,'Xem đơn chờ xử lý',$adminState);
+    agent_ok(str_contains($pending['text'],$multi['order_code']),'pending order alias finds pending fixture');
+
     $r=bh_admin_agent_command($admin,'Xác nhận đơn '.$multi['order_code'],$adminState);
     bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
     agent_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$multi['id']])['order_status']==='CONFIRMED','admin order confirmed');
     agent_ok(row('SELECT payment_status FROM tbl_orders WHERE id=?',[$multi['id']])['payment_status']==='UNPAID','admin order confirmation not payment confirmation');
+    foreach(['Chuẩn bị đơn'=>'PREPARING','Giao đơn'=>'SHIPPING','Hoàn thành đơn'=>'COMPLETED'] as $command=>$expected){
+        $r=bh_admin_agent_command($admin,$command.' '.$multi['order_code'],$adminState);
+        bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
+        agent_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$multi['id']])['order_status']===$expected,'admin order '.$expected);
+    }
+    agent_ok(row('SELECT payment_status FROM tbl_orders WHERE id=?',[$multi['id']])['payment_status']==='UNPAID','admin fulfillment does not invent payment');
+    $ticket=support_create($uid,'Agent QA support','Fixture help request');
+    try{
+        $r=bh_admin_agent_command($admin,'Xem yêu cầu hỗ trợ',$adminState);
+        agent_ok(str_contains($r['text'],'Agent QA support'),'admin finds support ticket');
+        $r=bh_admin_agent_command($admin,'Phản hồi ticket '.$ticket.': Đã kiểm tra yêu cầu mô phỏng',$adminState);
+        bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
+        agent_ok(row('SELECT status FROM tbl_support_requests WHERE id=?',[$ticket])['status']==='ANSWERED','admin support reply');
+    }finally{
+        run('DELETE FROM tbl_support_requests WHERE id=?',[$ticket]);
+    }
+
     $_SESSION['cart']=[];
     $phoneCat=(int)row("SELECT id_danhmuc FROM tbl_danhmuc WHERE tendanhmuc='Điện thoại' LIMIT 1")['id_danhmuc'];
     run('INSERT INTO tbl_sanpham(tensanpham,masp,giasp,soluong,hinhanh,tomtat,noidung,tinhtrang,id_danhmuc) VALUES (?,?,1000000,5,?,?,?,1,?)',['Agent Phone '.$tag,'AGENTPHONE-'.$tag,'','','',$phoneCat]);
@@ -129,16 +158,23 @@ try{
     try{
         foreach(['128GB'=>1000000,'256GB'=>1200000] as $variant=>$price)
             run('INSERT INTO tbl_product_variants(product_id,variant_code,price,is_active) VALUES (?,?,?,1)',[$phoneId,$variant,$price]);
+        $r=bh_admin_agent_command($admin,'Đổi giá ID '.$phoneId.' 256GB thành 1250000',$adminState);
+        bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
+        agent_ok((int)row('SELECT price FROM tbl_product_variants WHERE product_id=? AND variant_code=?',[$phoneId,'256GB'])['price']===1250000,'admin variant price update');
         $r=bh_agent_command($p,'Thêm Agent Phone '.$tag.' vào giỏ hàng',[],$s);
         agent_ok(($s['agent_followup']['type']??'')==='choose_variant'&&!isset($r['agent_confirmation']),'missing capacity asks a followup');
-        $r=bh_agent_command($p,'256GB',[],$s);
-        agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'256GB'),'capacity answer prepares exact product');
+        $r=bh_agent_command($p,'Thôi, đổi sang bản 256GB',[],$s);
+        agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'256GB'),'capacity answer understands punctuation');
+        $r=bh_agent_command($p,'Đổi sang bản 128GB nhé',[],$s);
+        agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'128GB')&&count($s['agent_pending']['data']['next'])===1,'variant correction replaces pending preview');
+        $r=bh_agent_command($p,'Thôi không mua nữa',[],$s);
+        agent_ok(!isset($s['agent_pending'])&&!isset($s['agent_followup'])&&$_SESSION['cart']===[],'natural discard changes no cart');
         $r=bh_agent_command($p,'Mua ngay Agent Phone '.$tag.' 128GB',[],$s);
         agent_ok(($s['agent_followup']['type']??'')==='checkout_method'&&!isset($r['agent_confirmation']),'buy now asks for payment method');
         $r=bh_agent_command($p,'COD',[],$s);
         agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'128GB')&&$s['agent_pending']['data']['preserve_cart'],'direct checkout preserves selected item across turns');
         // A bare qualified capacity clause uses the explicitly named previous product.
-        $r=bh_agent_multi_command($p,'Thêm Agent Phone '.$tag.' 128GB và 256GB',[],$s);
+        $r=bh_agent_multi_command($p,'Thêm Agent Phone '.$tag.' 128GB và 256GB vào giỏ',[],$s);
         agent_ok(isset($r['agent_confirmation'])&&count($s['agent_pending']['data']['next'])===2,'multiple capacities of one named product');
 
     }finally{

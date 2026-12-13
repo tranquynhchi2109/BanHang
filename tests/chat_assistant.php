@@ -113,6 +113,7 @@ try{
     $_SESSION['customer_id']=$uid;$p=bh_chat_principal('shop');
     ca($p['id']===$uid,'session principal');
     ca(str_contains(bh_chat_answer($p,'Đơn hàng '.$code)['text'],$code),'owner sees own order');
+    ca(str_contains(bh_chat_answer($p,'Đơn mới nhất của mình tới đâu rồi?')['text'],$code),'natural latest order lookup stays in own account');
     $_SESSION['customer_id']=$other;$p2=bh_chat_principal('shop');
     ca(!str_contains(bh_chat_answer($p2,'Đơn hàng '.$code)['text'],$code),'other customer cannot see order');
     ca(!str_contains(bh_chat_answer($p2,'Đơn này đến đâu rồi?',['page'=>'order','code'=>$code])['text'],$code),'tampered context blocked');

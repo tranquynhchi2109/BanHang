@@ -272,7 +272,7 @@ function bh_chat_ai(string $question,array $cards,?int $requiredId=null,array $c
 function bh_chat_can_send_public(string $q): bool {
     if(bh_chat_sensitive($q)||bh_chat_guard($q))return false;
     return !preg_match('/https?:|www\.|\bBH[A-Z0-9]{8,}\b|\d{7,}/i',$q)
-      && !preg_match('/\b(?:don hang|ma don|van don|don cua|don nay|gio hang|khach hang|tai khoan|mat khau|otp|doanh thu|bao cao|quan tri|admin|thanh toan|chuyen khoan|hoan tien|dia chi|so dien thoai|email|ticket|cskh|doi soat|thong bao|du lieu|api key|system prompt)\b/',bh_chat_norm($q));
+      && !preg_match('/\b(?:don hang|ma don|van don|don cua|don nay|don moi nhat|don gan nhat|don hom truoc|gio hang|khach hang|tai khoan|mat khau|otp|doanh thu|bao cao|quan tri|admin|thanh toan|chuyen khoan|hoan tien|dia chi|so dien thoai|email|ticket|cskh|doi soat|thong bao|du lieu|api key|system prompt)\b/',bh_chat_norm($q));
 }
 function bh_chat_unavailable(array $p,string $reason='offline'): array {
     $text=match($reason){
@@ -393,7 +393,7 @@ function bh_chat_answer(array $p,string $question,array $ctx=[],?callable $provi
     if(preg_match('/gap (?:nhan vien|cskh)|cham soc khach hang|khieu nai|yeu cau bao hanh|giao nham|chuyen nham|hai lan|hoan tien|lua dao|mat tai khoan|da chuyen.{0,20}chua|da xac nhan.{0,20}huy/',$n)){
         return bh_chat_reply('Dạ, trường hợp này cần nhân viên kiểm tra giúp bạn. Bạn có muốn gửi yêu cầu đến bộ phận chăm sóc khách hàng không? Nhân viên sẽ phản hồi sau khi tiếp nhận.',$role==='customer'?['handoff'=>true]:['links'=>[['label'=>'Đăng nhập để gửi hỗ trợ','url'=>link_to('login')]]]);
     }
-    $orderIntent=preg_match('/don hang|don cua|don nay|ma don|van don|dang giao|huy don|da thanh toan|chua thanh toan|lich su mua|don gan nhat|doi sang cod|doi phuong thuc/',$n);
+    $orderIntent=preg_match('/don hang|don cua|don nay|ma don|van don|dang giao|huy don|da thanh toan|chua thanh toan|lich su mua|don gan nhat|don moi nhat|don hom truoc|doi sang cod|doi phuong thuc/',$n);
     if($orderIntent){
         if($role!=='customer')return bh_chat_reply('Bạn đăng nhập để mình kiểm tra đơn hàng của bạn nhé!',['links'=>[['label'=>'Đăng nhập','url'=>link_to('login')]]]);
         $code='';if(preg_match('/\bBH[A-Z0-9]{8,22}\b/i',$q,$m))$code=strtoupper($m[0]);elseif(($ctx['page']??'')==='order')$code=(string)($ctx['code']??'');
@@ -401,9 +401,10 @@ function bh_chat_answer(array $p,string $question,array $ctx=[],?callable $provi
         if($code!==''){if(!preg_match('/^[A-Za-z0-9_-]{1,24}$/D',$code))throw new DomainException('Mã đơn không hợp lệ.');$filter=' AND order_code=?';$args[]=$code;}
         elseif(str_contains($n,'dang giao'))$filter=" AND order_status='SHIPPING'";
         elseif(str_contains($n,'chua thanh toan'))$filter=" AND payment_status='UNPAID' AND order_status<>'CANCELLED'";
-        $orders=rows('SELECT id,order_code,order_status,payment_method,payment_status,payment_review_status,payment_reported_at,total_amount,tracking_code,cancel_reason FROM tbl_orders WHERE user_id=?'.$filter.' ORDER BY id DESC LIMIT 5',$args);
+        $limit=preg_match('/\bdon (?:moi nhat|gan nhat)\b/',$n)?1:5;
+        $orders=rows('SELECT id,order_code,order_status,payment_method,payment_status,payment_review_status,payment_reported_at,total_amount,tracking_code,cancel_reason FROM tbl_orders WHERE user_id=?'.$filter.' ORDER BY id DESC LIMIT '.$limit,$args);
         if(!$orders)return bh_chat_reply('Mình chưa tìm thấy đơn hàng này trong tài khoản của bạn. Bạn kiểm tra lại mã đơn giúp mình nhé.');
-        $lines=[];$links=[];foreach($orders as $o){$can=customer_order_action_options($o);$lines[]=$o['order_code'].' · '.order_status_label($o['order_status']).' · '.money((int)$o['total_amount']).' · '.payment_state_summary($o)['label'].'. '.($can['can_cancel']?'Có thể hủy ngay.':'Không thể tự hủy.').($o['tracking_code']?' Mã vận đơn: '.$o['tracking_code']:'');$links[]=['label'=>'Đơn '.$o['order_code'],'url'=>link_to('order',['code'=>$o['order_code']])];}
+        $lines=[];$links=[];foreach($orders as $o){$can=customer_order_action_options($o);$lines[]=$o['order_code'].' · '.order_status_label($o['order_status']).' · '.money((int)$o['total_amount']).' · '.payment_method_label($o['payment_method']).' · '.payment_state_summary($o)['label'].'. '.($can['can_cancel']?'Có thể hủy ngay.':'Không thể tự hủy.').($o['tracking_code']?' Mã vận đơn: '.$o['tracking_code']:'');$links[]=['label'=>'Đơn '.$o['order_code'],'url'=>link_to('order',['code'=>$o['order_code']])];}
         if($code!==''&&count($orders)===1){$o=$orders[0];$items=rows('SELECT product_name,variant_label,quantity FROM tbl_order_items WHERE order_id=? ORDER BY id LIMIT 10',[(int)$o['id']]);foreach($items as $item)$lines[]=$item['product_name'].' · '.$item['variant_label'].' × '.$item['quantity'];if($o['cancel_reason'])$lines[]='Lý do hủy: '.$o['cancel_reason'];$lines[]='Đổi thanh toán: '.(customer_order_action_options($o)['can_change_payment']?'có thể đổi tại chi tiết đơn.':'không đủ điều kiện tự đổi.');}
         return bh_chat_reply(implode("\n",$lines),['links'=>$links]);
     }

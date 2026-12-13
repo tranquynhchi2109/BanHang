@@ -82,7 +82,7 @@ function bh_agent_multi_command(array $p,string $q,array $ctx,array &$state): ?a
     if(!bh_agent_allowed($p)||bh_chat_sensitive($q)||bh_chat_guard($q)||mb_strlen($q)>1000)return null;
     $n=bh_chat_norm($q);
     if(!preg_match('/^(?:(?:toi|minh|tao|cho minh|cho tao|giup minh|giup tao|hay|muon|toi muon|minh muon)\s+)*(?:them|lay|mua(?: ngay)?|dat mua)\b/',$n))return null;
-    if(preg_match('/\b(?:khong|dung|chua|neu|vi du|gia su|co the|nen mua|huy|xoa|doi|so sanh|tu van|mua lai|dat lai|bao nhieu)\b/',$n))return null;
+    if(preg_match('/\b(?:khong|dung|chua|neu|vi du|gia su|co the|nen mua|huy|xoa|doi|so sanh|tu van|mua lai|dat lai|bao nhieu)\b/',preg_replace('/\bkhong day\b/','',$n)))return null;
     $method=bh_agent_method($n);
     $purchase=$method!==''&&preg_match('/\b(?:dat|mua|thanh toan)\b/',$n);
     $parts=preg_split('/\s+(?:va|cung voi|kem)\s+|[,;]\s*/',$n);
@@ -94,7 +94,7 @@ function bh_agent_multi_command(array $p,string $q,array $ctx,array &$state): ?a
             if($part==='')continue;
             if(preg_match('/^(?:(?:dat hang|thanh toan)\s+)?(?:cod|vietqr|chuyen khoan|tien mat|khi nhan hang)(?:\s+luon)?$/',$part))continue;
             $cards=bh_agent_resolve($part,$catalog,$state,$ctx);
-            if(!$cards&&$items&&preg_match('/^(?:(?:them|lay) )?(?:(?:\d+|mot|hai|ba|bon|nam) (?:cai|chiec) )?(?:ban )?(?:128gb|256gb|512gb|1tb)(?: (?:nhe|luon))?$/',$part)){
+            if(!$cards&&$items&&preg_match('/^(?:(?:them|lay) )?(?:(?:\d+|mot|hai|ba|bon|nam) (?:cai|chiec) )?(?:ban )?(?:128gb|256gb|512gb|1tb)(?: vao gio(?: hang)?)?(?: (?:nhe|nha|luon))?$/',$part)){
                 $lastId=$items[array_key_last($items)]['id'];
                 $cards=array_values(array_filter($catalog,static fn($c)=>(int)$c['id']===$lastId));
             }
@@ -138,7 +138,7 @@ function bh_admin_agent_command(array $p,string $q,array &$state): ?array {
     bh_admin_agent_authorize($p);$n=bh_chat_norm($q);
     if(preg_match('/\b(?:khong|dung (?:xac nhan|giao|huy|doi|nhap|an)|chua muon|neu|vi du|gia su)\b/',$n))return null;
     if(preg_match('/^(?:liet ke|xem|tim|danh sach)\s+(?:cac\s+)?don\b/',$n)){
-        $status=str_contains($n,'chua thanh toan')?'UNPAID':(str_contains($n,'cho xac nhan')?'PENDING':(str_contains($n,'dang giao')?'SHIPPING':''));
+        $status=str_contains($n,'chua thanh toan')?'UNPAID':(preg_match('/\b(?:cho xac nhan|cho xu ly|chua xu ly)\b/',$n)?'PENDING':(str_contains($n,'dang giao')?'SHIPPING':''));
         $filter=match($status){'UNPAID'=>"payment_status='UNPAID' AND order_status<>'CANCELLED'",'PENDING'=>"order_status='PENDING'",'SHIPPING'=>"order_status='SHIPPING'",default=>'1=1'};
         $orders=rows("SELECT id,order_code,total_amount,order_status,payment_status FROM tbl_orders WHERE ".$filter." ORDER BY id DESC LIMIT 10");
         return bh_agent_reply($orders?implode("\n",array_map(static fn($o)=>$o['order_code'].' · '.order_status_label($o['order_status']).' · '.money((int)$o['total_amount']).' · '.$o['payment_status'],$orders)):'Không tìm thấy đơn.', ['links'=>[['label'=>'Quản lý đơn hàng','url'=>admin_to('orders')]]]);
@@ -163,11 +163,14 @@ function bh_admin_agent_command(array $p,string $q,array &$state): ?array {
         return bh_admin_agent_preview($p,$state,'admin_order',['id'=>(int)$order['id'],'next'=>$next,'options'=>$opts],
             'Đơn '.$order['order_code'].' · '.money((int)$order['total_amount'])."\n".order_status_label($order['order_status']).' → '.order_status_label($next).(isset($opts['cancel_reason'])?"\nLý do: ".$opts['cancel_reason']:'')."\nThao tác không xác nhận đã thu tiền.");
     }
-    if(preg_match('/^(?:nhap them|giam ton|doi gia|an san pham|hien san pham)\b/',$n)){
+    if(preg_match('/^(?:nhap them|tang ton|giam ton|doi gia|an san pham|hien san pham|mo ban(?: lai)?(?: san pham)?)\b/',$n)){
         if(!preg_match('/\b(?:id|ma san pham)\s*(\d+)\b/',$n,$m))throw new DomainException('Ghi ID sản phẩm chính xác, ví dụ: Nhập thêm 5 cái ID 12.');
         $product=bh_admin_agent_product((int)$m[1]);$id=(int)$product['id_sanpham'];$name=$product['tensanpham'];
-        if(preg_match('/^(nhap them|giam ton)\s+(\d+)\b/',$n,$v)){
-            $delta=(int)$v[2]*($v[1]==='giam ton'?-1:1);$before=(int)$product['soluong'];
+        if(preg_match('/^(nhap them|tang ton(?: kho)?|giam ton(?: kho)?)\b/',$n,$op)){
+            $qty=bh_agent_quantity($n);
+            if($qty===null&&preg_match('/^(?:nhap them|tang ton(?: kho)?|giam ton(?: kho)?)\s+(\d+)\b/',$n,$v))$qty=(int)$v[1];
+            if($qty===null||$qty<1)throw new DomainException('Ghi số lượng cần tăng hoặc giảm tồn kho, ví dụ: Giảm tồn kho 2 cái ID 12.');
+            $delta=$qty*(str_starts_with($op[1],'giam')?-1:1);$before=(int)$product['soluong'];
             if(!$delta||abs($delta)>1000000||$before+$delta<0)throw new DomainException('Số lượng điều chỉnh không hợp lệ.');
             return bh_admin_agent_preview($p,$state,'admin_stock',['id'=>$id,'delta'=>$delta,'before'=>$before],"Tồn kho ".$name." (#".$id.")\n".$before.' → '.($before+$delta));
         }
@@ -180,7 +183,7 @@ function bh_admin_agent_command(array $p,string $q,array &$state): ?array {
             $old=variant_price($product,$variant);
             return bh_admin_agent_preview($p,$state,'admin_price',['id'=>$id,'variant'=>$variant,'old'=>$old,'price'=>$price],"Đổi giá ".$name." · ".$variant."\n".money($old).' → '.money($price));
         }
-        $visible=str_starts_with($n,'hien')?1:0;
+        $visible=preg_match('/^(?:hien san pham|mo ban)/',$n)?1:0;
         return bh_admin_agent_preview($p,$state,'admin_visibility',['id'=>$id,'before'=>(int)$product['tinhtrang'],'visible'=>$visible],($visible?'Mở bán':'Ẩn khỏi cửa hàng').' '.$name.' (#'.$id.').');
     }
     if(preg_match('/^(?:phan hoi|tra loi)\s+(?:ticket|yeu cau)\s+(\d+)\b/',$n,$m)){

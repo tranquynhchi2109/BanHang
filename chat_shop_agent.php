@@ -229,7 +229,7 @@ function bh_agent_resolve(string $n,array $catalog,array $state,array $ctx): arr
         return isset($byId[$id])?[$byId[$id]]:[];
     }
     if($exact=bh_chat_named_products($n,$catalog))return $exact;
-    if (preg_match('/\b(?:san pham nay|cai nay|may nay|mau nay|con nay|vua gioi thieu|vua goi y|vua tu van)\b/',$n)) {
+    if (preg_match('/\b(?:san pham nay|cai nay|may nay|mau nay|con nay|vua gioi thieu|vua goi y|vua tu van|luc nay)\b/',$n)) {
         $ids=($ctx['page']??'')==='product'?[(int)($ctx['product_id']??0)]:($state['agent_products']??[]);
         $cards=[];foreach ($ids as $id) if(isset($byId[(int)$id]))$cards[]=$byId[(int)$id];
         return $cards;
@@ -254,17 +254,25 @@ function bh_agent_method(string $n): string {
 function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
     if (!bh_agent_allowed($p) || bh_chat_sensitive($q) || bh_chat_guard($q) || mb_strlen($q)>1000) return null;
     $n=bh_chat_norm($q);
+    $followText=trim(preg_replace('/\s+/',' ',str_replace([',','.'],' ',$n)));
     $follow=$state['agent_followup']??null;
     unset($state['agent_followup']);
+    if(preg_match('/^(?:thoi )?(?:khong mua nua|khong dat nua|huy ban nhap|bo qua|thoi)$/',$followText)){
+        unset($state['agent_pending']);
+        return bh_agent_reply('Mình đã bỏ bản nháp. Giỏ và đơn hàng chưa thay đổi.');
+    }
     if(is_array($follow)&&($follow['expires']??0)>=time()){
-        if($follow['type']==='choose_variant'&&preg_match('/^(?:(?:lay|chon|doi sang|thoi doi sang) )?(?:ban )?(128gb|256gb|512gb|1tb)(?: (?:nhe|luon))?$/',$n,$v)){
+        if($follow['type']==='choose_variant'&&preg_match('/^(?:(?:lay|chon|doi sang|thoi doi sang) )?(?:ban )?(128gb|256gb|512gb|1tb)(?: (?:nhe|nha|luon))?$/',$followText,$v)){
             $variant=strtoupper($v[1]);
             if(!empty($follow['buy_now'])&&$p['role']==='customer'){
                 $product=bh_agent_product($follow['id']);
                 $variant=bh_agent_variant($product,$variant);
                 return bh_agent_checkout($p,$state,$follow['method'],[cart_key($follow['id'],$variant)=>$follow['qty']]);
             }
-            return bh_agent_prepare_cart($p,$state,'add',$follow['id'],$variant,$follow['qty']);
+            $reply=bh_agent_prepare_cart($p,$state,'add',$follow['id'],$variant,$follow['qty']);
+            // A further capacity correction replaces this preview, never adds twice.
+            $follow['expires']=time()+300;$state['agent_followup']=$follow;
+            return $reply;
         }
         if($follow['type']==='checkout_method'&&preg_match('/^(?:cod|vietqr|chuyen khoan|bank|tien mat|khi nhan hang)$/',$n))return bh_agent_checkout($p,$state,bh_agent_method($n),$follow['selected']??null);
         if($follow['type']==='cancel_reason'&&preg_match('/^(?:ly do|vi)\b/',$n)){
@@ -272,7 +280,7 @@ function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
             return bh_agent_prepare_order($p,$state,'cancel',bh_agent_order($p,$follow['code'],false),$reason);
         }
     }
-    if(preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay|muon)\s+)*(?:mua lai|dat lai)\s+don\b/',$n)){
+    if(preg_match('/^(?:(?:toi|minh|tao|cho minh|cho tao|giup minh|giup tao|hay|muon)\s+)*(?:mua lai|dat lai)\s+don\b/',$n)){
         $code='';if(preg_match('/\bBH[A-Z0-9]{8,22}\b/i',$q,$m))$code=strtoupper($m[0]);
         elseif(($ctx['page']??'')==='order'&&preg_match('/\bdon nay\b/',$n))$code=(string)($ctx['code']??'');
         return bh_agent_reorder($p,$state,bh_agent_order($p,$code,(bool)preg_match('/\b(?:gan nhat|moi nhat|vua dat)\b/',$n)));
@@ -295,12 +303,12 @@ function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
         if (preg_match('/\bdoi\b/',$n)) return bh_agent_prepare_order($p,$state,'change',$o,$method);
         return bh_agent_prepare_order($p,$state,'report',$o);
     }
-    if (preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay|muon)\s+)*(?:dat hang|dat het gio hang|thanh toan gio hang|dat don)\b/',$n)) {
+    if (preg_match('/^(?:(?:toi|minh|tao|cho minh|cho tao|giup minh|giup tao|hay|muon)\s+)*(?:dat hang|dat het gio hang|thanh toan gio hang|dat don)\b/',$n)) {
         if (preg_match('/\b(?:them|bo|xoa|tang|giam)\b/',$n)) return bh_agent_reply('Mình xử lý từng bước nhé: cập nhật giỏ trước, sau đó đặt hàng.');
         return bh_agent_checkout($p,$state,$method);
     }
     $mode='';
-    if (preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay|muon)\s+)*(?:them|lay|mua ngay|chot)\b/',$n) && preg_match('/\b(?:gio|lay|mua ngay|chot)\b/',$n)) $mode='add';
+    if (preg_match('/^(?:(?:toi|minh|tao|cho minh|cho tao|giup minh|giup tao|hay|muon)\s+)*(?:them|lay|mua them|mua ngay|chot)\b/',$n) && preg_match('/\b(?:gio|lay|mua them|mua ngay|chot)\b/',$n)) $mode='add';
     elseif(preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay)\s+)*(?:xoa|bo)\b/',$n) && (str_contains($n,'gio')||preg_match('/\bra\b/',$n))) $mode='remove';
     elseif(preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay)\s+)*(?:cap nhat|doi|tang|giam|sua)\b/',$n) && preg_match('/\b(?:so luong|gio hang|len|xuong)\b/',$n)) $mode='set';
     if ($mode==='') {
@@ -350,7 +358,7 @@ function bh_agent_confirm(array $p,array &$state,string $token,bool $ack): array
     if (!$pending || $pending['principal']!==$p || !hash_equals($pending['token'],$token) || $pending['expires']<time()) throw new DomainException('Bản xác nhận đã hết hạn hoặc bị thay thế. Bạn tạo lại yêu cầu nhé.');
     if ($pending['ack']!=='' && !$ack) throw new DomainException('Bạn cần tích vào ô xác nhận trước.');
     $d=$pending['data'];$type=$pending['type'];
-    unset($state['agent_pending']);
+    unset($state['agent_pending'],$state['agent_followup']);
     if ($type==='cart_line') {
         $cart=$_SESSION['cart']??[];
         if(bh_agent_cart_signature($cart)!==$d['before']||!array_key_exists($d['key'],$cart))throw new DomainException('Giỏ hàng đã thay đổi. Vui lòng tạo lại yêu cầu.');

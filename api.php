@@ -62,7 +62,7 @@ try {
                 try {
                     if($op==='agent_discard'){
                         $t=$_POST['token']??'';
-                        if(is_string($t)&&isset($state['agent_pending']['token'])&&hash_equals($state['agent_pending']['token'],$t))unset($state['agent_pending']);
+                        if(is_string($t)&&isset($state['agent_pending']['token'])&&hash_equals($state['agent_pending']['token'],$t))unset($state['agent_pending'],$state['agent_followup']);
                         $reply=bh_agent_reply('Đã bỏ bản xác nhận. Không thực hiện thay đổi.');
                     }elseif($op==='agent_confirm'){
                         $t=$_POST['token']??'';
