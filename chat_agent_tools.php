@@ -10,10 +10,10 @@ function bh_agent_batch(array $p,array &$state,array $items,string $method=''): 
         $product=bh_agent_product($i['id']);$v=bh_agent_variant($product,$i['variant']);$key=cart_key($i['id'],$v);
         $next[$key]=($next[$key]??0)+$i['qty'];$chosen[$key]=($chosen[$key]??0)+$i['qty'];
     }
+    if($method!==''&&$p['role']==='customer')return bh_agent_checkout($p,$state,$method,$chosen);
     $preview=bh_agent_cart_lines($next);
-    if($method!=='')return bh_agent_checkout($p,$state,$method,$chosen);
     return bh_agent_preview($p,$state,'cart',['before'=>bh_agent_cart_signature($cart),'next'=>$next,'preview'=>$preview],
-        "Thêm nhiều sản phẩm (chưa đặt đơn):\n".bh_agent_cart_text(bh_agent_cart_lines($chosen))."\nGiỏ hàng sau xác nhận:\n".bh_agent_cart_text($preview));
+        ($method!==''&&$p['role']==='guest'?"Bạn cần đăng nhập để đặt hàng. Có thể thêm các sản phẩm vào giỏ trước.\n":"Thêm nhiều sản phẩm (chưa đặt đơn):\n").bh_agent_cart_text(bh_agent_cart_lines($chosen))."\nGiỏ hàng sau xác nhận:\n".bh_agent_cart_text($preview));
 }
 
 /** Only pass public shopping phrases and bounded catalog candidates to AI. */
@@ -57,9 +57,12 @@ function bh_agent_tool_plan(array $p,string $q,array $ctx,array $state,?callable
 }
 
 function bh_agent_parse_tool(mixed $result,array $ids): ?array {
+    if(!is_array($result))return null;
     $calls=$result['choices'][0]['message']['tool_calls']??$result['result']['tool_calls']??null;
     if(!is_array($calls)||count($calls)!==1)return null;
+    if(!isset($calls[0])||!is_array($calls[0]))return null;
     $f=$calls[0]['function']??$calls[0];
+    if(!is_array($f))return null;
     if(($f['name']??'')!=='prepare_cart_batch')return null;
     $args=$f['arguments']??null;
     if(is_string($args))$args=json_decode($args,true,16);
@@ -85,7 +88,7 @@ function bh_agent_multi_command(array $p,string $q,array $ctx,array &$state): ?a
         foreach($parts as $part){
             $part=trim($part);
             if($part==='')continue;
-            if(preg_match('/^(?:dat hang|thanh toan|cod|vietqr|chuyen khoan)\b/',$part))continue;
+            if(preg_match('/^(?:(?:dat hang|thanh toan)\s+)?(?:cod|vietqr|chuyen khoan|tien mat|khi nhan hang)(?:\s+luon)?$/',$part))continue;
             $cards=bh_agent_resolve($part,$catalog,$state,$ctx);
             if(count($cards)!==1){$resolved=false;break;}
             $qty=1;
@@ -128,7 +131,7 @@ function bh_admin_agent_product(int $id,bool $lock=false): array {
 function bh_admin_agent_command(array $p,string $q,array &$state): ?array {
     if(($p['role']??'')!=='admin'||bh_chat_sensitive($q)||bh_chat_guard($q)||mb_strlen($q)>1000)return null;
     bh_admin_agent_authorize($p);$n=bh_chat_norm($q);
-    if(preg_match('/\b(?:khong|dung|chua muon|neu|vi du|gia su)\b/',$n))return null;
+    if(preg_match('/\b(?:khong|dung (?:xac nhan|giao|huy|doi|nhap|an)|chua muon|neu|vi du|gia su)\b/',$n))return null;
     if(preg_match('/^(?:liet ke|xem|tim|danh sach)\s+(?:cac\s+)?don\b/',$n)){
         $status=str_contains($n,'chua thanh toan')?'UNPAID':(str_contains($n,'cho xac nhan')?'PENDING':(str_contains($n,'dang giao')?'SHIPPING':''));
         $filter=match($status){'UNPAID'=>"payment_status='UNPAID' AND order_status<>'CANCELLED'",'PENDING'=>"order_status='PENDING'",'SHIPPING'=>"order_status='SHIPPING'",default=>'1=1'};

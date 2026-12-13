@@ -9,7 +9,7 @@ function agent_ok(bool $ok,string $name):void {if(!$ok)throw new RuntimeExceptio
 function agent_refuses(callable $f,string $name):void {try{$f();}catch(DomainException $e){agent_ok(true,$name);return;}throw new RuntimeException('FAILED: allowed '.$name);}
 
 if(PHP_SAPI!=='cli'||getenv('BANHANG_TEST_MODE')!=='1'||!preg_match('/_(test|testing|ci)$/',getenv('DB_NAME')?:''))throw new RuntimeException('Isolated database required.');
-$tag=bin2hex(random_bytes(5));$cat=0;$pid=0;$uid=0;$orderId=0;$original=$_SESSION;
+$tag=bin2hex(random_bytes(5));$cat=0;$pid=0;$uid=0;$orderId=0;$adminId=0;$pid2=0;$original=$_SESSION;
 try{
     run('INSERT INTO tbl_danhmuc(tendanhmuc,thutu) VALUES (?,999)',['Laptop Agent '.$tag]);
     $cat=(int)db()->lastInsertId();
@@ -84,6 +84,35 @@ try{
     agent_ok(bh_agent_parse_tool($tool,[$pid+1])===null,'tool hallucinated ID rejected');
     agent_ok(bh_agent_public_phrase('Mua điện thoại giao về địa chỉ của tôi')===null,'private request excluded from AI');
     agent_refuses(fn()=>bh_admin_agent_authorize($p),'customer cannot authorize admin agent');
+    run('INSERT INTO tbl_sanpham(tensanpham,masp,giasp,soluong,hinhanh,tomtat,noidung,tinhtrang,id_danhmuc) VALUES (?,?,500000,5,?,?,?,1,?)',['Agent Accessory '.$tag,'AGENT2-'.$tag,'ip15.jpg','','',$cat]);
+    $pid2=(int)db()->lastInsertId();
+    $r=bh_agent_batch($p,$s,[['id'=>$pid,'variant'=>'BASE','qty'=>1],['id'=>$pid2,'variant'=>'BASE','qty'=>2]],'COD');
+    $saved=$_SESSION['cart'];
+    bh_agent_confirm($p,$s,$r['agent_confirmation']['token'],true);
+    agent_ok($_SESSION['cart']===$saved,'direct multiple purchase preserves previous cart');
+    $multi=row('SELECT * FROM tbl_orders WHERE user_id=? ORDER BY id DESC LIMIT 1',[$uid]);
+    agent_ok((int)$multi['total_amount']===2600000,'multi-item checkout exact total');
+    agent_ok((int)row('SELECT COUNT(*) AS n FROM tbl_order_items WHERE order_id=?',[$multi['id']])['n']===2,'two order lines persisted');
+    run('INSERT INTO tbl_admin(username,password,admin_status) VALUES (?,?,1)',['agent-'.$tag,password_hash('Admin-test12345!',PASSWORD_DEFAULT)]);
+    $adminId=(int)db()->lastInsertId();
+    $_SESSION['admin_id']=$adminId;unset($_SESSION['admin_credential_stamp']);
+    $admin=bh_chat_principal('admin');$adminState=[];
+    $stockBefore=(int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['soluong'];
+    $r=bh_admin_agent_command($admin,'Nhập thêm 2 cái ID '.$pid,$adminState);$token=$r['agent_confirmation']['token'];
+    agent_ok((int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['soluong']===$stockBefore,'admin stock preview no mutation');
+    agent_refuses(fn()=>bh_admin_agent_confirm($admin,$adminState,$token,false),'admin acknowledgement required');
+    bh_admin_agent_confirm($admin,$adminState,$token,true);bh_admin_agent_confirm($admin,$adminState,$token,true);
+    agent_ok((int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['soluong']===$stockBefore+2,'admin stock adjusts once');
+    $r=bh_admin_agent_command($admin,'Đổi giá ID '.$pid.' thành 1700000',$adminState);
+    bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
+    agent_ok((int)row('SELECT giasp FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['giasp']===1700000,'admin price updates');
+    $r=bh_admin_agent_command($admin,'Ẩn sản phẩm ID '.$pid,$adminState);
+    bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
+    agent_ok((int)row('SELECT tinhtrang FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['tinhtrang']===0,'admin hide');
+    $r=bh_admin_agent_command($admin,'Xác nhận đơn '.$multi['order_code'],$adminState);
+    bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
+    agent_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$multi['id']])['order_status']==='CONFIRMED','admin order confirmed');
+    agent_ok(row('SELECT payment_status FROM tbl_orders WHERE id=?',[$multi['id']])['payment_status']==='UNPAID','admin order confirmation not payment confirmation');
     $catalog=[['id'=>1,'name'=>'Samsung Galaxy A16'],['id'=>2,'name'=>'Samsung Galaxy A36']];
     agent_ok(bh_agent_resolve('lay cai thu hai',$catalog,['agent_products'=>[1,2]],[])[0]['id']===2,'ordinal context');
     agent_ok(count(bh_agent_resolve('them samsung galaxy a16 va samsung galaxy a36',$catalog,[],[]))===2,'ambiguous multiple models not silently selected');
@@ -91,11 +120,13 @@ try{
     if($uid){
         run('DELETE FROM tbl_email_outbox WHERE user_id=?',[$uid]);
         run('DELETE FROM tbl_notifications WHERE user_id=?',[$uid]);
-        run('DELETE FROM tbl_inventory_movements WHERE product_id=?',[$pid]);
+        run('DELETE FROM tbl_inventory_movements WHERE product_id IN (?,?)',[$pid,$pid2]);
         run('DELETE FROM tbl_orders WHERE user_id=?',[$uid]);
         run('DELETE FROM tbl_dangky WHERE id_dangky=?',[$uid]);
     }
     if($pid)run('DELETE FROM tbl_sanpham WHERE id_sanpham=?',[$pid]);
+    if($pid2)run('DELETE FROM tbl_sanpham WHERE id_sanpham=?',[$pid2]);
+    if($adminId)run('DELETE FROM tbl_admin WHERE id_admin=?',[$adminId]);
     if($cat)run('DELETE FROM tbl_danhmuc WHERE id_danhmuc=?',[$cat]);
     $_SESSION=$original;
 }
