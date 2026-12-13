@@ -245,6 +245,10 @@ function bh_agent_quantity(string $n): ?int {
     return ['mot'=>1,'hai'=>2,'ba'=>3,'bon'=>4,'tu'=>4,'nam'=>5,'sau'=>6,'bay'=>7,'tam'=>8,'chin'=>9,'muoi'=>10][$m[1]]??(int)$m[1];
 }
 
+function bh_agent_quantity_reference(string $n): bool {
+    return (bool)preg_match('/^(?:lay|them)(?: cho (?:toi|minh|tao))?\s+(?:\d+|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi)\s+(?:cai|chiec)(?:\s+(?:luon|nhe|nha))?$/',$n);
+}
+
 function bh_agent_method(string $n): string {
     $cod=(bool)preg_match('/\b(?:cod|khi nhan hang|tien mat)\b/',$n);
     $bank=(bool)preg_match('/\b(?:vietqr|chuyen khoan|bank)\b/',$n);
@@ -326,8 +330,9 @@ function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
     $qty=bh_agent_quantity($n)??($mode==='add'?1:0);
     if ($mode==='set' && $qty===0) throw new DomainException('Bạn ghi số lượng mới từ 1–20 nhé.');
     if(!$cards && $mode==='set' && count($_SESSION['cart']??[])===1 && preg_match('/^(?:tang|giam|cap nhat|sua)\s+(?:so luong\s+)?(?:len|xuong|thanh)?/',$n))$cards=$catalog;
-    if(!$cards&&$mode==='add'&&preg_match('/^(?:lay|them)\s+(?:\d+|mot|hai|ba|bon|nam)\s+(?:cai|chiec)(?:\s+luon)?$/',$n)){
-        $id=(int)($state['last_product_id']??0);
+    if(!$cards&&$mode==='add'&&bh_agent_quantity_reference($n)){
+        $recent=$state['agent_products']??[];
+        $id=($ctx['page']??'')==='product'?(int)($ctx['product_id']??0):(count($recent)===1?(int)$recent[0]:0);
         $cards=array_values(array_filter($catalog,static fn($c)=>(int)$c['id']===$id));
     }
     if (count($cards)!==1) {

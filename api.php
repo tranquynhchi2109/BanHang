@@ -106,13 +106,15 @@ try {
                 try{
                     $reply=$p['role']==='admin'?(bh_admin_agent_command($p,$q,$state)??bh_chat_answer($p,$q,$ctx)):(bh_agent_multi_command($p,$q,$ctx,$state)??bh_agent_command($p,$q,$ctx,$state)??bh_chat_answer($p,$q,$ctx));
                 }catch(DomainException $e){$reply=bh_agent_reply($e->getMessage());}
-                if(!empty($reply['products']))$state['agent_products']=array_map('intval',array_column($reply['products'],'id'));
+                if(!empty($reply['products'])){
+                    $state['agent_products']=array_map('intval',array_column($reply['products'],'id'));
+                    $state['last_product_id']=count($state['agent_products'])===1?$state['agent_products'][0]:0;
+                }
                 // Proposals can include delivery details and single-use tokens; never persist them in chat history.
                 if(isset($reply['agent_confirmation'])||isset($reply['agent_cart_lines'])){
                     $_SESSION['bh_chat'][$key]=$state;
                     json_out(['ok'=>true,'reply'=>$reply]);
                 }
-                if(in_array($reply['source']??'',['ai','catalog','shopping_agent'],true)&&count($reply['products']??[])===1)$state['last_product_id']=(int)$reply['products'][0]['id'];
                 $safeQ=bh_chat_sensitive($q)||bh_chat_guard($q)?'[Nội dung không được lưu]':mb_substr($q,0,1000);
                 $state['history'][]=['q'=>$safeQ,'reply'=>$reply];
                 $state['history']=array_slice($state['history'],-12);

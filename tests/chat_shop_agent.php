@@ -38,6 +38,14 @@ try{
     unset($s['agent_pending']);
     agent_ok(bh_agent_quantity('lay cai thu hai')===null,'ordinal is not quantity');
     agent_ok(bh_agent_quantity('lay hai cai luon')===2,'Vietnamese word quantity');
+    $s['agent_products']=[$pid];
+    $s['last_product_id']=$pid;
+    agent_ok(bh_agent_multi_command($p,'Lấy hai cái luôn',['allow_ai'=>true],$s)===null,'context quantity never routed to AI');
+    $r=bh_agent_command($p,'Lấy hai cái luôn',[],$s);
+    agent_ok(isset($r['agent_confirmation'])&&$s['agent_pending']['data']['next'][$k]===4,'two of last product preview exact quantity');
+    unset($s['agent_pending'],$s['agent_products'],$s['last_product_id']);
+    agent_ok(!isset(bh_agent_command($p,'Lấy hai cái luôn',[],$s)['agent_confirmation']),'no context must not guess product');
+
     $r=bh_agent_command($p,'Chốt con này đi',[], $s);
     agent_ok(is_array($r)&&!isset($r['agent_confirmation']),'ambiguous context does not mutate');
 
@@ -101,6 +109,12 @@ try{
     agent_ok($_SESSION['cart']===$saved,'direct multiple purchase preserves previous cart');
     $multi=row('SELECT * FROM tbl_orders WHERE user_id=? ORDER BY id DESC LIMIT 1',[$uid]);
     agent_ok((int)$multi['total_amount']===2600000,'multi-item checkout exact total');
+    $s['agent_products']=[$pid,$pid2];$s['last_product_id']=$pid;
+    agent_ok(!isset(bh_agent_command($p,'Lấy hai cái luôn',[],$s)['agent_confirmation']),'ambiguous latest list must not use stale single product');
+    $r=bh_agent_multi_command($guest,'Lấy cả hai cái rồi đặt COD luôn',[],$s);
+    agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'Bạn cần đăng nhập'),'both recent products in one confirmed guest cart preview');
+    unset($s['agent_pending'],$s['agent_products'],$s['last_product_id']);
+
     agent_ok((int)row('SELECT COUNT(*) AS n FROM tbl_order_items WHERE order_id=?',[$multi['id']])['n']===2,'two order lines persisted');
     run('INSERT INTO tbl_admin(username,password,admin_status) VALUES (?,?,1)',['agent-'.$tag,password_hash('Admin-test12345!',PASSWORD_DEFAULT)]);
     $adminId=(int)db()->lastInsertId();

@@ -83,7 +83,18 @@ function bh_agent_multi_command(array $p,string $q,array $ctx,array &$state): ?a
     $n=bh_chat_norm($q);
     if(!preg_match('/^(?:(?:toi|minh|tao|cho minh|cho tao|giup minh|giup tao|hay|muon|toi muon|minh muon)\s+)*(?:them|lay|mua(?: ngay)?|dat mua)\b/',$n))return null;
     if(preg_match('/\b(?:khong|dung|chua|neu|vi du|gia su|co the|nen mua|huy|xoa|doi|so sanh|tu van|mua lai|dat lai|bao nhieu)\b/',preg_replace('/\bkhong day\b/','',$n)))return null;
+    // Conversational references belong to the trusted local list, not model guessing.
+    if(bh_agent_quantity_reference($n)||preg_match('/\b(?:cai|mau|san pham|may|con)\s+(?:thu|so)\s*(?:\d+|nhat|hai|ba|tu|nam)\b/',$n))return null;
     $method=bh_agent_method($n);
+    if(preg_match('/^(?:lay|them|mua)(?: cho (?:toi|minh|tao))? ca hai(?: cai| san pham)?(?: roi (?:dat|thanh toan) (?:cod|vietqr|chuyen khoan)(?: luon)?)?$/',$n)){
+        $ids=array_values(array_unique(array_map('intval',$state['agent_products']??[])));
+        if(count($ids)!==2)return bh_agent_reply('Bạn chọn rõ hai sản phẩm trong danh sách để mình chuẩn bị nhé.');
+        $catalog=bh_chat_catalog();$cards=array_values(array_filter($catalog,static fn($c)=>in_array((int)$c['id'],$ids,true)));
+        if(count($cards)!==2)return bh_agent_reply('Một sản phẩm không còn mở bán. Bạn chọn lại nhé.');
+        $items=array_map(static fn($c)=>['id'=>(int)$c['id'],'variant'=>'','qty'=>1],$cards);
+        try{return bh_agent_batch($p,$state,$items,$method);}
+        catch(DomainException $e){return bh_agent_reply($e->getMessage()."\nBạn chọn dung lượng cho từng mẫu nhé.",['products'=>$cards]);}
+    }
     $purchase=$method!==''&&preg_match('/\b(?:dat|mua|thanh toan)\b/',$n);
     $parts=preg_split('/\s+(?:va|cung voi|kem)\s+|[,;]\s*/',$n);
     if(count($parts)>8)return bh_agent_reply('Mỗi yêu cầu tối đa 8 dòng sản phẩm.');
