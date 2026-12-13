@@ -205,10 +205,15 @@ flowchart TD
     CONSENT -->|"Có"| RANK["Tìm, lọc và chọn ngữ cảnh sản phẩm"]
     DB --> RANK
     RANK --> AI["Cloudflare Workers AI · Llama 3.3 70B Fast"]
-    AI --> VALID["Kiểm tra JSON, ID sản phẩm và giá"]
-    VALID -->|"Hợp lệ"| OUT["Phản hồi + thẻ sản phẩm nếu có"]
+    AI --> VALID["Kiểm tra JSON / tool_calls, whitelist, ID, giá và tồn"]
     VALID -->|"Không hợp lệ"| FAIL
-    LOCAL --> OUT
+    LOCAL --> PREVIEW{"Thao tác ghi?"}
+    VALID -->|"Hợp lệ"| PREVIEW
+    PREVIEW -->|Có| CONFIRM["Preview + token 5 phút + xác nhận"]
+    CONFIRM --> EXEC["Tái kiểm tra quyền, giá, tồn; transaction"]
+    EXEC --> DB
+    EXEC --> OUT
+    PREVIEW -->|Đọc| OUT["Phản hồi + thẻ sản phẩm nếu có"]
     FAIL --> UI
     OUT --> UI
 ```
@@ -219,20 +224,22 @@ flowchart TD
 | --- | :---: | :---: | :---: |
 | Tư vấn mua sắm / kiến thức công nghệ công khai | ✅ | ✅ | ✅ |
 | Hướng dẫn COD, VietQR và tài khoản | ✅ | ✅ | ✅ |
-| Tra cứu đơn hàng, giỏ, thông báo của chính mình | 🔒 | ✅ | — |
+| Tư vấn, giỏ phiên, thêm/sửa/xóa qua bản xem trước | ✅ | ✅ | — |
+| Tra cứu đơn, thông báo, mua lại và đặt COD/BANK qua xác nhận | 🔒 | ✅ | — |
 | Tạo ticket, đọc và gửi tiếp nội dung hỗ trợ cá nhân | 🔒 | ✅ | — |
 | Xem doanh thu, thống kê, tồn kho, đơn BANK quá hạn | ❌ | ❌ | ✅ |
 | Quản lý và phản hồi ticket trong khu vực quản trị | ❌ | ❌ | ✅ |
+| Điều chỉnh giá/tồn/trạng thái bán, trạng thái đơn qua AI Admin sau xác nhận | ❌ | ❌ | ✅ |
 | AI tự hủy đơn, hoàn tiền, thanh toán, sửa DB hoặc chạy SQL | ❌ | ❌ | ❌ |
 
-🔒 Yêu cầu đăng nhập. Vai trò được xác định theo session PHP và khu vực (`shop` / `admin`), không tin vai trò do client hay mô hình khai báo. Admin tra cứu doanh thu hôm nay, kỳ 7 ngày/30 ngày/12 tháng, so sánh hai kỳ 7 ngày, tồn thấp (≤5), hết hàng, top 5 sản phẩm đã giao và đã thanh toán trong 30 ngày, tổng tài khoản và tình trạng đối soát/CSKH. Các thao tác quản trị thực tế vẫn thực hiện trong giao diện nghiệp vụ.
+🔒 Yêu cầu đăng nhập. Vai trò được xác định theo session PHP và khu vực (`shop` / `admin`), không tin vai trò do client hay mô hình khai báo. Admin tra cứu doanh thu hôm nay, kỳ 7 ngày/30 ngày/12 tháng, so sánh hai kỳ 7 ngày, tồn thấp (≤5), hết hàng, top 5 sản phẩm đã giao và đã thanh toán trong 30 ngày, tổng tài khoản và tình trạng đối soát/CSKH. AI Admin có thể chuẩn bị thao tác nghiệp vụ được hỗ trợ trong chat; xác nhận quản trị, quyền và điều kiện trạng thái do PHP kiểm tra lại. Đối soát tiền thực nhận vẫn thực hiện thủ công trong giao diện nghiệp vụ.
 
 ### Tư vấn có dữ liệu và ngữ cảnh
 
 - Hỗ trợ câu hỏi theo ngân sách, thương hiệu, loại thiết bị, CPU, dung lượng và nhu cầu sử dụng; hỗ trợ câu hỏi tiếp nối hoặc tham chiếu sản phẩm đang xem.
 - Backend dùng chuẩn hóa tiếng Việt, truy xuất danh mục, xếp hạng theo mức độ phù hợp; các truy vấn giá cực trị đủ điều kiện có ID bắt buộc tính từ dữ liệu cục bộ, bao gồm giá biến thể phù hợp và loại hàng hết kho.
 - AI chỉ nhận câu hỏi công khai đủ điều kiện, các trường sản phẩm đã chọn và ngữ cảnh công khai gần nhất. Không gửi bản ghi đơn hàng, khách hàng, giỏ, báo cáo quản trị, dữ liệu thanh toán hoặc lịch sử CSKH.
-- Kết quả yêu cầu JSON dạng `{"answer":"...","product_ids":[1,2]}`; backend xác thực ID trong danh mục đã gửi, kiểm tra giá VND được nêu rõ theo giá công bố của các sản phẩm được chọn. Thẻ sản phẩm dùng dữ liệu backend, không lấy ảnh/URL/giá do AI tự tạo.
+- Luồng tư vấn văn bản yêu cầu JSON dạng `{"answer":"...","product_ids":[1,2]}`; backend xác thực ID trong danh mục đã gửi, kiểm tra giá VND được nêu rõ theo giá công bố của các sản phẩm được chọn. Thẻ sản phẩm dùng dữ liệu backend, không lấy ảnh/URL/giá do AI tự tạo.
 - Không sử dụng tư vấn sản phẩm dựng sẵn thay cho AI khi lỗi. Hiển thị trạng thái không khả dụng nếu chưa đồng ý, chưa cấu hình, quá hạn mức hoặc câu trả lời không hợp lệ. Hướng dẫn nghiệp vụ nội bộ vẫn hoạt động độc lập.
 - Giao diện có nút nổi, thu nhỏ/mở, câu hỏi gợi ý, trạng thái đang tư vấn, nhãn “Tư vấn AI”, thẻ sản phẩm nếu có ID hợp lệ, liên kết nội bộ và nút bắt đầu hội thoại mới.
 - Lịch sử tối đa 12 lượt trong session, không đồng bộ giữa thiết bị; đăng nhập/đăng xuất làm mới phạm vi phiên. Chỉ gửi tối đa 2 lượt AI công khai thành công gần nhất, không gửi lịch sử riêng tư. Lưu một ID tham chiếu khi phản hồi AI có đúng một sản phẩm.
@@ -407,7 +414,7 @@ CHAT_API_KEY=YOUR_WORKERS_AI_API_TOKEN
 CHAT_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast
 ```
 
-Thay placeholder bằng giá trị thật trong Railway; không ghi token vào README, log, ảnh chụp hoặc GitHub. API tương thích OpenAI Chat Completions; provider Cloudflare dùng JSON mode. Các endpoint HTTPS đáng tin cậy tương thích khác vẫn có thể cấu hình, nhưng không có fallback tự động. Hạn mức Cloudflare phụ thuộc gói/model, không cam kết miễn phí vô hạn.
+Thay placeholder bằng giá trị thật trong Railway; không ghi token vào README, log, ảnh chụp hoặc GitHub. API tương thích OpenAI Chat Completions; luồng tư vấn văn bản dùng JSON mode, luồng native Function Calling dùng schema và tool_calls với whitelist. Các endpoint HTTPS đáng tin cậy tương thích khác vẫn có thể cấu hình, nhưng không có fallback tự động. Hạn mức Cloudflare phụ thuộc gói/model, không cam kết miễn phí vô hạn.
 
 **Xác minh:** deploy → kiểm tra `SUCCESS` và SHA → mở chatbot → đồng ý sử dụng AI → hỏi câu công khai → kiểm tra phản hồi và nhãn AI → đối chiếu Railway Logs. Nếu không muốn gọi AI, đặt `CHAT_AI_ENABLED=0`; tra cứu nghiệp vụ và CSKH vẫn hoạt động. SMTP chỉ dùng khi đã cấu hình provider và worker định kỳ; không giả định email production đang hoạt động.
 
@@ -668,6 +675,7 @@ C:\xampp\php\php.exe tests\critical_hardening.php
 C:\xampp\php\php.exe tests\customer_order_actions.php
 C:\xampp\php\php.exe tests\support_requests.php
 C:\xampp\php\php.exe tests\chat_assistant.php
+C:\xampp\php\php.exe tests\chat_shop_agent.php
 C:\xampp\php\php.exe tests\catalog_copy.php
 C:\xampp\php\php.exe tests\http_smoke.php
 ```
@@ -729,11 +737,23 @@ Bạn có thể mở [Issue](https://github.com/tranquynhchi2109/BanHang/issues)
 - Khách đã đăng nhập có thể đặt hàng bằng thông tin nhận hàng đã lưu, hủy đơn kèm lý do, đổi thanh toán hoặc báo chuyển khoản (chỉ trong phạm vi đơn của mình).
 - Mỗi yêu cầu ghi dữ liệu có bản xem trước và token xác nhận riêng (5 phút). Không gửi dữ liệu cá nhân cho AI; không tin giá, ID người dùng hay vai trò do mô hình khai báo.
 - Dùng lại giao dịch đặt hàng, khóa tồn kho, kiểm tra giá từng dòng và mã đơn chống tạo trùng; xác nhận chuyển khoản thực nhận vẫn do quản trị viên đối soát thủ công.
-- Đây là bộ định tuyến câu lệnh tiếng Việt có giới hạn và UI xác nhận, không phải quyền gọi hàm tùy ý từ mô hình. Khi không rõ sản phẩm, yêu cầu người dùng chọn; thao tác quản trị vẫn đọc dữ liệu như trước.
+- Đây là bộ định tuyến câu lệnh tiếng Việt có giới hạn và UI xác nhận, không phải quyền gọi hàm tùy ý từ mô hình. Khi không rõ sản phẩm, yêu cầu người dùng chọn; thao tác quản trị có danh sách đọc/ghi giới hạn; ghi dữ liệu phải có preview và xác nhận quản trị.
 
 - Mua lại đơn cũ theo giá/tồn kho hiện tại; liệt kê sản phẩm không thể mua lại. Xem, sửa hoặc xóa từng dòng giỏ ngay trong chat, kể cả sản phẩm ngừng bán; hỗ trợ trả lời tiếp `COD`/`VietQR` và `Lý do: ...` trong 5 phút.
 
 ### Agent mở rộng
 - Nhiều dòng sản phẩm trong một yêu cầu: tên chính xác, số lượng, dung lượng, phân cách bằng dấu phẩy hoặc “và”. Ví dụ: `Lấy 2 cái [tên laptop] và 1 cái [tên tai nghe]`. Nếu yêu cầu mua/đặt kèm COD hoặc VietQR và xác định đủ sản phẩm, xem trước đơn riêng và giữ nguyên giỏ cũ.
-- Native Function Calling qua API tương thích OpenAI: chỉ tool `prepare_cart_batch`, chỉ dữ liệu sản phẩm công khai, giới hạn ID và số lượng, kiểm tra lại ở PHP, cần đồng ý AI. Không gửi dữ liệu quản trị hoặc giao hàng đến mô hình. Khi lỗi, không tự suy đoán thao tác.
+- Native Function Calling qua API tương thích OpenAI: registry gồm `prepare_cart_batch` và bảy công cụ đọc công khai `search_products`, `get_product_details`, `compare_products`, `filter_products`, `get_available_variants`, `check_product_stock`, `recommend_products`. Chỉ gửi dữ liệu sản phẩm công khai giới hạn, cần đồng ý AI; PHP kiểm tra tên tool, ID, schema, variant và qty. Không gửi dữ liệu quản trị hoặc giao hàng đến mô hình. Khi lỗi, không tự suy đoán thao tác.
 - Admin: `Liệt kê đơn chờ xác nhận`, `Liệt kê yêu cầu hỗ trợ`, `Xác nhận đơn BH...`, `Chuẩn bị đơn BH...`, `Giao đơn BH...`, `Hoàn thành đơn BH...`, `Hủy đơn BH... lý do: ...`, `Nhập thêm 5 cái ID 12`, `Giảm tồn 2 cái ID 12`, `Đổi giá ID 12 thành 4500000` (điện thoại thêm dung lượng), `Ẩn sản phẩm ID 12`, `Hiện sản phẩm ID 12`, `Phản hồi ticket 3: nội dung`. Mọi thay đổi cần xác nhận riêng và quyền admin. Không xác nhận thu tiền hoặc hoàn tiền qua AI.
+
+
+### Bản hoàn thiện AI Agent và tài liệu bảo vệ
+
+- Checkout Editor: sửa người nhận, điện thoại, địa chỉ, ghi chú, phương thức COD/BANK, dung lượng/số lượng và bỏ dòng ngay trong bản nháp. Backend tính lại giá/tồn và đổi token; chỉnh lựa chọn dòng có thể tạo đơn riêng, giữ giỏ cũ.
+- Multi-action có bản xem trước tổng hợp, xử lý tham chiếu sản phẩm và yêu cầu làm rõ khi mơ hồ. So sánh 2–4 mẫu từ dữ liệu danh mục; UI thẻ sản phẩm chọn phiên bản/số lượng.
+- Action History lưu metadata trong phiên, tối đa 30 thao tác; Smart Recovery kiểm tra lại trạng thái server trước khi thử lại. Không gửi dữ liệu riêng tư hoặc giao hàng tới AI; không xác nhận thu tiền qua chatbot.
+- Mô-đun: `api.php`, `chat_service.php`, `chat_agent_tools.php`, `chat_shop_agent.php`, `order_service.php`, `support_service.php`, `js/chat.js`, `css/chat.css`. Đây là mô-đun PHP thủ tục, không phải các class triển khai.
+- Schema chính `banhang.sql` có 25 bảng; tồn kho mức sản phẩm, giá theo biến thể. Giữ nguyên công nghệ và phạm vi đồ án.
+- Kiểm chứng ngày 13/12/2026: 116 PASS / 119 ca Agent, 0 FAIL, 2 BLOCKED, 1 NOT TESTED theo từng môi trường; 538 checkpoint PHP cô lập và 52 kiểm tra bổ sung (không cộng vào 119). Native API thật đã có log `prepare_cart_batch` và `search_products`. Sáu tool đọc khác chưa có log riêng; lỗi 429/500/timeout/JSON sai mới mô phỏng. Không khẳng định tất cả PASS ở production.
+- Tài liệu: [Ma trận Agent](docs/AI_AGENT_FINAL_TEST_MATRIX.csv), [Báo cáo nâng cấp](docs/AI_AGENT_FINAL_REPORT.md), [Tiến độ nộp](docs/FINAL_SUBMISSION_PROGRESS.md), [Báo cáo bàn giao](docs/FINAL_SUBMISSION_REPORT.md).
+- Các ca bị chặn: TC-049 (MySQL production private), TC-051 (full UI customer/admin production). TC-095 là NOT TESTED (lỗi upstream thật chưa kiểm thử). Chưa thử tải lớn, thiết bị điện thoại vật lý hay đối soát tự động. Không công bố mật khẩu, token hay dữ liệu người dùng.
