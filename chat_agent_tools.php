@@ -147,7 +147,14 @@ function bh_admin_agent_product(int $id,bool $lock=false): array {
 function bh_admin_agent_command(array $p,string $q,array &$state): ?array {
     if(($p['role']??'')!=='admin'||bh_chat_sensitive($q)||bh_chat_guard($q)||mb_strlen($q)>1000)return null;
     bh_admin_agent_authorize($p);$n=bh_chat_norm($q);
-    if(preg_match('/\b(?:khong|dung (?:xac nhan|giao|huy|doi|nhap|an)|chua muon|neu|vi du|gia su)\b/',$n))return null;
+    // Negation in a ticket reply or cancellation reason is payload, not a negated command.
+    // Only split the colon for commands that actually accept free-form text.
+    $commandText=$n;
+    if(preg_match('/^(?:phan hoi|tra loi)\s+(?:ticket|yeu cau)\s+\d+\b/',$n)
+        || (preg_match('/^huy don\b/',$n)&&preg_match('/(?:lý do|ly do)\s*:/iu',$q))){
+        $commandText=bh_chat_norm(explode(':',$q,2)[0]);
+    }
+    if(preg_match('/\b(?:khong|dung (?:xac nhan|giao|huy|doi|nhap|an)|chua muon|neu|vi du|gia su)\b/',$commandText))return null;
     if(preg_match('/^(?:liet ke|xem|tim|danh sach)\s+(?:cac\s+)?don\b/',$n)){
         $status=str_contains($n,'chua thanh toan')?'UNPAID':(preg_match('/\b(?:cho xac nhan|cho xu ly|chua xu ly)\b/',$n)?'PENDING':(str_contains($n,'dang giao')?'SHIPPING':''));
         $filter=match($status){'UNPAID'=>"payment_status='UNPAID' AND order_status<>'CANCELLED'",'PENDING'=>"order_status='PENDING'",'SHIPPING'=>"order_status='SHIPPING'",default=>'1=1'};

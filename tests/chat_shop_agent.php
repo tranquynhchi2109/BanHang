@@ -154,11 +154,21 @@ try{
         agent_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$multi['id']])['order_status']===$expected,'admin order '.$expected);
     }
     agent_ok(row('SELECT payment_status FROM tbl_orders WHERE id=?',[$multi['id']])['payment_status']==='UNPAID','admin fulfillment does not invent payment');
+    $cancelFixture=bh_agent_checkout($p,$s,'COD',[cart_key($pid2,'BASE')=>1]);
+    $cancelReply=bh_agent_confirm($p,$s,$cancelFixture['agent_confirmation']['token'],true);
+    $cancelOrder=row('SELECT * FROM tbl_orders WHERE user_id=? ORDER BY id DESC LIMIT 1',[$uid]);
+    agent_ok(bh_admin_agent_command($admin,'Không hủy đơn '.$cancelOrder['order_code'].' lý do: Đơn mô phỏng',$adminState)===null,'negated cancel command never creates preview');
+    $cancelPreview=bh_admin_agent_command($admin,'Hủy đơn '.$cancelOrder['order_code'].' lý do: Đơn QA, không giao hàng thực tế',$adminState);
+    agent_ok(isset($cancelPreview['agent_confirmation'])&&str_contains($cancelPreview['text'],'không giao hàng thực tế'),'cancel reason with negation remains payload');
+    bh_admin_agent_confirm($admin,$adminState,$cancelPreview['agent_confirmation']['token'],true);
+    agent_ok(row('SELECT order_status FROM tbl_orders WHERE id=?',[$cancelOrder['id']])['order_status']==='CANCELLED','admin cancels when reason contains negation');
+
     $ticket=support_create($uid,'Agent QA support','Fixture help request');
     try{
         $r=bh_admin_agent_command($admin,'Xem yêu cầu hỗ trợ',$adminState);
         agent_ok(str_contains($r['text'],'Agent QA support'),'admin finds support ticket');
-        $r=bh_admin_agent_command($admin,'Phản hồi ticket '.$ticket.': Đã kiểm tra yêu cầu mô phỏng',$adminState);
+        agent_ok(bh_admin_agent_command($admin,'Không phản hồi ticket '.$ticket.': Không cần trả lời',$adminState)===null,'negated reply command never creates preview');
+        $r=bh_admin_agent_command($admin,'Phản hồi ticket '.$ticket.': Đã kiểm tra, không có giao dịch thực tế.',$adminState);
         bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
         agent_ok(row('SELECT status FROM tbl_support_requests WHERE id=?',[$ticket])['status']==='ANSWERED','admin support reply');
     }finally{
