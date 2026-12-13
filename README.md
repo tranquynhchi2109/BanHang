@@ -732,3 +732,8 @@ Bạn có thể mở [Issue](https://github.com/tranquynhchi2109/BanHang/issues)
 - Đây là bộ định tuyến câu lệnh tiếng Việt có giới hạn và UI xác nhận, không phải quyền gọi hàm tùy ý từ mô hình. Khi không rõ sản phẩm, yêu cầu người dùng chọn; thao tác quản trị vẫn đọc dữ liệu như trước.
 
 - Mua lại đơn cũ theo giá/tồn kho hiện tại; liệt kê sản phẩm không thể mua lại. Xem, sửa hoặc xóa từng dòng giỏ ngay trong chat, kể cả sản phẩm ngừng bán; hỗ trợ trả lời tiếp `COD`/`VietQR` và `Lý do: ...` trong 5 phút.
+
+### Agent mở rộng
+- Nhiều dòng sản phẩm trong một yêu cầu: tên chính xác, số lượng, dung lượng, phân cách bằng dấu phẩy hoặc “và”. Ví dụ: `Lấy 2 cái [tên laptop] và 1 cái [tên tai nghe]`. Nếu yêu cầu mua/đặt kèm COD hoặc VietQR và xác định đủ sản phẩm, xem trước đơn riêng và giữ nguyên giỏ cũ.
+- Native Function Calling qua API tương thích OpenAI: chỉ tool `prepare_cart_batch`, chỉ dữ liệu sản phẩm công khai, giới hạn ID và số lượng, kiểm tra lại ở PHP, cần đồng ý AI. Không gửi dữ liệu quản trị hoặc giao hàng đến mô hình. Khi lỗi, không tự suy đoán thao tác.
+- Admin: `Liệt kê đơn chờ xác nhận`, `Liệt kê yêu cầu hỗ trợ`, `Xác nhận đơn BH...`, `Chuẩn bị đơn BH...`, `Giao đơn BH...`, `Hoàn thành đơn BH...`, `Hủy đơn BH... lý do: ...`, `Nhập thêm 5 cái ID 12`, `Giảm tồn 2 cái ID 12`, `Đổi giá ID 12 thành 4500000` (điện thoại thêm dung lượng), `Ẩn sản phẩm ID 12`, `Hiện sản phẩm ID 12`, `Phản hồi ticket 3: nội dung`. Mọi thay đổi cần xác nhận riêng và quyền admin. Không xác nhận thu tiền hoặc hoàn tiền qua AI.

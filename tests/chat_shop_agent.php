@@ -3,6 +3,7 @@ declare(strict_types=1);
 require dirname(__DIR__).'/app.php';
 require dirname(__DIR__).'/chat_service.php';
 require dirname(__DIR__).'/chat_shop_agent.php';
+require dirname(__DIR__).'/chat_agent_tools.php';
 
 function agent_ok(bool $ok,string $name):void {if(!$ok)throw new RuntimeException('FAILED: '.$name);echo "PASS agent ".$name."\n";}
 function agent_refuses(callable $f,string $name):void {try{$f();}catch(DomainException $e){agent_ok(true,$name);return;}throw new RuntimeException('FAILED: allowed '.$name);}
@@ -73,6 +74,16 @@ try{
     bh_agent_checkout($p,$s,'');
     $r=bh_agent_command($p,'COD',[],$s);
     agent_ok(isset($r['agent_confirmation']),'payment method followup builds preview');
+    $r=bh_agent_batch($p,$s,[['id'=>$pid,'variant'=>'BASE','qty'=>1],['id'=>$pid,'variant'=>'BASE','qty'=>1]]);
+    agent_ok($_SESSION['cart'][$k]===1,'batch preview no mutation');
+    bh_agent_confirm($p,$s,$r['agent_confirmation']['token'],true);
+    agent_ok($_SESSION['cart'][$k]===3,'batch adds both lines atomically');
+    agent_refuses(fn()=>bh_agent_batch($p,$s,[['id'=>$pid,'variant'=>'BASE','qty'=>4]]),'batch stock validated');
+    $tool=['choices'=>[['message'=>['tool_calls'=>[['function'=>['name'=>'prepare_cart_batch','arguments'=>json_encode(['items'=>[['id'=>$pid,'variant'=>'BASE','qty'=>1]]])]]]]]]];
+    agent_ok(bh_agent_parse_tool($tool,[$pid])[0]['id']===$pid,'native tool args validated');
+    agent_ok(bh_agent_parse_tool($tool,[$pid+1])===null,'tool hallucinated ID rejected');
+    agent_ok(bh_agent_public_phrase('Mua điện thoại giao về địa chỉ của tôi')===null,'private request excluded from AI');
+    agent_refuses(fn()=>bh_admin_agent_authorize($p),'customer cannot authorize admin agent');
     $catalog=[['id'=>1,'name'=>'Samsung Galaxy A16'],['id'=>2,'name'=>'Samsung Galaxy A36']];
     agent_ok(bh_agent_resolve('lay cai thu hai',$catalog,['agent_products'=>[1,2]],[])[0]['id']===2,'ordinal context');
     agent_ok(count(bh_agent_resolve('them samsung galaxy a16 va samsung galaxy a36',$catalog,[],[]))===2,'ambiguous multiple models not silently selected');

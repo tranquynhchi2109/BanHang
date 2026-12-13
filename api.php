@@ -5,6 +5,7 @@ require __DIR__ . '/app.php';
 require_once __DIR__ . '/support_service.php';
 require_once __DIR__ . '/chat_service.php';
 require_once __DIR__ . '/chat_shop_agent.php';
+require_once __DIR__ . '/chat_agent_tools.php';
 migrate_legacy_session();
 
 header('Content-Type: application/json; charset=utf-8');
@@ -51,7 +52,7 @@ try {
             }
             if($op==='reset'){unset($_SESSION['bh_chat'][$key]);json_out(['ok'=>true]);}
             if(in_array($op,['agent_prepare','agent_confirm','agent_discard'],true)){
-                if(!bh_agent_allowed($p))json_out(['ok'=>false,'error'=>'Không hỗ trợ trong khu vực quản trị.'],403);
+                if(!bh_agent_allowed($p)&&$p['role']!=='admin')json_out(['ok'=>false,'error'=>'Không hỗ trợ.'],403);
                 try {
                     if($op==='agent_discard'){
                         $t=$_POST['token']??'';
@@ -60,8 +61,9 @@ try {
                     }elseif($op==='agent_confirm'){
                         $t=$_POST['token']??'';
                         if(!is_string($t))throw new DomainException('Xác nhận không hợp lệ.');
-                        $reply=bh_agent_confirm($p,$state,$t,($_POST['ack']??'')==='1');
+                        $reply=$p['role']==='admin'?bh_admin_agent_confirm($p,$state,$t,($_POST['ack']??'')==='1'):bh_agent_confirm($p,$state,$t,($_POST['ack']??'')==='1');
                     }else{
+                        if(!bh_agent_allowed($p))throw new DomainException('Không hỗ trợ mua hàng ở khu vực quản trị.');
                         unset($state['agent_pending']);
                         $kind=$_POST['kind']??'';
                         unset($state['agent_followup']);
@@ -95,7 +97,7 @@ try {
                 $ctx['history']=$state['history'];
                 unset($state['agent_pending']);
                 try{
-                    $reply=bh_agent_command($p,$q,$ctx,$state)??bh_chat_answer($p,$q,$ctx);
+                    $reply=$p['role']==='admin'?(bh_admin_agent_command($p,$q,$state)??bh_chat_answer($p,$q,$ctx)):(bh_agent_multi_command($p,$q,$ctx,$state)??bh_agent_command($p,$q,$ctx,$state)??bh_chat_answer($p,$q,$ctx));
                 }catch(DomainException $e){$reply=bh_agent_reply($e->getMessage());}
                 if(!empty($reply['products']))$state['agent_products']=array_map('intval',array_column($reply['products'],'id'));
                 // Proposals can include delivery details and single-use tokens; never persist them in chat history.

@@ -438,6 +438,7 @@ function update_order_status(int $orderId, int $adminId, string $next, array $op
         if (!$order) throw new DomainException('Không tìm thấy đơn hàng.');
 
         $from = (string)$order['order_status'];
+        if(isset($options['expected_status']) && $options['expected_status']!==$from)throw new DomainException('Trạng thái đơn đã thay đổi. Vui lòng kiểm tra lại.');
         $cancelSchemaMissing = false;
         $pendingCancel = find_order_cancel_request($orderId, $cancelSchemaMissing, true, true);
         if ($pendingCancel && $next!=='CANCELLED') {

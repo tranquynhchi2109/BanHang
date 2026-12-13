@@ -49,6 +49,7 @@ jobs:
           php -l mailer.php
           php -l api.php
           php -l chat_shop_agent.php
+          php -l chat_agent_tools.php
           php -l tests/chat_shop_agent.php
           node --check js/chat.js
           php -l index.php

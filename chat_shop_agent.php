@@ -160,7 +160,7 @@ function bh_agent_reorder(array $p,array &$state,array $order): array {
         'Mua lại đơn '.$order['order_code']." theo giá hiện tại (chưa đặt đơn mới):\n".implode("\n",$added).$detail."\nGiỏ hàng sau khi xác nhận:\n".bh_agent_cart_text($preview));
 }
 
-function bh_agent_checkout(array $p,array &$state,string $method): array {
+function bh_agent_checkout(array $p,array &$state,string $method,?array $selected=null): array {
     if (($p['role']??'')!=='customer') {
         return bh_agent_reply('Bạn đăng nhập trước khi đặt hàng nhé. Giỏ hàng vẫn được giữ trong phiên.',['links'=>[['label'=>'Đăng nhập','url'=>link_to('login')]]]);
     }
@@ -168,7 +168,7 @@ function bh_agent_checkout(array $p,array &$state,string $method): array {
     unset($state['agent_followup']);
     $user=current_user();
     if (!$user || (int)$user['id_dangky']!==$p['id']) throw new DomainException('Vui lòng đăng nhập lại.');
-    $cart=$_SESSION['cart']??[];
+    $originalCart=$_SESSION['cart']??[];$cart=$selected??$originalCart;
     if (!$cart) throw new DomainException('Giỏ hàng đang trống.');
     $shipping=['name'=>trim((string)$user['tenkhachhang']),'phone'=>trim((string)$user['dienthoai']),'address'=>trim((string)$user['diachi']),'note'=>'','payment'=>$method];
     if (mb_strlen($shipping['name'])<2 || mb_strlen($shipping['name'])>160 || !preg_match('/^[0-9+().\-\s]{9,25}$/D',$shipping['phone']) || mb_strlen($shipping['address'])<10 || mb_strlen($shipping['address'])>500) {
@@ -177,8 +177,8 @@ function bh_agent_checkout(array $p,array &$state,string $method): array {
     if ($method==='BANK' && (setting('bank_id')==='' || setting('bank_account')==='')) throw new DomainException('Cửa hàng chưa cấu hình nhận chuyển khoản. Bạn chọn COD nhé.');
     $preview=bh_agent_cart_lines($cart);
     $shipping['expected_total']=$preview['total'];
-    return bh_agent_preview($p,$state,'checkout',['before'=>bh_agent_cart_signature($cart),'cart'=>$cart,'preview'=>$preview,'shipping'=>$shipping],
-        "Kiểm tra đơn trước khi đặt:\n".bh_agent_cart_text($preview)."\nNgười nhận: ".$shipping['name']."\nĐiện thoại: ".$shipping['phone']."\nĐịa chỉ: ".$shipping['address']."\nThanh toán: ".payment_method_label($method)."\nSau khi xác nhận, đơn thật sẽ được tạo và tồn kho được cập nhật.",
+    return bh_agent_preview($p,$state,'checkout',['before'=>bh_agent_cart_signature($originalCart),'cart'=>$cart,'preview'=>$preview,'shipping'=>$shipping,'preserve_cart'=>$selected!==null],
+        ($selected!==null?"Đặt riêng các sản phẩm vừa yêu cầu; giữ nguyên giỏ cũ.\n":"Kiểm tra đơn trước khi đặt:\n").bh_agent_cart_text($preview)."\nNgười nhận: ".$shipping['name']."\nĐiện thoại: ".$shipping['phone']."\nĐịa chỉ: ".$shipping['address']."\nThanh toán: ".payment_method_label($method)."\nSau khi xác nhận, đơn thật sẽ được tạo và tồn kho được cập nhật.",
         'Tôi đồng ý đặt đơn theo thông tin và tổng tiền trên.');
 }
 
@@ -371,7 +371,7 @@ function bh_agent_confirm(array $p,array &$state,string $token,bool $ack): array
                 if (!$order) throw $e;
             }
         }
-        if(bh_agent_cart_signature($_SESSION['cart']??[])===$d['before'])unset($_SESSION['cart'],$_SESSION['checkout_token']);
+        if(empty($d['preserve_cart'])&&bh_agent_cart_signature($_SESSION['cart']??[])===$d['before'])unset($_SESSION['cart'],$_SESSION['checkout_token']);
         $reply=bh_agent_reply('Đặt hàng thành công! Mã đơn '.$order['order_code'].' · '.money((int)$order['total_amount']).'. '.($order['payment_method']==='BANK'?'Mở đơn để xem VietQR chính thức. Cửa hàng xác nhận tiền sau đối soát.':'Cửa hàng sẽ xác nhận và chuẩn bị hàng.'),['links'=>[['label'=>'Xem đơn / thanh toán','url'=>link_to('order',['code'=>$order['order_code']])]],'agent_cart_changed'=>true]);
     } else {
         $order=bh_agent_order($p,$d['code'],false);

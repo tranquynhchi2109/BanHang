@@ -15,12 +15,15 @@ function support_create(int $userId,string $subject,string $message): int {
 function support_for_user(int $userId): array {
     return rows('SELECT id,subject,message,status,reply,replied_at,created_at FROM tbl_support_requests WHERE user_id=? ORDER BY id DESC LIMIT 50',[$userId]);
 }
-function support_reply(int $adminId,int $id,string $reply): void {
+function support_reply(int $adminId,int $id,string $reply,?int $expectedMessages=null): void {
     $reply=trim($reply);
     if($id<1||mb_strlen($reply)<3||mb_strlen($reply)>2000)throw new DomainException('Phản hồi phải từ 3–2000 ký tự.');
     $pdo=db();$pdo->beginTransaction();
     try{
         if(!row('SELECT id_admin FROM tbl_admin WHERE id_admin=? AND admin_status=1 FOR UPDATE',[$adminId]))throw new DomainException('Không có quyền quản trị.');
+        if($expectedMessages!==null){
+            if(!row('SELECT id FROM tbl_support_requests WHERE id=? FOR UPDATE',[$id])||(int)row('SELECT COUNT(*) AS n FROM tbl_support_messages WHERE ticket_id=?',[$id])['n']!==$expectedMessages)throw new DomainException('Hội thoại đã thay đổi. Vui lòng đọc lại.');
+        }
         if(run("UPDATE tbl_support_requests SET reply=?,status='ANSWERED',replied_by=?,replied_at=NOW() WHERE id=? AND status='OPEN'",[$reply,$adminId,$id])!==1)throw new DomainException('Yêu cầu đã được trả lời hoặc không tồn tại.');
         run("INSERT INTO tbl_support_messages(ticket_id,actor,body) VALUES (?,'ADMIN',?)",[$id,$reply]);
         $ticket=row('SELECT user_id FROM tbl_support_requests WHERE id=?',[$id]);
