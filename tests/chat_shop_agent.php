@@ -9,7 +9,7 @@ function agent_ok(bool $ok,string $name):void {if(!$ok)throw new RuntimeExceptio
 function agent_refuses(callable $f,string $name):void {try{$f();}catch(DomainException $e){agent_ok(true,$name);return;}throw new RuntimeException('FAILED: allowed '.$name);}
 
 if(PHP_SAPI!=='cli'||getenv('BANHANG_TEST_MODE')!=='1'||!preg_match('/_(test|testing|ci)$/',getenv('DB_NAME')?:''))throw new RuntimeException('Isolated database required.');
-$tag=bin2hex(random_bytes(5));$cat=0;$pid=0;$uid=0;$orderId=0;$adminId=0;$pid2=0;$original=$_SESSION;
+$tag=strtr(bin2hex(random_bytes(5)),'0123456789','ghijklmnop');$cat=0;$pid=0;$uid=0;$orderId=0;$adminId=0;$pid2=0;$original=$_SESSION;
 try{
     run('INSERT INTO tbl_danhmuc(tendanhmuc,thutu) VALUES (?,999)',['Laptop Agent '.$tag]);
     $cat=(int)db()->lastInsertId();
@@ -197,11 +197,74 @@ try{
         agent_ok(($s['agent_followup']['type']??'')==='checkout_method'&&!isset($r['agent_confirmation']),'buy now asks for payment method');
         $r=bh_agent_command($p,'COD',[],$s);
         agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'128GB')&&$s['agent_pending']['data']['preserve_cart'],'direct checkout preserves selected item across turns');
+        $oldToken=$r['agent_confirmation']['token'];
+        $oldCart=$_SESSION['cart'];$draft=$r['agent_checkout_draft'];
+        agent_ok($draft['ready']&&$draft['lines'][0]['variant']==='128GB','checkout draft exposes structured owned rows');
+        $edits=['shipping'=>['name'=>'QA Edited','phone'=>'0901111222','address'=>'Địa chỉ QA đã chỉnh sửa','note'=>'Gọi trước khi giao','payment'=>'BANK'],'lines'=>[['key'=>$draft['lines'][0]['key'],'variant'=>'256GB','qty'=>2]]];
+        agent_refuses(fn()=>bh_agent_checkout_edit($guest,$s,$oldToken,$edits),'checkout draft scoped to principal');
+        agent_refuses(fn()=>bh_agent_checkout_edit($p,$s,$oldToken,['lines'=>[['key'=>'999999:BASE','variant'=>'BASE','qty'=>1]]]),'draft rejects forged row');
+        agent_refuses(fn()=>bh_agent_checkout_edit($p,$s,$oldToken,['shipping'=>['expected_total'=>'1']]),'draft rejects forged total');
+        agent_refuses(fn()=>bh_agent_checkout_edit($p,$s,$oldToken,['shipping'=>['phone'=>'abc']]),'draft rejects invalid shipping');
+        $r=bh_agent_checkout_edit($p,$s,$oldToken,$edits);$newToken=$r['agent_confirmation']['token'];
+        agent_ok($newToken!==$oldToken&&$r['agent_checkout_draft']['total']===2500000&&$r['agent_checkout_draft']['shipping']['note']==='Gọi trước khi giao'&&$r['agent_checkout_draft']['shipping']['payment']==='BANK','edit recomputes variant quantity total and shipping locally');
+        agent_ok($_SESSION['cart']===$oldCart,'checkout edit does not modify cart');
+        agent_refuses(fn()=>bh_agent_confirm($p,$s,$oldToken,true),'edited token invalidated');
+        $r=bh_agent_checkout_followup($p,'COD nhé',$s);
+        agent_ok($r['agent_checkout_draft']['shipping']['payment']==='COD'&&$r['agent_checkout_draft']['shipping']['address']==='Địa chỉ QA đã chỉnh sửa','payment followup preserves edited shipping');
+        agent_refuses(fn()=>bh_agent_confirm($p,$s,$newToken,true),'payment change invalidates old token');
+        $newToken=$r['agent_confirmation']['token'];
+        agent_ok(!str_contains(json_encode($s['agent_events'],JSON_UNESCAPED_UNICODE),'Địa chỉ QA')&&!str_contains(json_encode($s['agent_events']),$newToken),'audit metadata contains no address or token');
+        $beforeStock=(int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$phoneId])['soluong'];
+        $r=bh_agent_confirm($p,$s,$newToken,true);
+        $editedOrder=row('SELECT * FROM tbl_orders WHERE user_id=? ORDER BY id DESC LIMIT 1',[$uid]);
+        agent_ok($editedOrder['customer_name']==='QA Edited'&&$editedOrder['delivery_address']==='Địa chỉ QA đã chỉnh sửa'&&(int)$editedOrder['total_amount']===2500000,'edited checkout persists final shipping and total');
+        bh_agent_confirm($p,$s,$newToken,true);
+        agent_ok((int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$phoneId])['soluong']===$beforeStock-2,'edited checkout replay deducts only once');
+        $_SESSION['cart']=[cart_key($phoneId,'128GB')=>1,cart_key($pid2,'BASE')=>1];
+        $r=bh_agent_cart_compound($p,'Bỏ điện thoại, giữ Agent Accessory '.$tag,$s,[]);
+        agent_ok(isset($r['agent_confirmation'])&&count($_SESSION['cart'])===2&&count($s['agent_pending']['data']['next'])===1,'compound remove keep preview no mutation');
+        bh_agent_confirm($p,$s,$r['agent_confirmation']['token'],true);
+        agent_ok($_SESSION['cart']===[cart_key($pid2,'BASE')=>1],'compound removes exactly phone and preserves accessory');
+        agent_refuses(fn()=>bh_agent_cart_compound($p,'Bỏ Agent Accessory '.$tag.', giữ Agent Accessory '.$tag,$s,[]),'conflicting compound rejected');
+        $_SESSION['cart']=[cart_key($phoneId,'128GB')=>1];
+        $r=bh_agent_cart_compound($p,'Đổi điện thoại sang bản 256GB và tăng số lượng lên hai',$s,[]);
+        agent_ok(isset($r['agent_confirmation'])&&$s['agent_pending']['data']['next']===[cart_key($phoneId,'256GB')=>2],'variant and quantity plan atomic');
+        $_SESSION['cart']=[];
+        run('UPDATE tbl_sanpham SET tinhtrang=0 WHERE id_sanpham=?',[$pid2]);
+        $r=bh_agent_reorder($p,$s,$multi);
+        agent_ok(isset($r['agent_confirmation'])&&str_contains($r['text'],'Không thêm được')&&count($s['agent_pending']['data']['next'])===1,'reorder skips hidden product visibly');
+        run('UPDATE tbl_sanpham SET tinhtrang=1 WHERE id_sanpham=?',[$pid2]);
+        $r=bh_admin_agent_natural($admin,'Xem Agent Phone '.$tag,$adminState);
+        agent_ok(str_contains($r['text'],'#'.$phoneId),'admin resolves actual product by name');
+        $r=bh_admin_agent_natural($admin,'Đổi giá bản 256GB của sản phẩm này thành 1.3 triệu',$adminState);
+        agent_ok(isset($r['agent_confirmation'])&&$adminState['agent_pending']['data']['price']===1300000,'admin natural named context and million price');
+        bh_admin_agent_confirm($admin,$adminState,$r['agent_confirmation']['token'],true);
+        agent_ok((int)row('SELECT price FROM tbl_product_variants WHERE product_id=? AND variant_code=?',[$phoneId,'256GB'])['price']===1300000,'admin natural price persists');
+        foreach([429,500,0] as $status)agent_ok(bh_agent_decode_upstream($status,false)===null,'provider fail closed HTTP '.$status);
+        agent_ok(bh_agent_decode_upstream(200,'{bad json')===null,'provider malformed JSON fail closed');
+        $payload=bh_agent_tool_plan($p,'Mua một Agent Phone '.$tag.' 256GB',['allow_ai'=>true],[],static function($body)use($phoneId){
+            return ['choices'=>[['message'=>['tool_calls'=>[['function'=>['name'=>'prepare_cart_batch','arguments'=>json_encode(['items'=>[['id'=>$phoneId,'variant'=>'256GB','qty'=>1]]])]]]]]]];
+        });
+        agent_ok($payload!==null&&$payload[0]['variant']==='256GB','mock native function call validates capacity');
+        $r=bh_agent_read_tool($p,'Thông số Agent Phone '.$tag,['allow_ai'=>true],static fn($body)=>['choices'=>[['message'=>['tool_calls'=>[['function'=>['name'=>'get_product_details','arguments'=>json_encode(['ids'=>[$phoneId]])]]]]]]]);
+        agent_ok($r!==null&&$r['source']==='function_call'&&$r['products'][0]['id']===$phoneId,'mock native read tool returns catalog facts');
+        $ticketPreview=bh_agent_support_preview($p,$s,'Yêu cầu QA kiểm tra chức năng xác nhận hỗ trợ.');
+        agent_ok((int)row('SELECT COUNT(*) n FROM tbl_support_requests WHERE user_id=?',[$uid])['n']===0,'support preview no write');
+        $token=$ticketPreview['agent_confirmation']['token'];
+        agent_refuses(fn()=>bh_agent_confirm($p,$s,$token,false),'support requires explicit acknowledgment');
+        $r=bh_agent_confirm($p,$s,$token,true);$tid=$r['support_ticket_id'];
+        bh_agent_confirm($p,$s,$token,true);
+        agent_ok((int)row('SELECT COUNT(*) n FROM tbl_support_requests WHERE user_id=?',[$uid])['n']===1,'support token replay one ticket');
+        $r=bh_agent_support_preview($p,$s,'Nội dung bổ sung QA',$tid);
+        bh_agent_confirm($p,$s,$r['agent_confirmation']['token'],true);
+        agent_ok((int)row('SELECT COUNT(*) n FROM tbl_support_messages WHERE ticket_id=?',[$tid])['n']===1,'support followup confirmed');
+        run('DELETE FROM tbl_support_requests WHERE id=?',[$tid]);
         // A bare qualified capacity clause uses the explicitly named previous product.
         $r=bh_agent_multi_command($p,'Thêm Agent Phone '.$tag.' 128GB và 256GB vào giỏ',[],$s);
         agent_ok(isset($r['agent_confirmation'])&&count($s['agent_pending']['data']['next'])===2,'multiple capacities of one named product');
 
     }finally{
+        run('DELETE FROM tbl_inventory_movements WHERE product_id=?',[$phoneId]);
         run('DELETE FROM tbl_product_variants WHERE product_id=?',[$phoneId]);
         run('DELETE FROM tbl_sanpham WHERE id_sanpham=?',[$phoneId]);
     }

@@ -49,30 +49,51 @@ try {
                 foreach($state['history'] as &$turn)if(is_array($turn['reply']??null))$turn['reply']=bh_chat_refresh_reply_copy($turn['reply']);
                 unset($turn);
                 $pending=$state['agent_pending']??null;$draft=null;
-                if(is_array($pending)&&($pending['principal']??null)===$p&&($pending['expires']??0)>=time()&&is_string($pending['text']??null)){
-                    $draft=bh_agent_reply($pending['text'],['agent_confirmation'=>[
-                        'token'=>$pending['token'],'label'=>$p['role']==='admin'?'Xác nhận quản trị':'Xác nhận',
-                        'ack'=>$pending['ack'],'expires_in'=>max(0,$pending['expires']-time())]]);
+                if(is_array($pending)&&($pending['principal']??null)===$p){
+                    if(($pending['expires']??0)<time())bh_agent_abandon($state,'expired');
+                    else $draft=bh_agent_pending_reply($p,$pending);
                 }
+                $_SESSION['bh_chat'][$key]=$state;
                 json_out(['ok'=>true,'history'=>$state['history'],'pending'=>$draft]);
             }
-            if($op==='reset'){unset($_SESSION['bh_chat'][$key]);json_out(['ok'=>true]);}
-            if(in_array($op,['agent_prepare','agent_confirm','agent_discard'],true)){
+            if($op==='action_history'){
+                if(isset($state['agent_pending'])&&$state['agent_pending']['expires']<time())bh_agent_abandon($state,'expired');
+                $_SESSION['bh_chat'][$key]=$state;
+                json_out(['ok'=>true,'actions'=>array_reverse(array_values($state['agent_events']??[]))]);
+            }
+            if($op==='reset'){bh_agent_abandon($state);$_SESSION['bh_chat'][$key]=['history'=>[],'requests'=>$state['requests']??[],'agent_done'=>$state['agent_done']??[],'agent_events'=>$state['agent_events']??[]];json_out(['ok'=>true]);}
+            if(in_array($op,['agent_prepare','agent_confirm','agent_discard','agent_checkout_edit'],true)){
                 if(!bh_agent_allowed($p)&&$p['role']!=='admin')json_out(['ok'=>false,'error'=>'Không hỗ trợ.'],403);
                 try {
                     if($op==='agent_discard'){
                         $t=$_POST['token']??'';
-                        if(is_string($t)&&isset($state['agent_pending']['token'])&&hash_equals($state['agent_pending']['token'],$t))unset($state['agent_pending'],$state['agent_followup']);
+                        if(!is_string($t))throw new DomainException('Bản xác nhận không hợp lệ.');
+                        bh_agent_pending($p,$state,$t);bh_agent_abandon($state);unset($state['agent_followup']);
                         $reply=bh_agent_reply('Đã bỏ bản xác nhận. Không thực hiện thay đổi.');
                     }elseif($op==='agent_confirm'){
                         $t=$_POST['token']??'';
                         if(!is_string($t))throw new DomainException('Xác nhận không hợp lệ.');
-                        $reply=$p['role']==='admin'?bh_admin_agent_confirm($p,$state,$t,($_POST['ack']??'')==='1'):bh_agent_confirm($p,$state,$t,($_POST['ack']??'')==='1');
+                        $pending=$state['agent_pending']??null;
+                        $matches=is_array($pending)&&($pending['principal']??null)===$p&&hash_equals($pending['token'],$t)&&$pending['expires']>=time();
+                        if($matches&&($pending['ack']===''||($_POST['ack']??'')==='1')){bh_agent_event($state,$pending,'confirmed');bh_agent_event($state,$pending,'executing');}
+                        try{
+                            $reply=$p['role']==='admin'?bh_admin_agent_confirm($p,$state,$t,($_POST['ack']??'')==='1'):bh_agent_confirm($p,$state,$t,($_POST['ack']??'')==='1');
+                            if($matches)bh_agent_event($state,$pending,'success');
+                        }catch(Throwable $e){
+                            if($matches)bh_agent_event($state,$pending,isset($state['agent_pending'])?'pending':'failed');
+                            throw $e;
+                        }
+                    }elseif($op==='agent_checkout_edit'){
+                        $t=$_POST['token']??'';$raw=$_POST['draft']??'';
+                        if(!is_string($t)||!is_string($raw)||strlen($raw)>18000)throw new DomainException('Dữ liệu bản nháp không hợp lệ.');
+                        $edit=json_decode($raw,true,16);
+                        if(!is_array($edit))throw new DomainException('Dữ liệu bản nháp không hợp lệ.');
+                        $reply=bh_agent_checkout_edit($p,$state,$t,$edit);
                     }else{
                         if(!bh_agent_allowed($p))throw new DomainException('Không hỗ trợ mua hàng ở khu vực quản trị.');
-                        unset($state['agent_pending']);
+                        bh_agent_abandon($state,'replaced');
                         $kind=$_POST['kind']??'';
-                        unset($state['agent_followup']);
+                        $follow=$state['agent_followup']??null;unset($state['agent_followup']);
                         if($kind==='cart_view'){
                             $reply=bh_agent_cart_view($p);
                         }elseif($kind==='cart_line'){
@@ -80,20 +101,28 @@ try {
                             $qty=filter_var($_POST['qty']??null,FILTER_VALIDATE_INT);
                             if(!is_string($k)||strlen($k)>50||!is_string($sig)||$qty===false)throw new DomainException('Dữ liệu giỏ không hợp lệ.');
                             $reply=bh_agent_prepare_line($p,$state,$k,$qty,$sig);
-                        }elseif($kind==='add'){
+                        }elseif($kind==='add'||$kind==='buy_now'){
                             $id=filter_var($_POST['product_id']??null,FILTER_VALIDATE_INT);
                             $qty=filter_var($_POST['qty']??null,FILTER_VALIDATE_INT);
                             $v=$_POST['variant']??'';
                             if(!$id||$qty===false||!is_string($v))throw new DomainException('Dữ liệu sản phẩm không hợp lệ.');
-                            $reply=bh_agent_prepare_cart($p,$state,'add',$id,$v,$qty);
+                            if($kind==='buy_now'){
+                                if($qty<1||$qty>20)throw new DomainException('Số lượng không hợp lệ.');
+                                $v=bh_agent_variant(bh_agent_product($id),$v);
+                                $reply=bh_agent_checkout($p,$state,'',[cart_key($id,$v)=>$qty]);
+                            }else $reply=bh_agent_prepare_cart($p,$state,'add',$id,$v,$qty);
                         }elseif($kind==='checkout'){
                             $method=$_POST['method']??'';
                             if(!is_string($method))throw new DomainException('Phương thức không hợp lệ.');
-                            $reply=bh_agent_checkout($p,$state,$method);
+                            $selected=($follow['type']??'')==='checkout_method'&&($follow['expires']??0)>=time()?($follow['selected']??null):null;
+                            $reply=bh_agent_checkout($p,$state,$method,$selected);
                         }else throw new DomainException('Thao tác không được hỗ trợ.');
                     }
                 } finally {$_SESSION['bh_chat'][$key]=$state;}
-                if(!empty($reply['agent_cart_changed']))$reply['agent_cart_count']=array_sum(array_map('intval',$_SESSION['cart']??[]));
+                if(!empty($reply['agent_cart_changed'])){
+                    $reply['agent_cart_count']=array_sum(array_map('intval',$_SESSION['cart']??[]));
+                    $view=bh_agent_cart_view($p);$reply['agent_cart_snapshot']=['lines'=>$view['agent_cart_lines'],'valid'=>$view['agent_payment_choice'],'cart_url'=>link_to('cart'),'checkout_url'=>link_to('checkout')];
+                }
                 json_out(['ok'=>true,'reply'=>$reply]);
             }
             if($op==='ask'){
@@ -101,15 +130,23 @@ try {
                 $ctx['allow_ai']=($_POST['allow_ai']??'')==='1';
                 // Carry only a single validated public product reference into the next turn.
                 $ctx['last_product_id']=(int)($state['last_product_id']??0);
-                $ctx['history']=$state['history'];
-                unset($state['agent_pending']);
+                $ctx['history']=$state['history'];$ctx['recent_products']=$state['agent_products']??[];$ctx['last_order_code']=$state['last_order_code']??'';
                 try{
-                    $reply=$p['role']==='admin'?(bh_admin_agent_command($p,$q,$state)??bh_chat_answer($p,$q,$ctx)):(bh_agent_multi_command($p,$q,$ctx,$state)??bh_agent_command($p,$q,$ctx,$state)??bh_chat_answer($p,$q,$ctx));
-                }catch(DomainException $e){$reply=bh_agent_reply($e->getMessage());}
+                    $reply=$p['role']==='customer'?bh_agent_checkout_followup($p,$q,$state):null;
+                    if($reply===null){
+                        bh_agent_abandon($state,'replaced');
+                        $reply=$p['role']==='admin'?(bh_admin_agent_natural($p,$q,$state)??bh_admin_agent_command($p,$q,$state)??bh_chat_answer($p,$q,$ctx)):(bh_agent_cart_compound($p,$q,$state,$ctx)??bh_agent_multi_command($p,$q,$ctx,$state)??bh_agent_command($p,$q,$ctx,$state)??bh_chat_catalog_answer($q,$ctx)??bh_agent_read_tool($p,$q,$ctx)??bh_chat_answer($p,$q,$ctx));
+                    }
+                }catch(DomainException $e){
+                    $reply=bh_agent_reply($e->getMessage());
+                    $pending=$state['agent_pending']??null;
+                    if(($pending['type']??'')==='checkout'&&$pending['principal']===$p&&$pending['expires']>=time()){$draft=bh_agent_pending_reply($p,$pending);$draft['text']=$e->getMessage()."\n".$draft['text'];$reply=$draft;}
+                }
                 if(!empty($reply['products'])){
                     $state['agent_products']=array_map('intval',array_column($reply['products'],'id'));
                     $state['last_product_id']=count($state['agent_products'])===1?$state['agent_products'][0]:0;
                 }
+                if(count($reply['agent_orders']??[])===1)$state['last_order_code']=$reply['agent_orders'][0]['code'];
                 // Proposals can include delivery details and single-use tokens; never persist them in chat history.
                 if(isset($reply['agent_confirmation'])||isset($reply['agent_cart_lines'])){
                     $_SESSION['bh_chat'][$key]=$state;
@@ -131,16 +168,10 @@ try {
                 json_out(['ok'=>true,'messages'=>support_thread($t)]);
             }
             if(in_array($op,['handoff','followup'],true)){
-                $q=$_POST['question']??'';$rid=$_POST['request_id']??'';
-                if(!is_string($q)||mb_strlen(trim($q))<3||mb_strlen($q)>1000||bh_chat_sensitive($q)||!is_string($rid)||!preg_match('/^[a-f0-9-]{36}$/D',$rid))throw new DomainException('Nội dung không hợp lệ hoặc có dữ liệu nhạy cảm.');
-                if(isset($state['requests'][$rid]))json_out(['ok'=>true,'id'=>$state['requests'][$rid]]);
-                if($op==='handoff'){
-                    $n=bh_chat_norm($q);$topic=preg_match('/lua dao|mat tai khoan|chiem quyen/',$n)?'[KHẨN] An toàn tài khoản':(preg_match('/chuyen khoan|hoan tien|thanh toan|chuyen nham/',$n)?'[ƯU TIÊN] Thanh toán':(preg_match('/giao nham|bi loi|bao hanh|huy don/',$n)?'[ƯU TIÊN] Đơn hàng / sản phẩm':'Tư vấn / hỗ trợ'));
-                    $id=support_create($uid,$topic,mb_strlen(trim($q))<10?'Yêu cầu: '.trim($q):trim($q));
-                }
-                else support_followup($uid,(int)$id,$q);
-                $state['requests'][$rid]=(int)$id;$state['requests']=array_slice($state['requests'],-20,null,true);$_SESSION['bh_chat'][$key]=$state;
-                json_out(['ok'=>true,'id'=>(int)$id]);
+                $q=$_POST['question']??'';
+                if(!is_string($q)||($op==='followup'&&(!$id||$id<1)))throw new DomainException('Nội dung không hợp lệ.');
+                $reply=bh_agent_support_preview($p,$state,$q,$op==='followup'?(int)$id:0);
+                $_SESSION['bh_chat'][$key]=$state;json_out(['ok'=>true,'reply'=>$reply]);
             }
             json_out(['ok'=>false,'error'=>'Thao tác không hỗ trợ.'],400);
         }catch(DomainException $e){json_out(['ok'=>false,'error'=>$e->getMessage()],400);}

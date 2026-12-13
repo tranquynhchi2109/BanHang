@@ -217,10 +217,10 @@ function bh_chat_refresh_reply_copy(array $reply): array {
     return $reply;
 }
 function bh_chat_admin(array $p,string $n): ?array {
-    if(!preg_match('/doanh thu|bao cao|thong ke|don hang|don moi|doi soat|ton kho|het hang|ban chay|khach hang|cskh|ho tro|tong quan|xu ly|hoan tien/',$n))return null;
+    if(!preg_match('/ban duoc bao nhieu|sap het hang|doanh thu|bao cao|thong ke|don hang|don moi|doi soat|ton kho|het hang|ban chay|khach hang|cskh|ho tro|tong quan|xu ly|hoan tien/',$n))return null;
     if($p['role']!=='admin')return null;
-    if(preg_match('/doanh thu|bao cao/',$n)){
-        if(preg_match('/so sanh|tuan truoc/',$n)){
+    if(preg_match('/doanh thu|bao cao|ban duoc bao nhieu/',$n)){
+        if(preg_match('/so sanh|tuan truoc|tang hay giam|tang giam/',$n)){
             $stats=row("SELECT COALESCE(SUM(CASE WHEN DATE(CASE WHEN payment_method='BANK' THEN payment_verified_at ELSE cod_paid_at END)>=DATE_SUB(CURDATE(),INTERVAL 6 DAY) THEN total_amount ELSE 0 END),0) AS recent, COALESCE(SUM(CASE WHEN DATE(CASE WHEN payment_method='BANK' THEN payment_verified_at ELSE cod_paid_at END) BETWEEN DATE_SUB(CURDATE(),INTERVAL 13 DAY) AND DATE_SUB(CURDATE(),INTERVAL 7 DAY) THEN total_amount ELSE 0 END),0) AS previous FROM tbl_orders WHERE payment_status='PAID' AND order_status<>'CANCELLED'");
             $now=(int)$stats['recent'];$prev=(int)$stats['previous'];$delta=$prev>0?sprintf('%+.1f%%',100*($now-$prev)/$prev):'Không tính tỷ lệ vì kỳ trước bằng 0';
             return bh_chat_reply('7 ngày gần nhất: '.money($now).'; 7 ngày trước đó: '.money($prev).'. Chênh lệch: '.$delta.'.',['links'=>[['label'=>'Báo cáo doanh thu','url'=>admin_to('revenue')]]]);
@@ -234,7 +234,7 @@ function bh_chat_admin(array $p,string $n): ?array {
         return bh_chat_reply("Báo cáo {$label}: doanh thu đã xác nhận ".money($tot['paid_total'])."; BANK ".money($tot['bank_paid'])."; COD ".money($tot['cod_paid'])."; giá trị đơn chưa thanh toán ".money($tot['unpaid_total']).'.',['links'=>[['label'=>'Xem báo cáo','url'=>admin_to('revenue')]]]);
     }
     if(preg_match('/ton kho|het hang/',$n)){
-        $r=rows('SELECT id_sanpham,tensanpham,soluong FROM tbl_sanpham WHERE tinhtrang=1 AND soluong<=? ORDER BY soluong,id_sanpham LIMIT 10',[str_contains($n,'het hang')?0:5]);
+        $r=rows('SELECT id_sanpham,tensanpham,soluong FROM tbl_sanpham WHERE tinhtrang=1 AND soluong<=? ORDER BY soluong,id_sanpham LIMIT 10',[str_contains($n,'het hang')&&!str_contains($n,'sap het hang')?0:5]);
         return bh_chat_reply($r?"Sản phẩm tồn thấp:\n".implode("\n",array_map(fn($x)=>$x['tensanpham'].': '.$x['soluong'].' cái',$r)):'Không có sản phẩm đang bán tồn dưới hoặc bằng 5.',['links'=>[['label'=>'Quản lý kho','url'=>admin_to('inventory')]]]);
     }
     if(str_contains($n,'ban chay')){
@@ -311,6 +311,11 @@ function bh_chat_catalog_answer(string $q,array $ctx,?array $catalog=null): ?arr
     $catalog=$catalog??bh_chat_catalog();
     $exact=bh_chat_named_products($n,$catalog);
     $budget=bh_chat_budget($n);
+    if(!$exact&&$budget===null&&str_contains($n,'so sanh')&&!empty($ctx['recent_products'])){
+        $ids=array_slice(array_values(array_unique(array_map('intval',$ctx['recent_products']))),0,4);
+        if(preg_match('/\b(?:vua gioi thieu|vua xem|cac mau|hai mau|ca hai|nhung mau)\b/',$n))
+            $exact=array_values(array_filter($catalog,static fn($c)=>in_array((int)$c['id'],$ids,true)));
+    }
     if(!$exact&&$budget===null){
         $id=($ctx['page']??'')==='product'?(int)($ctx['product_id']??0):(int)($ctx['last_product_id']??0);
         if(!$id||!preg_match('/\b(?:nay|vua|no|co ban|con hang|gia bao nhieu)\b/',$n))return null;
@@ -322,7 +327,8 @@ function bh_chat_catalog_answer(string $q,array $ctx,?array $catalog=null): ?arr
         $cards=array_values(array_filter($cards,static fn($c)=>$c['stock']==='Còn hàng'));
         if(!$cards)return bh_chat_reply('Mình chưa tìm thấy sản phẩm còn hàng phù hợp với ngân sách này. Bạn có thể đổi hãng hoặc mức giá.',['source'=>'catalog']);
     }
-    $cards=array_slice($cards,0,5);
+    if(str_contains($n,'so sanh')&&count($exact)>4)return bh_chat_reply('Bạn chọn từ hai tới bốn sản phẩm để so sánh.');
+    $cards=array_slice($cards,0,str_contains($n,'so sanh')?4:5);
     $lines=[];
     foreach($cards as &$card){
         $variant='';
@@ -344,7 +350,17 @@ function bh_chat_catalog_answer(string $q,array $ctx,?array $catalog=null): ?arr
     unset($card);
     $intro=$exact?'Thông tin niêm yết tại BanHang:':'Các mẫu còn hàng trong ngân sách của bạn:';
     if(count($cards)>1&&str_contains($n,'so sanh'))$intro='So sánh các thông tin cửa hàng đã niêm yết:';
-    return bh_chat_reply($intro."\n".implode("\n",$lines),['products'=>$cards,'source'=>'catalog']);
+    $extra=['products'=>$cards,'source'=>'catalog'];
+    if(count($cards)>=2&&str_contains($n,'so sanh')){
+        $keys=[];foreach($cards as $c)foreach(array_keys($c['specs']??[]) as $k)$keys[$k]=true;
+        $extra['comparison']=['columns'=>array_column($cards,'name'),'rows'=>[
+            ['label'=>'Giá','values'=>array_column($cards,'price_text')],
+            ['label'=>'Dung lượng','values'=>array_map(static fn($c)=>implode(' · ',array_map(static fn($k,$v)=>$k.': '.money($v),array_keys($c['variants']??[]),array_values($c['variants']??[])))?:'Chưa có dữ liệu',$cards)],
+            ['label'=>'Tồn kho','values'=>array_map(static fn($c)=>isset($c['stock_count'])?$c['stock'].' ('.$c['stock_count'].')':$c['stock'],$cards)]
+        ]];
+        foreach(array_slice(array_keys($keys),0,12) as $k)$extra['comparison']['rows'][]=['label'=>$k,'values'=>array_map(static fn($c)=>$c['specs'][$k]??'Chưa có dữ liệu',$cards)];
+    }
+    return bh_chat_reply($intro."\n".implode("\n",$lines),$extra);
 }
 function bh_chat_public_answer(array $p,string $q,array $ctx,?callable $provider=null): array {
     if(!bh_chat_can_send_public($q))return bh_chat_unavailable($p);
@@ -394,7 +410,7 @@ function bh_chat_answer(array $p,string $question,array $ctx=[],?callable $provi
     if(bh_chat_sensitive($q))return bh_chat_reply('Để bảo vệ tài khoản của bạn, mình khuyên bạn không gửi mật khẩu, mã OTP hoặc thông tin riêng tư trong cuộc trò chuyện nhé.');
     if(bh_chat_guard($q))return bh_chat_reply('Yêu cầu này vượt phạm vi hỗ trợ của mình. Mình chỉ có thể giúp bạn mua sắm và tra cứu thông tin được phép xem nhé.');
     $role=$p['role'];$uid=$p['id'];
-    if($role==='admin'&&($a=bh_chat_admin($p,$n)))return $a;
+    if($role==='admin'){if($a=bh_chat_admin($p,$n))return $a;return bh_chat_reply('Mình chỉ xử lý yêu cầu quản trị được hỗ trợ trên máy chủ, không gửi dữ liệu quản trị ra AI.',['links'=>[['label'=>'Trang quản trị','url'=>admin_to('dashboard')]]]);}
     if($role!=='admin'&&preg_match('/doanh thu|toan he thong|danh sach khach hang|bao cao quan tri|ton kho chi tiet/',$n))return bh_chat_reply('Thông tin này chỉ dành cho bộ phận quản lý cửa hàng. Bạn muốn mình hỗ trợ tìm sản phẩm hay kiểm tra đơn hàng của bạn không?');
     if(preg_match('/gap (?:nhan vien|cskh)|cham soc khach hang|khieu nai|yeu cau bao hanh|giao nham|chuyen nham|hai lan|hoan tien|lua dao|mat tai khoan|da chuyen.{0,20}chua|da xac nhan.{0,20}huy/',$n)){
         return bh_chat_reply('Dạ, trường hợp này cần nhân viên kiểm tra giúp bạn. Bạn có muốn gửi yêu cầu đến bộ phận chăm sóc khách hàng không? Nhân viên sẽ phản hồi sau khi tiếp nhận.',$role==='customer'?['handoff'=>true]:['links'=>[['label'=>'Đăng nhập để gửi hỗ trợ','url'=>link_to('login')]]]);
@@ -402,7 +418,7 @@ function bh_chat_answer(array $p,string $question,array $ctx=[],?callable $provi
     $orderIntent=preg_match('/don hang|don cua|don nay|ma don|van don|dang giao|huy don|da thanh toan|chua thanh toan|lich su mua|don gan nhat|don moi nhat|don hom truoc|doi sang cod|doi phuong thuc/',$n);
     if($orderIntent){
         if($role!=='customer')return bh_chat_reply('Bạn đăng nhập để mình kiểm tra đơn hàng của bạn nhé!',['links'=>[['label'=>'Đăng nhập','url'=>link_to('login')]]]);
-        $code='';if(preg_match('/\bBH[A-Z0-9]{8,22}\b/i',$q,$m))$code=strtoupper($m[0]);elseif(($ctx['page']??'')==='order')$code=(string)($ctx['code']??'');
+        $code='';if(preg_match('/\bBH[A-Z0-9]{8,22}\b/i',$q,$m))$code=strtoupper($m[0]);elseif(($ctx['page']??'')==='order')$code=(string)($ctx['code']??'');elseif(preg_match('/\bdon (?:nay|do)\b/',$n))$code=(string)($ctx['last_order_code']??'');
         $args=[$uid];$filter='';
         if($code!==''){if(!preg_match('/^[A-Za-z0-9_-]{1,24}$/D',$code))throw new DomainException('Mã đơn không hợp lệ.');$filter=' AND order_code=?';$args[]=$code;}
         elseif(str_contains($n,'dang giao'))$filter=" AND order_status='SHIPPING'";
@@ -412,7 +428,13 @@ function bh_chat_answer(array $p,string $question,array $ctx=[],?callable $provi
         if(!$orders)return bh_chat_reply('Mình chưa tìm thấy đơn hàng này trong tài khoản của bạn. Bạn kiểm tra lại mã đơn giúp mình nhé.');
         $lines=[];$links=[];foreach($orders as $o){$can=customer_order_action_options($o);$lines[]=$o['order_code'].' · '.order_status_label($o['order_status']).' · '.money((int)$o['total_amount']).' · '.payment_method_label($o['payment_method']).' · '.payment_state_summary($o)['label'].'. '.($can['can_cancel']?'Có thể hủy ngay.':'Không thể tự hủy.').($o['tracking_code']?' Mã vận đơn: '.$o['tracking_code']:'');$links[]=['label'=>'Đơn '.$o['order_code'],'url'=>link_to('order',['code'=>$o['order_code']])];}
         if($code!==''&&count($orders)===1){$o=$orders[0];$items=rows('SELECT product_name,variant_label,quantity FROM tbl_order_items WHERE order_id=? ORDER BY id LIMIT 10',[(int)$o['id']]);foreach($items as $item)$lines[]=$item['product_name'].' · '.$item['variant_label'].' × '.$item['quantity'];if($o['cancel_reason'])$lines[]='Lý do hủy: '.$o['cancel_reason'];$lines[]='Đổi thanh toán: '.(customer_order_action_options($o)['can_change_payment']?'có thể đổi tại chi tiết đơn.':'không đủ điều kiện tự đổi.');}
-        return bh_chat_reply(implode("\n",$lines),['links'=>$links]);
+        $cards=[];
+        foreach($orders as $o){
+            $card=['code'=>$o['order_code'],'status'=>order_status_label($o['order_status']),'total'=>money((int)$o['total_amount']),'payment'=>payment_method_label($o['payment_method']).' · '.payment_state_summary($o)['label'],'url'=>link_to('order',['code'=>$o['order_code']])];
+            if(count($orders)===1)$card['timeline']=array_map(static fn($h)=>['status'=>order_status_label($h['to_status']),'at'=>$h['created_at']],rows('SELECT to_status,created_at FROM tbl_order_status_history WHERE order_id=? AND is_public=1 ORDER BY id DESC LIMIT 20',[(int)$o['id']]));
+            $cards[]=$card;
+        }
+        return bh_chat_reply(implode("\n",$lines),['links'=>$links,'agent_orders'=>$cards]);
     }
     if(str_contains($n,'gio hang')){
         if($role!=='customer')return bh_chat_reply('Bạn có thể mở giỏ hàng để kiểm tra sản phẩm đã chọn.',['links'=>[['label'=>'Giỏ hàng','url'=>link_to('cart')]]]);

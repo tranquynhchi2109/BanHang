@@ -44,7 +44,7 @@ ca(count(bh_chat_products('Điện thoại dưới 30 triệu'))>0,'catalog real
 $reply=bh_chat_answer($guest,'Điện thoại dưới 30 triệu');
 ca($reply['source']==='catalog'&&count($reply['products'])>0&&max(array_column($reply['products'],'price'))<=30000000,'budget catalog answer is grounded without AI');
 ca(!str_contains(bh_chat_refresh_reply_copy(['text'=>'Đây là các sản phẩm phù hợp trong danh mục BanHang. Giá và tình trạng hàng lấy từ MySQL; thông số chưa có thì cần kiểm tra trang chi tiết.'])['text'],'MySQL'),'old chat history copy updated');
-ca(count(bh_chat_products('Điện thoại dưới 1 triệu'))===0,'budget filtering');
+ca(!array_filter(bh_chat_products('Điện thoại dưới 1 triệu'),static fn($c)=>$c['price']===null||$c['price']>1000000),'budget filtering never exceeds requested ceiling');
 // Isolated database fixture: never depend on production catalog contents.
 $fixtureCategory=0;$fixtureProducts=[];
 try{
@@ -61,6 +61,7 @@ $named=bh_chat_catalog_answer('Giá Samsung CI phone bản 256GB, tồn kho bao 
 ca($named['source']==='catalog'&&count($named['products'])===1&&$named['products'][0]['id']===$fixtureProducts[1]&&$named['products'][0]['price']===34990000&&str_contains($named['text'],'5 sản phẩm'),'explicit model variant and exact stock grounded');
 $compare=bh_chat_catalog_answer('So sánh Samsung CI phone và Samsung CI accessory',[],$catalog);
 ca(count($compare['products'])===2&&in_array($fixtureProducts[0],array_column($compare['products'],'id'),true)&&in_array($fixtureProducts[1],array_column($compare['products'],'id'),true),'explicit comparison retains both models');
+ca(count($compare['comparison']['columns'])===2&&count($compare['comparison']['rows'])>=3,'structured grounded comparison');
 $budget=bh_chat_catalog_answer('Cho mình con điện thoại ngon nhất tầm 1 củ, ưu tiên Samsung',[],$catalog);
 ca($budget['source']==='catalog'&&count($budget['products'])>0&&max(array_column($budget['products'],'price'))<=1000000,'natural Vietnamese budget exact maximum');
 $unknown=bh_chat_catalog_answer('Giá Samsung CI phone 1TB bao nhiêu?',[],$catalog);
