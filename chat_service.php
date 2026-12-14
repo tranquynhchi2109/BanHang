@@ -43,7 +43,7 @@ function bh_chat_intent(string $q): string {
     if(!$question&&preg_match('/\b(?:khong|dung|chua)\s+(?:muon\s+)?(?:huy|doi|xoa|bao)\b/',$n))return 'clarify';
     // An explicit question or hypothetical must never turn into a write.
     if($question&&($create||$delegated||preg_match('/\b(?:huy don|doi phuong thuc|mua lai|dat lai|bao da chuyen khoan)\b/',$n)))return 'howto';
-    if(!$question&&preg_match('/\b(?:huy don|huy\s+(?:cai\s+)?don|mua lai|dat lai|doi (?:don|thanh toan|phuong thuc)|bao da chuyen khoan)\b/',$n))return 'order_write';
+    if(!$question&&preg_match('/\b(?:huy don|huy\s+(?:cai\s+)?don|mua lai|dat lai|(?<!theo )doi (?:don|thanh toan|phuong thuc)|bao da chuyen khoan)\b/',$n))return 'order_write';
     if(!$question&&$delegated&&($create||$purchase||preg_match('/\b(?:chon ho|tu chon|chon dai|chon giup|chon thay|chon dum)\b/',$n)))return 'delegate';
     // "Tôi đã đặt hàng", "đơn vừa đặt tới đâu" are reads only if a real
     // retrieval signal is present; a new checkout is never a lookup.
