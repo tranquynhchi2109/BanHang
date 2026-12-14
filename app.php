@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/local_env.php';
+bh_bootstrap_local_env();
+
 // Destructive integration tests are CLI-only and require explicit opt-in plus a
 // dedicated *_test/_testing/_ci schema. This guard runs before app initialization.
 $entryScript = realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? ''));

@@ -45,6 +45,10 @@ jobs:
       - name: Lint active PHP entry points
         run: |
           php -l app.php
+          php -l local_env.php
+          php tests/local_env.php
+          git check-ignore .env .env.local .env~
+          test -z "$(git check-ignore .env.example || true)"
           php -l order_service.php
           php -l mailer.php
           php -l api.php

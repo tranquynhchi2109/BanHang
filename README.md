@@ -347,10 +347,10 @@ mysql -u root -p -D web_mysqli < banhang.sql
 **5. Tạo file cấu hình máy local** (đã được `.gitignore` bỏ qua):
 
 ```powershell
-Copy-Item admin\config\config.local.example.php admin\config\config.local.php
+Copy-Item .env.example .env
 ```
 
-Mở `admin/config/config.local.php` và kiểm tra `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`. Mặc định hướng tới `127.0.0.1:3306`, database `web_mysqli`, user `root`. Chỉ dùng tài khoản root không mật khẩu cho môi trường demo local; môi trường thực tế cần tài khoản database quyền tối thiểu.
+Mở `.env` trong thư mục gốc và kiểm tra `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`. Mặc định hướng tới `127.0.0.1:3306`, database `web_mysqli`, user `root`. Chỉ dùng tài khoản root không mật khẩu cho môi trường demo local. Để bật chatbot AI, điền Account ID và API token Cloudflare trong `.env`, sau đó đặt `CHAT_AI_ENABLED=1`. Không cần Composer hoặc sửa `httpd.conf` để khai báo từng biến. Biến môi trường máy chủ ưu tiên hơn `.env`; cấu hình `admin/config/config.local.php` cũ vẫn dùng được khi không có biến tương ứng. Không commit `.env` hoặc bản sao chứa bí mật. Apache phải cho phép quy tắc `.htaccess`; thử mở `http://localhost/web_banhang/.env` và xác nhận HTTP 403/404 trước khi điền khóa thật. Không dùng máy chủ PHP tích hợp (`php -S`) với thư mục gốc chứa `.env` vì không đọc `.htaccess`.
 
 **6. Truy cập ứng dụng**
 
@@ -374,8 +374,8 @@ Nếu bạn dùng Ubuntu, hãy cấu hình Apache, PHP 8.2+ cùng các extension
 ```bash
 git clone https://github.com/tranquynhchi2109/BanHang.git
 cd BanHang
-cp admin/config/config.local.example.php admin/config/config.local.php
-# Chỉnh lại thông tin DB trong config.local.php.
+cp .env.example .env
+# Chỉnh thông tin DB và AI trong .env; chmod 600 .env nếu phù hợp.
 # Tạo database đích, backup nếu đã có dữ liệu rồi mới import:
 mysql -u root -p -D web_mysqli < banhang.sql
 ```
@@ -405,7 +405,7 @@ Khởi tạo Admin khi bảng quản trị rỗng: cấu hình `BANHANG_INIT_ADM
 
 ### Cloudflare Workers AI — cấu hình hiện tại
 
-Tạo API token có quyền cần thiết cho Workers AI trên tài khoản của bạn; lấy Account ID rồi nhập bốn biến vào **Railway → BanHang → Variables** (hoặc biến môi trường server local, không commit file chứa bí mật).
+Tạo API token có quyền cần thiết cho Workers AI trên tài khoản của bạn; lấy Account ID rồi nhập bốn biến vào **Railway → BanHang → Variables** (hoặc `.env` ở thư mục gốc khi chạy XAMPP; không commit file chứa bí mật).
 
 ```env
 CHAT_AI_ENABLED=1
@@ -414,7 +414,7 @@ CHAT_API_KEY=YOUR_WORKERS_AI_API_TOKEN
 CHAT_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast
 ```
 
-Thay placeholder bằng giá trị thật trong Railway; không ghi token vào README, log, ảnh chụp hoặc GitHub. API tương thích OpenAI Chat Completions; luồng tư vấn văn bản dùng JSON mode, luồng native Function Calling dùng schema và tool_calls với whitelist. Các endpoint HTTPS đáng tin cậy tương thích khác vẫn có thể cấu hình, nhưng không có fallback tự động. Hạn mức Cloudflare phụ thuộc gói/model, không cam kết miễn phí vô hạn.
+Thay placeholder bằng giá trị thật trong Railway hoặc `.env` local; không ghi token vào README, log, ảnh chụp hoặc GitHub. API tương thích OpenAI Chat Completions; luồng tư vấn văn bản dùng JSON mode, luồng native Function Calling dùng schema và tool_calls với whitelist. Các endpoint HTTPS đáng tin cậy tương thích khác vẫn có thể cấu hình, nhưng không có fallback tự động. Hạn mức Cloudflare phụ thuộc gói/model, không cam kết miễn phí vô hạn.
 
 **Xác minh:** deploy → kiểm tra `SUCCESS` và SHA → mở chatbot → đồng ý sử dụng AI → hỏi câu công khai → kiểm tra phản hồi và nhãn AI → đối chiếu Railway Logs. Nếu không muốn gọi AI, đặt `CHAT_AI_ENABLED=0`; tra cứu nghiệp vụ và CSKH vẫn hoạt động. SMTP chỉ dùng khi đã cấu hình provider và worker định kỳ; không giả định email production đang hoạt động.
 

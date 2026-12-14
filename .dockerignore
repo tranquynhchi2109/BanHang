@@ -2,10 +2,8 @@
 .github
 .vscode
 .idea
-.env
-.env.*
-**/.env
-**/.env.*
+.env*
+**/.env*
 **/config.local.php
 **/*.log
 **/*.bak

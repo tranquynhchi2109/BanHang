@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2) . '/local_env.php';
+bh_bootstrap_local_env();
+
 // Legacy mysqli bridge for modules that still use the original $mysqli connection.
 // Configure through environment variables or admin/config/config.local.php.
 $config = is_file(__DIR__ . '/config.local.php') ? require __DIR__ . '/config.local.php' : [];
