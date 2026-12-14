@@ -468,7 +468,9 @@ CREATE TABLE IF NOT EXISTS tbl_support_requests (
     user_id INT NOT NULL,
     subject VARCHAR(150) NOT NULL,
     message TEXT NOT NULL,
-    status ENUM('OPEN','ANSWERED') NOT NULL DEFAULT 'OPEN',
+    status ENUM('OPEN','ANSWERED','CLOSED') NOT NULL DEFAULT 'OPEN',
+    closed_at DATETIME NULL,
+    rating TINYINT UNSIGNED NULL,
     reply TEXT NULL,
     replied_by INT NULL,
     replied_at DATETIME NULL,
@@ -493,6 +495,15 @@ CREATE TABLE IF NOT EXISTS tbl_support_messages (
  INDEX idx_support_thread(ticket_id,id),
  CONSTRAINT fk_support_message_ticket FOREIGN KEY(ticket_id) REFERENCES tbl_support_requests(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Idempotent support lifecycle upgrade, preserving existing messages and tickets.
+SET @bh_support_type=(SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='tbl_support_requests' AND COLUMN_NAME='status');
+SET @bh_sql=IF(LOCATE('CLOSED',UPPER(@bh_support_type))=0,'ALTER TABLE tbl_support_requests MODIFY status ENUM(''OPEN'',''ANSWERED'',''CLOSED'') NOT NULL DEFAULT ''OPEN''','SELECT 1');
+PREPARE bh_support_alter FROM @bh_sql; EXECUTE bh_support_alter; DEALLOCATE PREPARE bh_support_alter;
+SET @bh_sql=IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='tbl_support_requests' AND COLUMN_NAME='closed_at')=0,'ALTER TABLE tbl_support_requests ADD COLUMN closed_at DATETIME NULL','SELECT 1');
+PREPARE bh_support_alter FROM @bh_sql; EXECUTE bh_support_alter; DEALLOCATE PREPARE bh_support_alter;
+SET @bh_sql=IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='tbl_support_requests' AND COLUMN_NAME='rating')=0,'ALTER TABLE tbl_support_requests ADD COLUMN rating TINYINT UNSIGNED NULL','SELECT 1');
+PREPARE bh_support_alter FROM @bh_sql; EXECUTE bh_support_alter; DEALLOCATE PREPARE bh_support_alter;
 
 -- ===== Guarded local course demo: 50 products, 240 orders =====
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;

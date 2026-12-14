@@ -58,6 +58,29 @@ try{
     $loginAdmin=$page('/admin/index.php?page=login',$manager,'login_admin');
     $redirect('/admin/index.php',$manager,['_csrf'=>$csrf($loginAdmin),'action'=>'login_admin','username'=>$username,'password'=>$password],'/admin/index.php?page=dashboard');
     foreach(['dashboard'=>'Quản trị','orders'=>'Đơn hàng','products'=>'Sản phẩm','inventory'=>'Kho hàng','payments'=>'Thanh toán','revenue'=>'Doanh thu','settings'=>'Đổi mật khẩu quản trị','support'=>'HTTP ticket']as$route=>$needle)$page('/admin/index.php?page='.$route,$manager,$needle);
+    // Full HTTP support lifecycle, in the isolated database only.
+    $supportId=(int)row("SELECT id FROM tbl_support_requests WHERE user_id=? AND subject='HTTP ticket'",[$uid])['id'];
+    $adminSupport=$page('/admin/index.php?page=support',$manager,'data-support-board');
+    $redirect('/admin/index.php',$manager,['_csrf'=>$csrf($adminSupport),'action'=>'support_reply','id'=>(string)$supportId,'message_count'=>'0','reply'=>'HTTP admin answer'], '/admin/index.php?page=support');
+    $supportPost=['_csrf'=>$csrf($contact),'action'=>'bh_chat','surface'=>'shop','id'=>(string)$supportId];
+    $supportApi=static function(string $op,array $extra=[])use($request,&$customer,$supportPost):array{
+        [$status,$body]=$request('/api.php',$customer,array_replace($supportPost,['op'=>$op],$extra));
+        $d=json_decode($body,true);
+        if($status!==200||empty($d['ok']))throw new RuntimeException('Support HTTP failed: '.$op.' status='.$status);
+        return $d;
+    };
+    $thread=$supportApi('thread');
+    if(($thread['ticket']['status']??'')!=='ANSWERED'||count($thread['messages'])!==2||$thread['messages'][1]['body']!=='HTTP admin answer')throw new RuntimeException('Support reply not visible to owner');
+    if(($supportApi('support_close')['ticket']['status']??'')!=='CLOSED')throw new RuntimeException('Support close HTTP failed');
+    if((int)($supportApi('support_rate',['rating'=>'5'])['ticket']['rating']??0)!==5)throw new RuntimeException('Support rating HTTP failed');
+    [$status,$body]=$request('/api.php',$manager,['_csrf'=>$csrf($adminSupport),'action'=>'bh_chat','surface'=>'admin','op'=>'support_admin_status','status'=>'CLOSED']);
+    $feed=json_decode($body,true);
+    if($status!==200||empty($feed['version'])||($feed['counts']['rated']??0)<1)throw new RuntimeException('Admin support feed failed');
+    if(($supportApi('support_reopen')['ticket']['status']??'')!=='OPEN')throw new RuntimeException('Support reopen HTTP failed');
+    if(count($supportApi('thread')['messages'])!==2)throw new RuntimeException('Support history lost on reopen');
+    [$status]=$request('/api.php',$customer,array_replace($supportPost,['op'=>'support_admin_status','status'=>'OPEN']));
+    if($status!==403)throw new RuntimeException('Customer accessed admin support feed');
+    echo "PASS HTTP support reply, close, rating, admin feed, reopen and role isolation\n";
     [$denied]=$request('/admin/index.php?page=support',$guest);
     if($denied!==303)throw new RuntimeException('Guest can access Admin');
     [$denied]=$request('/api.php?action=admin_summary',$customer);

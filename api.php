@@ -159,14 +159,26 @@ try {
                 $_SESSION['bh_chat'][$key]=$state;
                 json_out(['ok'=>true,'reply'=>$reply]);
             }
+            if($op==='support_admin_status'){
+                if($p['role']!=='admin')json_out(['ok'=>false,'error'=>'Không có quyền quản trị.'],403);
+                $filter=$_POST['status']??'OPEN';
+                if(!is_string($filter))throw new DomainException('Trạng thái không hợp lệ.');
+                json_out(['ok'=>true,'version'=>support_admin_version(support_admin_tickets($filter)),'counts'=>support_admin_counts()]);
+            }
             if($p['role']!=='customer')json_out(['ok'=>false,'error'=>'Chỉ khách đã đăng nhập được xem/gửi yêu cầu riêng.'],403);
             $uid=$p['id'];
-            if($op==='tickets')json_out(['ok'=>true,'tickets'=>array_map(fn($t)=>['id'=>(int)$t['id'],'subject'=>$t['subject'],'status'=>$t['status']],support_for_user($uid))]);
+            if($op==='tickets')json_out(['ok'=>true,'tickets'=>array_map(fn($t)=>['id'=>(int)$t['id'],'subject'=>$t['subject'],'status'=>$t['status'],'rating'=>$t['rating']===null?null:(int)$t['rating']],support_for_user($uid))]);
             $id=filter_var($_POST['id']??0,FILTER_VALIDATE_INT);
             if($op==='thread'){
                 $t=row('SELECT * FROM tbl_support_requests WHERE id=? AND user_id=?',[$id,$uid]);
                 if(!$t)json_out(['ok'=>false,'error'=>'Không tìm thấy yêu cầu.'],404);
-                json_out(['ok'=>true,'messages'=>support_thread($t)]);
+                json_out(['ok'=>true,'ticket'=>['id'=>(int)$t['id'],'subject'=>$t['subject'],'status'=>$t['status'],'rating'=>$t['rating']===null?null:(int)$t['rating']],'messages'=>support_thread($t)]);
+            }
+            if(in_array($op,['support_close','support_reopen','support_rate'],true)){
+                if(!$id||$id<1)throw new DomainException('Yêu cầu không hợp lệ.');
+                $rating=filter_var($_POST['rating']??null,FILTER_VALIDATE_INT);
+                $ticket=support_lifecycle($uid,(int)$id,substr($op,8),$rating===false?null:$rating);
+                json_out(['ok'=>true,'ticket'=>$ticket]);
             }
             if(in_array($op,['handoff','followup'],true)){
                 $q=$_POST['question']??'';

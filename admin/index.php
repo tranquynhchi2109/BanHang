@@ -65,7 +65,9 @@ try {
         $adminId = (int)$adminUser['id_admin'];
         switch ($action) {
             case 'support_reply':
-                support_reply($adminId,as_int($_POST['id']??0),(string)($_POST['reply']??''));
+                $expected=filter_var($_POST['message_count']??null,FILTER_VALIDATE_INT);
+                if($expected===false||$expected<0)throw new DomainException('Tải lại yêu cầu trước khi phản hồi.');
+                support_reply($adminId,as_int($_POST['id']??0),(string)($_POST['reply']??''),$expected);
                 notice('Đã gửi phản hồi cho khách hàng.','success');
                 redirect_to(admin_to('support'));
 
@@ -1197,19 +1199,25 @@ elseif ($page==='article_form') {
     echo '<button class="button">Lưu bài viết</button></form>';
 }
 elseif ($page==='support') {
-    admin_title('Hỗ trợ khách hàng','Xem và phản hồi yêu cầu trực tiếp trong hệ thống.');
+    admin_title('Hỗ trợ khách hàng','Tiếp nhận, phản hồi và theo dõi chất lượng hỗ trợ. Hội thoại tự kiểm tra cập nhật mỗi 12 giây.');
     $state=(string)($_GET['state']??'OPEN');
-    if(!in_array($state,['OPEN','ANSWERED'],true))$state='OPEN';
-    echo '<div class="inline-form"><a class="button button--light" href="'.h(admin_to('support',['state'=>'OPEN'])).'">Đang chờ</a><a class="button button--light" href="'.h(admin_to('support',['state'=>'ANSWERED'])).'">Đã trả lời</a></div>';
-    $tickets=rows("SELECT t.*,u.tenkhachhang FROM tbl_support_requests t LEFT JOIN tbl_dangky u ON u.id_dangky=t.user_id WHERE t.status=? ORDER BY CASE WHEN t.subject LIKE '[KHẨN]%' THEN 0 WHEN t.subject LIKE '[ƯU TIÊN]%' THEN 1 ELSE 2 END,t.id DESC LIMIT 100",[$state]);
+    if(!in_array($state,['OPEN','ANSWERED','CLOSED'],true))$state='OPEN';
+    $tickets=support_admin_tickets($state);$counts=support_admin_counts();
+    echo '<div data-support-board data-version="'.h(support_admin_version($tickets)).'" data-state="'.h($state).'">';
+    echo '<div class="surface admin-grid--spaced"><div class="inline-form"><strong>Chờ phản hồi: <span data-support-count="pending">'.$counts['pending'].'</span></strong> · Đã phản hồi: <span data-support-count="answered">'.$counts['answered'].'</span> · Đã đóng: <span data-support-count="closed">'.$counts['closed'].'</span> · Đánh giá: <span data-support-count="rating">'.($counts['rating']===null?'Chưa có':h((string)$counts['rating']).'/5 ('.$counts['rated'].')').'</span></div>';
+    echo '<div class="inline-form">';
+    foreach(['OPEN'=>'Đang chờ','ANSWERED'=>'Đã trả lời','CLOSED'=>'Đã đóng'] as $value=>$label)
+        echo '<a class="button '.($state===$value?'':'button--light').'" href="'.h(admin_to('support',['state'=>$value])).'">'.h($label).'</a>';
+    echo '<button type="button" class="button button--light" data-support-refresh>Làm mới</button></div><p class="hint" data-support-live role="status">Đang theo dõi cập nhật.</p></div><div data-support-list>';
     if(!$tickets)echo '<div class="surface empty-state">Không có yêu cầu ở trạng thái này.</div>';
     foreach($tickets as $ticket){
-        echo '<article class="surface admin-grid--spaced"><h2>#'.(int)$ticket['id'].' · '.h($ticket['subject']).'</h2><p class="hint">'.h($ticket['tenkhachhang']??'Tài khoản cũ').' · '.h($ticket['created_at']).'</p>';
+        echo '<article class="surface admin-grid--spaced"><h2>#'.(int)$ticket['id'].' · '.h($ticket['subject']).'</h2><p class="hint">'.h($ticket['tenkhachhang']??'Tài khoản cũ').' · '.h($ticket['created_at']).' · '.h(support_status_label($ticket['status'])).'</p>';
+        if($ticket['rating']!==null)echo '<p class="hint">Khách hàng đánh giá: '.(int)$ticket['rating'].'/5 sao.</p>';
         foreach(support_thread($ticket) as $message)echo '<div class="payment-status-note"><strong>'.($message['actor']==='ADMIN'?'Admin':'Khách hàng').'</strong> · '.h($message['created_at']).'<p>'.nl2br(h($message['body'])).'</p></div>';
-        if($ticket['status']==='OPEN')echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="support_reply"><input type="hidden" name="id" value="'.(int)$ticket['id'].'"><label class="field-group">Phản hồi<textarea class="field" name="reply" required minlength="3" maxlength="2000"></textarea></label><button class="button">Gửi phản hồi</button></form>';
-
+        if($ticket['status']==='OPEN')echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="support_reply"><input type="hidden" name="id" value="'.(int)$ticket['id'].'"><input type="hidden" name="message_count" value="'.(int)$ticket['message_count'].'"><label class="field-group">Phản hồi<textarea class="field" name="reply" required minlength="3" maxlength="2000"></textarea></label><button class="button">Gửi phản hồi</button></form>';
         echo '</article>';
     }
+    echo '</div></div><script src="'.h(asset_url('js/support-admin.js')).'" defer></script>';
 }
 elseif ($page==='settings') {
     admin_title('Cấu hình cửa hàng & Email','Đổi thông tin cửa hàng, tài khoản VietQR và theo dõi hàng đợi SMTP.');

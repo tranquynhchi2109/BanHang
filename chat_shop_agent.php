@@ -669,7 +669,9 @@ function bh_agent_support_preview(array $p,array &$state,string $message,int $ti
     $message=trim($message);
     if(mb_strlen($message)<3||mb_strlen($message)>1000||bh_chat_sensitive($message)||bh_chat_guard($message))throw new DomainException('Nội dung không hợp lệ hoặc có thông tin riêng tư.');
     if($ticket){
-        if(!row('SELECT id FROM tbl_support_requests WHERE id=? AND user_id=?',[$ticket,$p['id']]))throw new DomainException('Không tìm thấy yêu cầu hỗ trợ.');
+        $support=row('SELECT status FROM tbl_support_requests WHERE id=? AND user_id=?',[$ticket,$p['id']]);
+        if(!$support)throw new DomainException('Không tìm thấy yêu cầu hỗ trợ.');
+        if($support['status']==='CLOSED')throw new DomainException('Yêu cầu đã đóng. Mở lại trước khi gửi thêm tin nhắn.');
         return bh_agent_preview($p,$state,'support_followup',['id'=>$ticket,'message'=>$message],"Gửi phản hồi yêu cầu #".$ticket.":\n".$message,'Tôi đồng ý gửi nội dung này đến CSKH.');
     }
     return bh_agent_preview($p,$state,'support_create',['message'=>mb_strlen($message)<10?'Yêu cầu: '.$message:$message],"Tạo yêu cầu hỗ trợ:\n".$message,'Tôi đồng ý gửi nội dung này đến CSKH.');

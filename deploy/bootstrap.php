@@ -59,10 +59,16 @@ require_once __DIR__.'/catalog-expansion.php';
 require_once __DIR__.'/catalog-specifications.php';
 
 function productionSetup(PDO $pdo): void {
-    $pdo->exec("CREATE TABLE IF NOT EXISTS tbl_support_requests (\n    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,\n    user_id INT NOT NULL,\n    subject VARCHAR(150) NOT NULL,\n    message TEXT NOT NULL,\n    status ENUM('OPEN','ANSWERED') NOT NULL DEFAULT 'OPEN',\n    reply TEXT NULL,\n    replied_by INT NULL,\n    replied_at DATETIME NULL,\n    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    INDEX idx_support_user_created(user_id,created_at),\n    INDEX idx_support_status_created(status,created_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tbl_support_requests (\n    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,\n    user_id INT NOT NULL,\n    subject VARCHAR(150) NOT NULL,\n    message TEXT NOT NULL,\n    status ENUM('OPEN','ANSWERED','CLOSED') NOT NULL DEFAULT 'OPEN',\n    closed_at DATETIME NULL,\n    rating TINYINT UNSIGNED NULL,\n    reply TEXT NULL,\n    replied_by INT NULL,\n    replied_at DATETIME NULL,\n    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    INDEX idx_support_user_created(user_id,created_at),\n    INDEX idx_support_status_created(status,created_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $pdo->exec("CREATE TABLE IF NOT EXISTS tbl_chat_usage (\n    usage_day DATE NOT NULL,\n    user_id INT NOT NULL,\n    requests INT UNSIGNED NOT NULL DEFAULT 0,\n    PRIMARY KEY(usage_day,user_id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $pdo->exec("CREATE TABLE IF NOT EXISTS tbl_chat_rate (\n rate_key CHAR(64) NOT NULL, window_start BIGINT NOT NULL, hits INT UNSIGNED NOT NULL DEFAULT 0,\n PRIMARY KEY(rate_key,window_start), INDEX idx_chat_rate_window(window_start)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $pdo->exec("CREATE TABLE IF NOT EXISTS tbl_support_messages (\n id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, ticket_id BIGINT UNSIGNED NOT NULL,\n actor ENUM('CUSTOMER','ADMIN') NOT NULL, body TEXT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n INDEX idx_support_thread(ticket_id,id),\n CONSTRAINT fk_support_message_ticket FOREIGN KEY(ticket_id) REFERENCES tbl_support_requests(id) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Same additive migration as banhang.sql, including existing installations.
+    $supportColumns=$pdo->query("SELECT COLUMN_NAME,COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='tbl_support_requests'")->fetchAll(PDO::FETCH_KEY_PAIR);
+    if(!str_contains(strtoupper($supportColumns['status']??''),'CLOSED'))
+        $pdo->exec("ALTER TABLE tbl_support_requests MODIFY status ENUM('OPEN','ANSWERED','CLOSED') NOT NULL DEFAULT 'OPEN'");
+    if(!isset($supportColumns['closed_at']))$pdo->exec('ALTER TABLE tbl_support_requests ADD COLUMN closed_at DATETIME NULL');
+    if(!isset($supportColumns['rating']))$pdo->exec('ALTER TABLE tbl_support_requests ADD COLUMN rating TINYINT UNSIGNED NULL');
     // Never reset an existing admin or password on subsequent deployments.
     if (getenv('BANHANG_INIT_ADMIN') === '1') {
         $name = trim((string)getenv('BANHANG_INIT_ADMIN_USER'));

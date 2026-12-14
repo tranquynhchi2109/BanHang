@@ -4,7 +4,7 @@ const root=document.querySelector('[data-bh-chat]');if(!root)return;
 const panel=root.querySelector('.bh-chat-panel'),log=root.querySelector('[data-bh-log]'),quick=root.querySelector('[data-bh-quick]'),form=root.querySelector('[data-bh-form]'),input=form.querySelector('textarea'),send=form.querySelector('button'),csrf=document.querySelector('meta[name="csrf-token"]')?.content||'';
 let ctx={};try{ctx=JSON.parse(root.dataset.context)}catch{}
 const consent=root.querySelector('[data-bh-consent]');try{if(consent)consent.checked=sessionStorage.getItem('bh.chat.consent.'+root.dataset.surface+'.'+root.dataset.role)==='1';}catch{}consent?.addEventListener('change',()=>{try{sessionStorage.setItem('bh.chat.consent.'+root.dataset.surface+'.'+root.dataset.role,consent.checked?'1':'0')}catch{}});
-let mode='chat',activeTicket=0,busy=false,loaded=false,latestQuestion='',lastRead=0;let threadSig='';const key='bh.chat.open.'+root.dataset.surface+'.'+root.dataset.role;
+let mode='chat',activeTicket=0,busy=false,loaded=false,latestQuestion='',lastRead=0;let threadSig='',listSig='',activeStatus='',supportRead=0,polling=false;const key='bh.chat.open.'+root.dataset.surface+'.'+root.dataset.role;
 const api=async(op,fields={})=>{const body=new URLSearchParams({_csrf:csrf,action:'bh_chat',surface:root.dataset.surface,op,context:JSON.stringify(ctx),...fields});const r=await fetch(root.dataset.api,{method:'POST',body,credentials:'same-origin',cache:'no-store'});let d;try{d=await r.json()}catch{throw Error('Kết nối chưa rõ kết quả. Kiểm tra trạng thái trước khi gửi lại.')}if(!r.ok||!d.ok)throw Error(d.error||'Không thể kết nối.');return d;};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const url=(raw,img=false)=>{try{const u=new URL(raw,location.href);if(u.origin===location.origin&&['http:','https:'].includes(u.protocol))return u.href;if(img&&u.protocol==='https:'&&['images.samsung.com','cdsassets.apple.com','in.store.asus.com','www.sony.com.pe','cdn.tgdd.vn'].includes(u.hostname))return u.href;}catch{}return null;};
@@ -23,6 +23,7 @@ async function agentRequest(op,fields,controls){
         if(controls&&op!=='agent_prepare')controls.remove();
         else buttons.forEach(b=>b.disabled=false);
         result(d.reply);
+        if(mode==='tickets'&&d.reply.support_ticket_id){threadSig='';await thread(Number(d.reply.support_ticket_id));}
         if(d.reply.agent_cart_changed){
             const count=d.reply.agent_cart_count;
             if(Number.isInteger(count))for(const cart of document.querySelectorAll('[data-ep-cart]')){
@@ -38,7 +39,7 @@ async function agentRequest(op,fields,controls){
         if(controls?.classList.contains('bh-chat-confirmation')){const ack=controls.querySelector('input[type=checkbox]');const confirmBtn=Array.from(controls.children).find(x=>x.tagName==='BUTTON');if(confirmBtn&&ack)confirmBtn.disabled=!ack.checked||ack.disabled;}
         n.append(button('Kiểm tra trạng thái trên máy chủ',async()=>{if(busy)return;busy=true;try{const d=await api('history');expireConfirmations();if(d.pending)result(d.pending);else msg('Máy chủ không còn bản xác nhận. Kiểm tra giỏ, đơn hàng hoặc lịch sử thao tác trước khi thực hiện lại.');}catch(err){msg(err.message);}finally{busy=false;}}));
     }
-    finally{busy=false;send.disabled=false;}
+    finally{busy=false;supportInput();}
 }
 function refreshMiniCart(snapshot){
     const dialog=document.querySelector('#ep-cart-dialog'),items=dialog?.querySelector('.ep-drawer-items'),foot=dialog?.querySelector('footer');
@@ -139,15 +140,78 @@ function suggestions(){quick.replaceChildren();if(mode!=='chat')return;let qs=ro
 async function load(){if(loaded)return;loaded=true;try{const d=await api('history');if(d.history.length){log.replaceChildren();for(const item of d.history){msg(item.q,'user');result(item.reply,item.q);}}if(d.pending)result(d.pending);}catch(e){loaded=false;msg(e.message);}suggestions();}
 async function ask(q){if(busy||!q.trim())return;busy=true;send.disabled=true;expireConfirmations();latestQuestion=q;input.value='';msg(q,'user');const wait=msg('Mình đang tư vấn cho bạn…');try{const d=await api('ask',{question:q,allow_ai:root.querySelector('[data-bh-consent]')?.checked?'1':'0'});wait.remove();result(d.reply,q);}catch(e){wait.remove();msg(e.message);}finally{busy=false;send.disabled=false;}}
 async function handoff(q){if(busy)return;busy=true;try{const d=await api('handoff',{question:q});result(d.reply);}catch(e){msg(e.message);}finally{busy=false;}}
-async function tickets(){const d=await api('tickets');log.replaceChildren();msg('Các yêu cầu hỗ trợ của bạn. Bạn có thể mở từng yêu cầu để xem phản hồi hoặc gửi thêm thông tin.');for(const t of d.tickets){const n=msg('#'+t.id+' · '+t.subject+' · '+(t.status==='OPEN'?'Chờ phản hồi':'Đã phản hồi'));n.append(button('Mở hội thoại',()=>thread(t.id)));}if(!d.tickets.length)msg('Chưa có yêu cầu nào.');}
-async function thread(id){const d=await api('thread',{id:String(id)});const sig=JSON.stringify(d.messages);if(activeTicket===id&&threadSig===sig)return;threadSig=sig;activeTicket=id;log.replaceChildren();msg('Yêu cầu #'+id);for(const m of d.messages)msg(m.body,m.actor==='CUSTOMER'?'user':'bot');quick.replaceChildren(button('← Danh sách yêu cầu',()=>switchMode('tickets')));bottom();}
-async function switchMode(next){mode=next;activeTicket=0;threadSig='';root.querySelectorAll('[data-bh-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bhMode===next)));log.replaceChildren();quick.replaceChildren();if(next==='chat'){loaded=false;msg('Mình có thể giúp gì cho bạn?');await load();}else{try{await tickets();}catch(e){msg(e.message);}}}
-form.addEventListener('submit',async e=>{e.preventDefault();const q=input.value.trim();if(!q||busy)return;if(mode==='chat'){await ask(q);return;}if(!activeTicket){msg('Chọn một yêu cầu hoặc chuyển về Trợ lý để tạo yêu cầu mới.');return;}busy=true;send.disabled=true;try{const d=await api('followup',{id:String(activeTicket),question:q});input.value='';result(d.reply);}catch(e){msg(e.message);}finally{busy=false;send.disabled=false;}});
+const supportLabel=s=>({OPEN:'Chờ phản hồi',ANSWERED:'Đã phản hồi',CLOSED:'Đã đóng'}[s]||s);
+function supportInput(){input.disabled=mode==='tickets'&&activeStatus==='CLOSED';send.disabled=busy||input.disabled;input.placeholder=mode==='tickets'?(activeTicket?(input.disabled?'Mở lại yêu cầu để gửi tin':'Nhắn cho nhân viên hỗ trợ...'):'Mô tả yêu cầu hỗ trợ mới...'):'Nhập câu hỏi...';}
+async function tickets(){
+ const request=++supportRead;const d=await api('tickets');
+ if(request!==supportRead||mode!=='tickets'||activeTicket)return;
+ const sig=JSON.stringify(d.tickets);if(listSig===sig)return;listSig=sig;
+ log.replaceChildren();msg('Các yêu cầu hỗ trợ của bạn. Chọn hội thoại hoặc nhập nội dung để tạo yêu cầu mới.');
+ for(const t of d.tickets){const n=msg('#'+t.id+' · '+t.subject+' · '+supportLabel(t.status)+(t.rating===null?'':' · '+t.rating+'/5 sao'));n.append(button('Mở hội thoại',()=>{if(!busy)thread(Number(t.id)).catch(e=>msg(e.message));}));}
+ if(!d.tickets.length)msg('Chưa có yêu cầu nào.');
+ quick.replaceChildren(button('Làm mới',()=>{listSig='';tickets().catch(e=>msg(e.message));}));supportInput();
+}
+async function supportChange(op,id,rating=null){
+ if(busy||mode!=='tickets'||activeTicket!==id)return;
+ if(op==='support_close'&&!confirm('Đóng yêu cầu hỗ trợ này?'))return;
+ if(op==='support_reopen'&&!confirm('Mở lại yêu cầu? Đánh giá cũ (nếu có) sẽ được xóa.'))return;
+ busy=true;supportRead++;send.disabled=true;
+ try{await api(op,{id:String(id),...(rating===null?{}:{rating:String(rating)})});threadSig='';await thread(id);}
+ catch(e){msg(e.message);}finally{busy=false;supportInput();}
+}
+async function thread(id){
+ if(mode!=='tickets'||!Number.isInteger(id)||id<1)return;
+ if(activeTicket!==id){activeTicket=id;activeStatus='';threadSig='';supportInput();}
+ const request=++supportRead;const d=await api('thread',{id:String(id)});
+ if(request!==supportRead||mode!=='tickets'||activeTicket!==id)return;
+ const sig=JSON.stringify([d.ticket,d.messages]);if(threadSig===sig)return;
+ const previous=log.scrollTop,nearBottom=log.scrollHeight-log.clientHeight-previous<90,first=!threadSig;threadSig=sig;
+ activeStatus=d.ticket.status;log.replaceChildren();
+ msg('Yêu cầu #'+id+' · '+d.ticket.subject+' · '+supportLabel(activeStatus));
+ for(const m of d.messages){const n=msg(m.body,m.actor==='CUSTOMER'?'user':'bot');n.append(el('small', (m.actor==='ADMIN'?'Nhân viên':'Bạn')+' · '+m.created_at,'bh-chat-source'));}
+ quick.replaceChildren(button('← Danh sách yêu cầu',()=>switchMode('tickets')),button('Làm mới',()=>{threadSig='';thread(id).catch(e=>msg(e.message));}));
+ if(activeStatus==='ANSWERED')quick.append(button('Đóng yêu cầu',()=>supportChange('support_close',id)));
+ if(activeStatus==='CLOSED'){
+  quick.append(button('Mở lại',()=>supportChange('support_reopen',id)));
+  if(d.ticket.rating===null){
+   const n=msg('Bạn đánh giá chất lượng hỗ trợ như thế nào?');
+   const box=el('div',undefined,'bh-chat-agent-controls');
+   for(let i=1;i<=5;i++)box.append(button(i+' ★',()=>{if(confirm('Gửi đánh giá '+i+'/5 sao?'))supportChange('support_rate',id,i);}));
+   n.append(box);
+  }else msg('Bạn đã đánh giá '+d.ticket.rating+'/5 sao.');
+ }
+ supportInput();if(first||nearBottom)bottom();else log.scrollTop=previous;
+}
+async function switchMode(next){
+ supportRead++;mode=next;activeTicket=0;activeStatus='';threadSig='';listSig='';
+ root.querySelectorAll('[data-bh-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bhMode===next)));
+ log.replaceChildren();quick.replaceChildren();supportInput();
+ if(next==='chat'){loaded=false;msg('Mình có thể giúp gì cho bạn?');await load();}
+ else{try{await tickets();}catch(e){msg(e.message);}}
+}
+form.addEventListener('submit',async e=>{
+ e.preventDefault();const q=input.value.trim();if(!q||busy)return;
+ if(mode==='chat'){await ask(q);return;}
+ if(activeStatus==='CLOSED')return;
+ busy=true;supportRead++;send.disabled=true;
+ try{
+  const d=await api(activeTicket?'followup':'handoff',{...(activeTicket?{id:String(activeTicket)}:{}),question:q});
+  input.value='';result(d.reply);
+ }catch(e){msg(e.message);}finally{busy=false;supportInput();}
+});
 root.querySelectorAll('[data-bh-mode]').forEach(b=>b.addEventListener('click',()=>{if(!busy)switchMode(b.dataset.bhMode);}));
-function toggle(open){panel.hidden=!open;document.body.classList.toggle('bh-chat-checkout-open',open&&['cart','checkout','order'].includes(ctx.page));root.querySelector('.bh-chat-launch').setAttribute('aria-expanded',String(open));try{sessionStorage.setItem(key,open?'1':'0')}catch{}if(open){load();input.focus();}}
+function toggle(open){panel.hidden=!open;document.body.classList.toggle('bh-chat-checkout-open',open&&['cart','checkout','order'].includes(ctx.page));root.querySelector('.bh-chat-launch').setAttribute('aria-expanded',String(open));try{sessionStorage.setItem(key,open?'1':'0')}catch{}if(open){if(mode==='chat')load();else if(activeTicket)thread(activeTicket).catch(e=>msg(e.message));else tickets().catch(e=>msg(e.message));input.focus();}}
 root.querySelectorAll('[data-bh-toggle]').forEach(b=>b.addEventListener('click',()=>toggle(panel.hidden)));
 root.querySelector('[data-bh-reset]').addEventListener('click',async()=>{if(busy||!confirm('Xóa hội thoại trợ lý hiện tại? Yêu cầu CSKH vẫn được giữ.'))return;try{await api('reset');await switchMode('chat');}catch(e){msg(e.message);}});
 try{if(sessionStorage.getItem(key)==='1')toggle(true)}catch{}
-if(root.dataset.role==='customer')setInterval(async()=>{if(document.hidden||busy||panel.hidden||log.querySelector('.bh-chat-confirmation'))return;try{if(mode==='tickets'&&activeTicket)await thread(activeTicket);else if(mode==='tickets')await tickets();}catch{}},25000);
+if(root.dataset.role==='customer'){
+ document.querySelectorAll('[data-support-open]').forEach(b=>b.addEventListener('click',async()=>{
+  if(busy)return;try{toggle(true);await switchMode('tickets');await thread(Number(b.dataset.supportOpen));}catch(e){msg(e.message);}
+ }));
+ setInterval(async()=>{
+  if(document.hidden||busy||polling||panel.hidden||mode!=='tickets'||log.querySelector('.bh-chat-confirmation'))return;
+  polling=true;try{if(activeTicket)await thread(activeTicket);else await tickets();}catch{}finally{polling=false;}
+ },12000);
+}
 suggestions();
 })();

@@ -13,7 +13,7 @@ function support_create(int $userId,string $subject,string $message): int {
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
 function support_for_user(int $userId): array {
-    return rows('SELECT id,subject,message,status,reply,replied_at,created_at FROM tbl_support_requests WHERE user_id=? ORDER BY id DESC LIMIT 50',[$userId]);
+    return rows('SELECT id,subject,message,status,reply,replied_at,created_at,closed_at,rating FROM tbl_support_requests WHERE user_id=? ORDER BY id DESC LIMIT 50',[$userId]);
 }
 function support_reply(int $adminId,int $id,string $reply,?int $expectedMessages=null): void {
     $reply=trim($reply);
@@ -44,6 +44,7 @@ function support_followup(int $uid,int $id,string $message): void {
     try{
         $ticket=row('SELECT * FROM tbl_support_requests WHERE id=? AND user_id=? FOR UPDATE',[$id,$uid]);
         if(!$ticket)throw new DomainException('Không tìm thấy yêu cầu hỗ trợ.');
+        if($ticket['status']==='CLOSED')throw new DomainException('Yêu cầu đã đóng. Mở lại trước khi gửi thêm tin nhắn.');
         $count=(int)row('SELECT COUNT(*) AS n FROM tbl_support_messages WHERE ticket_id=?',[$id])['n'];
         if($count>=48)throw new DomainException('Hội thoại đã đạt giới hạn. Vui lòng tạo yêu cầu mới.');
         if(!$count&&!empty($ticket['reply']))run("INSERT INTO tbl_support_messages(ticket_id,actor,body,created_at) VALUES (?,'ADMIN',?,COALESCE(?,NOW()))",[$id,$ticket['reply'],$ticket['replied_at']]);
@@ -52,6 +53,54 @@ function support_followup(int $uid,int $id,string $message): void {
         $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
+
+function support_status_label(string $status): string {
+    return match($status){'OPEN'=>'Chờ phản hồi','ANSWERED'=>'Đã phản hồi','CLOSED'=>'Đã đóng',default=>'Không xác định'};
+}
+/** Lifecycle changes are restricted to the owner and validated under a row lock. */
+function support_lifecycle(int $uid,int $id,string $action,?int $rating=null): array {
+    if($uid<1||$id<1||!in_array($action,['close','reopen','rate'],true))
+        throw new DomainException('Thao tác hỗ trợ không hợp lệ.');
+    $pdo=db();$pdo->beginTransaction();
+    try{
+        $ticket=row('SELECT id,status,rating,reply,replied_at FROM tbl_support_requests WHERE id=? AND user_id=? FOR UPDATE',[$id,$uid]);
+        if(!$ticket)throw new DomainException('Không tìm thấy yêu cầu hỗ trợ.');
+        if($action==='close'){
+            if($ticket['status']!=='ANSWERED')throw new DomainException('Chỉ đóng yêu cầu đã được phản hồi.');
+            run("UPDATE tbl_support_requests SET status='CLOSED',closed_at=NOW(),rating=NULL WHERE id=?",[$id]);
+        }elseif($action==='reopen'){
+            if($ticket['status']!=='CLOSED')throw new DomainException('Yêu cầu chưa đóng.');
+            if((int)row('SELECT COUNT(*) AS n FROM tbl_support_messages WHERE ticket_id=?',[$id])['n']>=48)
+                throw new DomainException('Hội thoại đã đạt giới hạn. Vui lòng tạo yêu cầu mới.');
+            // Historical replies predating the message table must survive reopen.
+            if(!empty($ticket['reply'])&&!(int)row('SELECT COUNT(*) AS n FROM tbl_support_messages WHERE ticket_id=?',[$id])['n'])
+                run("INSERT INTO tbl_support_messages(ticket_id,actor,body,created_at) VALUES (?,'ADMIN',?,COALESCE(?,NOW()))",[$id,$ticket['reply'],$ticket['replied_at']]);
+            run("UPDATE tbl_support_requests SET status='OPEN',closed_at=NULL,rating=NULL WHERE id=?",[$id]);
+        }else{
+            if($ticket['status']!=='CLOSED'||$ticket['rating']!==null||$rating===null||$rating<1||$rating>5)
+                throw new DomainException('Chỉ đánh giá một lần từ 1–5 sao sau khi đóng yêu cầu.');
+            run('UPDATE tbl_support_requests SET rating=? WHERE id=?',[$rating,$id]);
+        }
+        $updated=row('SELECT id,status,rating,closed_at FROM tbl_support_requests WHERE id=?',[$id]);
+        $pdo->commit();return $updated;
+    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+}
+function support_admin_tickets(string $status): array {
+    if(!in_array($status,['OPEN','ANSWERED','CLOSED'],true))throw new DomainException('Trạng thái không hợp lệ.');
+    return rows("SELECT t.*,u.tenkhachhang,
+       (SELECT COUNT(*) FROM tbl_support_messages m WHERE m.ticket_id=t.id) AS message_count,
+       (SELECT COALESCE(MAX(m.id),0) FROM tbl_support_messages m WHERE m.ticket_id=t.id) AS last_message_id
+       FROM tbl_support_requests t LEFT JOIN tbl_dangky u ON u.id_dangky=t.user_id
+       WHERE t.status=? ORDER BY CASE WHEN t.subject LIKE '[KHẨN]%' THEN 0 WHEN t.subject LIKE '[ƯU TIÊN]%' THEN 1 ELSE 2 END,t.id DESC LIMIT 100",[$status]);
+}
+function support_admin_version(array $tickets): string {
+    return hash('sha256',json_encode(array_map(static fn($t)=>[(int)$t['id'],$t['status'],$t['rating'],$t['closed_at'],(int)$t['message_count'],(int)$t['last_message_id']],$tickets),JSON_THROW_ON_ERROR));
+}
+function support_admin_counts(): array {
+    $r=row("SELECT COUNT(*) AS total,COALESCE(SUM(status='OPEN'),0) AS pending,COALESCE(SUM(status='ANSWERED'),0) AS answered,COALESCE(SUM(status='CLOSED'),0) AS closed,AVG(CASE WHEN status='CLOSED' THEN rating END) AS rating,COUNT(CASE WHEN status='CLOSED' THEN rating END) AS rated FROM tbl_support_requests");
+    return ['total'=>(int)$r['total'],'pending'=>(int)$r['pending'],'answered'=>(int)$r['answered'],'closed'=>(int)$r['closed'],'rated'=>(int)$r['rated'],'rating'=>$r['rating']===null?null:round((float)$r['rating'],1)];
+}
+
 function chat_configured(): bool {
     $u=trim((string)getenv('CHAT_API_URL'));$k=trim((string)getenv('CHAT_API_KEY'));$m=trim((string)getenv('CHAT_MODEL'));
     $p=parse_url($u);

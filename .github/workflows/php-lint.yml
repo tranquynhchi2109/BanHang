@@ -56,6 +56,9 @@ jobs:
           php -l chat_agent_tools.php
           php -l tests/chat_shop_agent.php
           node --check js/chat.js
+          node --check js/support-admin.js
+          php -l support_service.php
+          php -l tests/support_requests.php
           php -l index.php
           php -l pages/main.php
           php -l pages/electro.php

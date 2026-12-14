@@ -480,7 +480,9 @@ elseif ($page==='contact') {
         $tickets=support_for_user((int)$customer['id_dangky']);
         if(!$tickets)echo '<p class="hint">Bạn chưa gửi yêu cầu nào.</p>';
         foreach($tickets as $ticket){
-            echo '<article class="ep-ticket"><small>#'.(int)$ticket['id'].' · '.h($ticket['created_at']).'</small><h3>'.h($ticket['subject']).'</h3><span class="badge">'.($ticket['status']==='ANSWERED'?'Đã phản hồi':'Đang chờ').'</span><p>'.nl2br(h($ticket['message'])).'</p>';
+            echo '<article class="ep-ticket"><small>#'.(int)$ticket['id'].' · '.h($ticket['created_at']).'</small><h3>'.h($ticket['subject']).'</h3><span class="badge">'.h(support_status_label($ticket['status'])).'</span><p>'.nl2br(h($ticket['message'])).'</p>';
+            if($ticket['rating']!==null)echo '<p class="hint">Đánh giá của bạn: '.(int)$ticket['rating'].'/5 sao.</p>';
+            echo '<p><button type="button" class="button button--light" data-support-open="'.(int)$ticket['id'].'">Mở hội thoại, gửi thêm hoặc đánh giá</button></p>';
             foreach(array_slice(support_thread($ticket),1)as $msg)echo '<div class="payment-status-note"><strong>'.($msg['actor']==='ADMIN'?'Phản hồi từ BanHang':'Bạn').'</strong><p>'.nl2br(h($msg['body'])).'</p><small>'.h($msg['created_at']).'</small></div>';
             echo '</article>';
         }
