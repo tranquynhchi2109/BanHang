@@ -124,6 +124,7 @@ try{
     $_SESSION['customer_id']=$uid;$p=bh_chat_principal('shop');
     ca($p['id']===$uid,'session principal');
     ca(str_contains(bh_chat_answer($p,'Đơn hàng '.$code)['text'],$code),'owner sees own order');
+    ca(empty(bh_chat_answer($p,'mời bạn đặt 1 đơn hàng radom')['agent_orders']),'unhandled order creation never becomes order read');
     ca(str_contains(bh_chat_answer($p,'Đơn mới nhất của mình tới đâu rồi?')['text'],$code),'natural latest order lookup stays in own account');
     $_SESSION['customer_id']=$other;$p2=bh_chat_principal('shop');
     ca(!str_contains(bh_chat_answer($p2,'Đơn hàng '.$code)['text'],$code),'other customer cannot see order');

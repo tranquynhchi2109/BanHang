@@ -24,6 +24,55 @@ try{
     agent_ok(bh_agent_command($admin,'Đặt hàng COD',[],$s)===null,'admin command not routed');
     agent_ok(!isset(bh_agent_checkout($guest,$s,'COD')['agent_confirmation']),'guest cannot order');
 
+
+    // Generated wording variations: intent accuracy is distinct from E2E checks.
+    $families=[
+      'delegate'=>['đặt 1 đơn hàng radom','đặt một đơn random','tạo một đơn ngẫu nhiên','mua đại cái gì đó dưới 5 củ','chọn hộ tao','tự chọn đi','mua một sản phẩm bất kỳ','đặt đơn ramdom'],
+      'purchase'=>['đặt hàng tất cả','đặt một đơn hàng','đặt đơn mới','tạo đơn hàng','mua ngay điện thoại','đặt hàng COD','đặt hết giỏ hàng','chốt đơn'],
+      'order_read'=>['đơn hồi nãy tới đâu rồi','xem đơn hàng của tôi','tra cứu đơn mới nhất','kiểm tra đơn đang giao','đơn hàng của mình','đơn vừa đặt tới đâu rồi','theo dõi đơn hôm trước','đơn gần nhất'],
+      'withdraw'=>['thôi đéo mua nữa','không muốn đặt hàng','thôi không đặt nữa','đừng mua nữa','thôi ko mua nữa','không mua đâu','bỏ qua','đổi ý rồi'],
+      'order_write'=>['hủy đơn gần nhất','hủy đơn hàng của tôi','mua lại đơn cũ','đặt lại đơn hôm trước','đổi phương thức thanh toán','đổi thanh toán sang COD','báo đã chuyển khoản','hủy đơn này'],
+      'howto'=>['làm sao đặt hàng','cách đặt đơn','hướng dẫn đặt hàng','đặt hàng như thế nào','làm sao hủy đơn','có thể hủy đơn không','ví dụ đặt một đơn random','nếu muốn mua lại đơn cũ']
+    ];
+    $prefixes=['','Ê, ','Nhờ bạn ','Mời bạn ','Shop ơi, '];
+    $intentChecks=0;
+    foreach($families as $expected=>$phrases)foreach($phrases as $phrase)foreach($prefixes as $prefix){
+        $actual=bh_chat_intent($prefix.$phrase);
+        if($actual!==$expected)throw new RuntimeException('Intent mismatch: '.$prefix.$phrase.' expected='.$expected.' got='.$actual);
+        $intentChecks++;
+    }
+    agent_ok($intentChecks===240,'240 Vietnamese intent variations');
+    $randomState=[];$beforeCart=$_SESSION['cart'];$beforeOrders=(int)row('SELECT COUNT(*) AS n FROM tbl_orders WHERE user_id=?',[$uid])['n'];
+    $r=bh_agent_route_shop($p,'mời bạn đặt 1 đơn hàng radom',['allow_ai'=>false],$randomState);
+    agent_ok(empty($r['agent_orders'])&&!empty($r['agent_payment_choice'])&&isset($randomState['agent_followup']['selected']),'random order selects actual product not existing orders');
+    $r=bh_agent_route_shop($p,'COD',[],$randomState);
+    agent_ok(isset($r['agent_checkout_draft'],$r['agent_confirmation'])&&count($r['agent_checkout_draft']['lines'])===1,'random order requires confirmation');
+    agent_ok($_SESSION['cart']===$beforeCart&&(int)row('SELECT COUNT(*) AS n FROM tbl_orders WHERE user_id=?',[$uid])['n']===$beforeOrders,'random preview has no business writes');
+    $r=bh_agent_route_shop($p,'thôi đéo mua nữa',[],$randomState);
+    agent_ok(!isset($randomState['agent_pending'],$randomState['agent_followup'])&&!isset($r['agent_orders']),'slang withdrawal discards draft');
+    $fake=[['id'=>$pid,'name'=>'Agent Laptop '.$tag,'category'=>'Laptop','price'=>1500000,'price_text'=>'1.500.000 đ','stock'=>'Còn hàng','stock_count'=>5,'variants'=>[],'specs'=>[]]];
+    $r=bh_agent_delegate_purchase($p,'Mua đại laptop dưới 2 triệu COD',$randomState,$fake);
+    agent_ok(isset($r['agent_checkout_draft'])&&$r['agent_checkout_draft']['total']<=2000000,'delegation respects budget');
+    $r=bh_agent_delegate_purchase($p,'Mua đại laptop dưới 1 triệu COD',$randomState,$fake);
+    agent_ok(!isset($r['agent_confirmation'])&&!isset($randomState['agent_pending']),'no matching budget no order');
+    $r=bh_agent_route_shop($guest,'Mời bạn đặt một đơn random',[],$randomState);
+    agent_ok(!isset($r['agent_confirmation'])&&empty($r['agent_payment_choice']),'guest delegated order not executed');
+    $r=bh_agent_route_shop($p,'Làm sao đặt hàng COD?',[],$randomState);
+    agent_ok(!isset($r['agent_confirmation'])&&!isset($r['agent_payment_choice']),'howto does not start checkout');
+    $r=bh_agent_route_shop($p,'Hãy tạo đơn hàng mới',[],$randomState);
+    agent_ok(empty($r['agent_orders'])&&!isset($r['agent_confirmation']),'unknown create wording never lists existing orders');
+
+    $semanticState=[];$calls=0;
+    $semanticProvider=static function($body)use($pid,&$calls){
+        $calls++;
+        return ['choices'=>[['message'=>['tool_calls'=>[['function'=>['name'=>'prepare_cart_batch','arguments'=>json_encode(['items'=>[['id'=>$pid,'variant'=>'BASE','qty'=>1]]])]]]]]]];
+    };
+    $r=bh_agent_semantic_proposal($p,'Giờ mình muốn mua Agent Laptop '.$tag,['allow_ai'=>true],$semanticState,$semanticProvider);
+    agent_ok($calls===1&&isset($r['agent_confirmation'])&&$_SESSION['cart']===$beforeCart,'public semantic fallback only proposes cart');
+    $r=bh_agent_semantic_proposal($p,'Mua lại đơn hàng của tôi',['allow_ai'=>true],$semanticState,$semanticProvider);
+    agent_ok($r===null&&$calls===1,'private intent never forwarded to semantic provider');
+    $r=bh_agent_semantic_proposal($p,'Mua Agent Laptop '.$tag,['allow_ai'=>false],$semanticState,$semanticProvider);
+    agent_ok($r===null&&$calls===1,'semantic fallback requires consent');
     // Broad checkout intent must not be passed to the public model or choose a scope.
     $scope=[];
     foreach(['ê tao muốn đặt hàng tất cả','Ê, tao muốn mua toàn bộ','Mua tất cả'] as $phrase){

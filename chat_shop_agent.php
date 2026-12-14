@@ -218,6 +218,7 @@ function bh_agent_checkout_preview(array $p,array &$state,array $cart,array $shi
 }
 function bh_agent_checkout(array $p,array &$state,string $method,?array $selected=null): array {
     if($p['role']!=='customer')return bh_agent_reply('Bạn đăng nhập trước khi đặt hàng nhé. Giỏ hàng vẫn được giữ trong phiên.',['links'=>[['label'=>'Đăng nhập','url'=>link_to('login')]]]);
+    if(!($selected??($_SESSION['cart']??[])))return bh_agent_reply('Giỏ hàng của bạn đang trống. Chọn sản phẩm trước khi đặt nhé.');
     if(!in_array($method,['COD','BANK'],true)){ $state['agent_followup']=['type'=>'checkout_method','selected'=>$selected,'expires'=>time()+300];return bh_agent_reply('Bạn muốn thanh toán khi nhận hàng hay chuyển khoản VietQR?',['agent_payment_choice'=>true]); }
     unset($state['agent_followup']);$user=current_user();
     if(!$user||(int)$user['id_dangky']!==$p['id'])throw new DomainException('Vui lòng đăng nhập lại.');
@@ -363,7 +364,7 @@ function bh_agent_method(string $n): string {
 /** Strip conversational greetings for intent routing only; keep the original
  * message for privacy checks and preserve product names, reasons and accents. */
 function bh_agent_command_text(string $q): string {
-    return trim(preg_replace('/^\s*(?:(?:ê|e|hey|alo|nè|ne|ơi|oi|bạn ơi|ban oi|mày ơi|may oi|ad ơi|shop ơi|shop oi|xin chào|xin chao|chào|chao)\b[\s,!.:;-]*)+/iu','',$q)??$q);
+    return trim(preg_replace('/^\s*(?:(?:ê|e|hey|alo|nè|ne|ơi|oi|bạn ơi|ban oi|mày ơi|may oi|ad ơi|shop ơi|shop oi|xin chào|xin chao|chào|chao|mời bạn|moi ban|nhờ bạn|nho ban|nhờ mày|nho may|nhờ shop|nho shop)\b[\s,!.:;-]*)+/iu','',$q)??$q);
 }
 
 /** Broad purchase requests are resolved locally, never by the public AI.
@@ -448,12 +449,93 @@ function bh_agent_catalog_browse(array $p,string $q,array &$state,?array $catalo
 
 /** One shared route for browser requests and regression tests. Unknown write
  * intents fail closed instead of being answered by the public advice model. */
+
+/** An explicitly delegated choice uses the live catalog, not a hallucinated
+ * product or an old order. At most one item; optional hard budget. */
+function bh_agent_delegate_purchase(array $p,string $q,array &$state,?array $catalog=null): array {
+    $n=bh_chat_intent_text($q);
+    unset($state['agent_followup'],$state['agent_scope']);
+    bh_agent_abandon($state,'replaced');
+    if(preg_match('/\b(?:va|kem|cung voi|tru|ngoai|tat ca|toan bo|het|xoa|huy|doi|tang|giam|khong|dung|chua)\b/',preg_replace('/\bkhong day\b/','',$n)))
+        return bh_agent_reply('Bạn muốn mình chọn một sản phẩm hay nhiều sản phẩm theo tiêu chí cụ thể? Mình chưa tạo đơn.');
+    if(preg_match('/\b(?:\d+|hai|ba|bon|nam|sau|bay|tam|chin|muoi)\s+(?:don|cai|chiec|san pham)\b/',$n,$quantity)&&!preg_match('/^1\s/',$quantity[0]))
+        return bh_agent_reply('Bạn muốn chọn nhiều sản phẩm hay nhiều đơn riêng? Hãy cho mình biết số lượng và ngân sách. Chưa tạo đơn.');
+    if(preg_match('/\b(?:tren|tu|hon|it nhat|toi thieu)\s*\d/',$n))
+        return bh_agent_reply('Bạn cho mình mức ngân sách tối đa và loại sản phẩm muốn mua nhé. Chưa tạo đơn.');
+    $original=bh_chat_norm($q);$budget=bh_chat_budget($original);
+    if($budget===null&&preg_match('/\b\d+(?:[.,]\d+)?\s*(?:trieu|cu|tr|k|nghin|ngan)\b/',$n))
+        return bh_agent_reply('Bạn muốn giới hạn tối đa bao nhiêu tiền? Mình chưa chọn sản phẩm hay tạo đơn.');
+    // Keep decimal budgets intact; use the original normalized utterance.
+    $catalog=$catalog??bh_chat_catalog(true);
+    $selector=preg_replace('/\b(?:radom|ramdom|randmon|random|ngau nhien|bat ky|bat ki|mua dai|chon dai|tu chon|chon ho|chon giup|chon thay|chon dum|gi cung duoc)\b/',' ',$original);
+    $hasFilter=(bool)preg_match('/\b(?:dien thoai|laptop|lap top|may tinh bang|tablet|ipad|tai nghe|loa|dong ho|phu kien|samsung|apple|asus|dell|lenovo|oppo|realme|vivo|huawei|sony|beats|anker|xiaomi|acer|hp|msi|logitech|iphone|macbook|airpods|ram|ssd|i[3579])\b/',$selector);
+    $exact=bh_chat_named_products($selector,$catalog);
+    if($exact)$catalog=$exact;
+    elseif($hasFilter){
+        // Reuse the existing grounded filters; do not pass conversational words
+        // through as ranking tokens that would drop otherwise eligible products.
+        $filter=preg_replace('/\b(?:moi|nho|ban|tao|minh|toi|muon|can|dat|don|hang|mua|chon|ho|giup|dai|cai|gi|do|mot|san|pham|nhe|nha|di|luon|cod|vietqr|chuyen|khoan|bank|tien|mat|e|hey|alo|shop|cho|co|tu)\b/',' ',$selector);
+        $catalog=bh_chat_products($filter,0,$catalog,count($catalog));
+    }
+    $wantVariant=preg_match('/\b(128gb|256gb|512gb|1tb)\b/',$original,$m)?strtoupper($m[1]):'';
+    $eligible=[];
+    foreach($catalog as $card){
+        if(($card['stock']??'')!=='Còn hàng'||(int)($card['stock_count']??1)<1)continue;
+        $variants=$card['variants']??[];
+        if($variants){
+            foreach($variants as $variant=>$price){
+                if(!in_array($variant,['128GB','256GB','512GB','1TB'],true)||($wantVariant!==''&&$wantVariant!==$variant))continue;
+                if($price>0&&($budget===null||$price<=$budget))$eligible[]=['card'=>$card,'variant'=>$variant,'price'=>(int)$price];
+            }
+        }elseif($wantVariant===''&&(int)($card['price']??0)>0&&($budget===null||(int)$card['price']<=$budget))
+            $eligible[]=['card'=>$card,'variant'=>'BASE','price'=>(int)$card['price']];
+    }
+    if(!$eligible)return bh_agent_reply('Mình chưa tìm thấy sản phẩm còn hàng phù hợp với tiêu chí và ngân sách này. Bạn muốn đổi tiêu chí không? Chưa tạo đơn.');
+    // Without a stated budget, present a suggestion instead of commencing checkout.
+    if($budget===null&&!preg_match('/\b(?:random|bat ky|bat ki|mua dai|chon dai|gi cung duoc)\b/',$n))
+        return bh_agent_reply('Bạn có ngân sách khoảng bao nhiêu và muốn mua loại sản phẩm nào? Mình sẽ chọn giúp bạn. Chưa tạo đơn.');
+    $pick=$eligible[random_int(0,count($eligible)-1)];
+    $card=$pick['card'];$id=(int)$card['id'];$variant=$pick['variant'];
+    $text='Mình chọn cho bạn: '.$card['name'].($variant==='BASE'?'':' · '.$variant).' × 1 — '.money($pick['price']).'. Chưa tạo đơn, chưa thay đổi giỏ hàng.';
+    if($p['role']!=='customer')return bh_agent_reply($text.' Bạn đăng nhập để tiếp tục đặt hàng nhé.',['products'=>[$card],'links'=>[['label'=>'Đăng nhập','url'=>link_to('login')]]]);
+    // No implicit order or cart mutation. A separate preview/confirm is always required.
+    $r=bh_agent_checkout($p,$state,bh_agent_method($original),[cart_key($id,$variant)=>1]);
+    $r['text']=$text."\n".$r['text'];
+    // Payment followup is bound to the chosen product; the card remains informational.
+    if(empty($r['agent_confirmation']))$r['products']=[$card];
+    return $r;
+}
+
+
+/** For unhandled public shopping requests only, let the native model resolve
+ * explicit product references. Private orders and authorization stay local.
+ * No model response can bypass the independent preview/confirmation. */
+function bh_agent_semantic_proposal(array $p,string $q,array $ctx,array &$state,?callable $provider=null): ?array {
+    if(!bh_agent_allowed($p)||empty($ctx['allow_ai'])||!bh_chat_can_send_public($q)||bh_agent_public_phrase($q)===null)return null;
+    $n=bh_chat_intent_text($q);
+    if(!preg_match('/\b(?:mua|them|lay|dat mua)\b/',$n)||preg_match('/\b(?:nao|gi|nen|co the|duoc khong|lam sao|cach|neu|vi du|gia su|khong|dung|chua|tu van|so sanh)\b/',$n))return null;
+    $items=bh_agent_tool_plan($p,$q,$ctx,$state,$provider);
+    if(!$items)return bh_agent_reply('Mình chưa xác định đủ sản phẩm, số lượng và phiên bản bạn muốn. Bạn chọn cụ thể giúp mình nhé. Chưa thay đổi giỏ hàng.');
+    try{return array_replace(bh_agent_batch($p,$state,$items),['source'=>'function_call']);}
+    catch(DomainException $e){return bh_agent_reply($e->getMessage().' Chưa thay đổi giỏ hàng.');}
+}
+
 function bh_agent_route_shop(array $p,string $q,array $ctx,array &$state): array {
     if(mb_strlen(trim($q))<2||mb_strlen($q)>1000||bh_chat_sensitive($q)||bh_chat_guard($q))
         return bh_chat_answer($p,$q,$ctx);
     $command=bh_agent_command_text($q);
+    $intent=bh_chat_intent($q);
+    if($intent==='withdraw'){
+        bh_agent_abandon($state);
+        unset($state['agent_followup'],$state['agent_scope']);
+        return bh_agent_reply('Mình đã bỏ yêu cầu đang chuẩn bị. Giỏ hàng và các đơn đã đặt không thay đổi.');
+    }
+    if($intent==='howto')return bh_chat_answer($p,$q,$ctx);
+    if($intent==='delegate')return bh_agent_delegate_purchase($p,$q,$state);
+    if($intent==='clarify')return bh_agent_reply('Bạn muốn đặt đơn mới, tra cứu hay thay đổi một đơn đã đặt? Mình chưa thực hiện thao tác nào.');
     if($r=bh_agent_purchase_scope($p,$command,$state))return $r;
     if($r=bh_agent_catalog_browse($p,$command,$state))return $r;
+    if($intent==='order_read')return bh_chat_answer($p,$q,$ctx);
     // The plain checkout verb must not silently discard a named product or
     // other unparsed qualifier and place a different cart order.
     $n=bh_chat_norm($command);
@@ -462,6 +544,9 @@ function bh_agent_route_shop(array $p,string $q,array $ctx,array &$state): array
         return bh_agent_reply('Bạn muốn mua sản phẩm cụ thể hay đặt giỏ hàng hiện tại? Nếu mua sản phẩm, hãy ghi “Mua ngay” kèm tên, phiên bản và số lượng. Chưa tạo đơn.');
     $r=bh_agent_cart_compound($p,$command,$state,$ctx)??bh_agent_multi_command($p,$command,$ctx,$state)??bh_agent_command($p,$command,$ctx,$state);
     if($r!==null)return $r;
+    if(in_array($intent,['other','purchase'],true)&&($r=bh_agent_semantic_proposal($p,$q,$ctx,$state)))return $r;
+    if(in_array($intent,['purchase','order_write'],true))
+        return bh_agent_reply($intent==='purchase'?'Bạn muốn mua sản phẩm nào, hay đặt toàn bộ giỏ hàng? Mình chưa tạo đơn.':'Bạn chọn đúng mã đơn và thao tác muốn thực hiện nhé. Mình chưa thay đổi đơn.');
     $n=bh_chat_norm($command);
     if(preg_match('/^(?:(?:toi|minh|tao|cho minh|cho tao|giup minh|giup tao|hay|muon|can)\s+)*(?:dat hang|dat don|dat mua|mua ngay|huy don|thanh toan gio hang|chot)\b/',$n))
         return bh_agent_reply('Mình chưa xác định rõ thao tác hoặc sản phẩm bạn muốn đặt. Bạn có thể chọn sản phẩm, phiên bản, số lượng hoặc nói “Đặt hết giỏ hàng”. Chưa tạo đơn hay thay đổi giỏ.');

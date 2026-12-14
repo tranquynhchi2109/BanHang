@@ -20,6 +20,45 @@ function bh_chat_norm(string $s): string {
     $s=preg_replace('/[^a-z0-9.,+ -]+/u',' ',$s);
     return trim(preg_replace('/\s+/',' ',$s));
 }
+
+/** Intent boundary shared by shop dispatch and read-only fallback. No private
+ * utterance is sent upstream to classify it; uncertain writes fail closed. */
+function bh_chat_intent_text(string $q): string {
+    $n=bh_chat_norm($q);
+    $n=preg_replace('/\b(?:radom|ramdom|randmon|ngau nhien|ngau nhin)\b/','random',$n);
+    $n=preg_replace('/\b(?:deo|dell|dkm|dm|dcm|ko|khum|hong|hok|khong)\s+(?=(?:muon|mua|dat|chot|huy|them|lay)\b)/','khong ',$n);
+    $n=preg_replace('/^\s*(?:(?:e|hey|alo|ne|oi|ban oi|may oi|ad oi|shop oi|xin chao|chao|moi ban|nho ban|nho may|nho shop)[\s,.!:-]+)+/','',$n);
+    return trim(preg_replace('/\s+/',' ',str_replace([',','.'],' ',$n)));
+}
+function bh_chat_intent(string $q): string {
+    $n=bh_chat_intent_text($q);
+    $order=(bool)preg_match('/\b(?:don hang|don cua|don nay|don do|ma don|van don|don moi nhat|don gan nhat|don hom truoc|don hoi nay|don vua dat|don cu|don da dat|cac don|lich su mua|dang giao|da thanh toan|chua thanh toan)\b/',$n);
+    $code=(bool)preg_match('/\bBH[A-Z0-9]{8,22}\b/i',$q);
+    $create=(bool)preg_match('/\b(?:dat\s+(?:(?:cho|giup)\s+(?:toi|minh|tao)\s+)?(?:(?:mot|1|hai|2|ba|3|moi)\s+)?(?:don|hang|mua)|tao\s+(?:(?:cho|giup)\s+(?:toi|minh|tao)\s+)?(?:(?:mot|1|hai|2|ba|3|moi)\s+)?don|dat (?:het|toan bo|tat ca) gio hang|thanh toan gio hang|mua ngay|chot don)\b/',$n);
+    $purchase=(bool)preg_match('/\b(?:mua|dat|chot|lay|them)\b/',$n);
+    $delegated=(bool)preg_match('/\b(?:random|bat ky|bat ki|mua dai|chon dai|tu chon|chon ho|chon giup|chon thay|chon dum|gi cung duoc)\b/',$n);
+    $question=(bool)preg_match('/\b(?:cach|lam sao|huong dan|nhu the nao|the nao|tai sao|vi sao|co the|duoc khong|nen mua|nen chon|neu|gia su|vi du)\b/',$n);
+    $negative=(bool)preg_match('/\b(?:khong|dung|chua|thoi)\s+(?:(?:muon|can|con|se|muon nua)\s+)*(?:mua|dat|chot|them|lay)(?:\b)/',$n);
+    if(!$question&&($negative||preg_match('/^(?:(?:toi|minh|tao)\s+)?(?:thoi|bo qua|huy ban nhap|doi y roi|doi y)(?: nha| nhe| di| roi)?$/',$n)))return 'withdraw';
+    if(!$question&&preg_match('/\b(?:khong|dung|chua)\s+(?:muon\s+)?(?:huy|doi|xoa|bao)\b/',$n))return 'clarify';
+    // An explicit question or hypothetical must never turn into a write.
+    if($question&&($create||$delegated||preg_match('/\b(?:huy don|doi phuong thuc|mua lai|dat lai|bao da chuyen khoan)\b/',$n)))return 'howto';
+    if(!$question&&preg_match('/\b(?:huy don|huy\s+(?:cai\s+)?don|mua lai|dat lai|doi (?:don|thanh toan|phuong thuc)|bao da chuyen khoan)\b/',$n))return 'order_write';
+    if(!$question&&$delegated&&($purchase||preg_match('/\b(?:chon ho|tu chon|chon dai|chon giup|chon thay|chon dum)\b/',$n)))return 'delegate';
+    // "Tôi đã đặt hàng", "đơn vừa đặt tới đâu" are reads only if a real
+    // retrieval signal is present; a new checkout is never a lookup.
+    $read=(bool)preg_match('/\b(?:xem|tra cuu|kiem tra|tim|liet ke|theo doi|tinh trang|trang thai|tien do|toi dau|den dau|dang o dau|bao gio|khi nao|chua|lich su|co bao nhieu)\b/',$n);
+    $past=(bool)preg_match('/\b(?:da dat|vua dat|hoi nay|hom truoc|gan nhat|moi nhat|don cu)\b/',$n);
+    if(($order||$code)&&$read&&(!$create||$past))return 'order_read';
+    if($create)return 'purchase';
+    if($order||$code){
+        if($purchase&&!$past)return 'purchase';
+        if($code||$read||preg_match('/^(?:don|cac don|lich su mua|dang giao|da thanh toan|chua thanh toan|van don|ma don)\b/',$n))return 'order_read';
+        return 'clarify';
+    }
+    return 'other';
+}
+
 function bh_chat_sensitive(string $q): bool {
     $text=$q.' '.bh_chat_norm($q);
     if(preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:otp|api[_ -]?key|bearer|password|mat khau|secret)\s*[:=]\s*\S+/iu',$text))return true;
@@ -447,15 +486,19 @@ function bh_chat_answer(array $p,string $question,array $ctx=[],?callable $provi
     if(preg_match('/gap (?:nhan vien|cskh)|cham soc khach hang|khieu nai|yeu cau bao hanh|giao nham|chuyen nham|hai lan|hoan tien|lua dao|mat tai khoan|da chuyen.{0,20}chua|da xac nhan.{0,20}huy/',$n)){
         return bh_chat_reply('Dạ, trường hợp này cần nhân viên kiểm tra giúp bạn. Bạn có muốn gửi yêu cầu đến bộ phận chăm sóc khách hàng không? Nhân viên sẽ phản hồi sau khi tiếp nhận.',$role==='customer'?['handoff'=>true]:['links'=>[['label'=>'Đăng nhập để gửi hỗ trợ','url'=>link_to('login')]]]);
     }
-    $orderIntent=preg_match('/don hang|don cua|don nay|ma don|van don|dang giao|huy don|da thanh toan|chua thanh toan|lich su mua|don gan nhat|don moi nhat|don hom truoc|doi sang cod|doi phuong thuc/',$n);
-    if($orderIntent){
+    $intent=bh_chat_intent($q);
+    if(in_array($intent,['purchase','delegate','order_write','clarify'],true))
+        return bh_chat_reply('Bạn muốn chuẩn bị đơn mới, tra cứu đơn đã đặt hay thay đổi một đơn cụ thể? Mình chưa thực hiện thao tác nào.');
+    if($intent==='withdraw')return bh_chat_reply('Mình chưa thực hiện thao tác nào. Bạn có thể tiếp tục mua sắm khi muốn.');
+    if($intent==='howto')return bh_chat_reply('Bạn có thể chọn sản phẩm, kiểm tra giỏ hàng, chọn phương thức thanh toán và xác nhận đơn. Nếu cần xử lý đơn đã đặt, hãy chọn đúng đơn trong trang đơn hàng.',['links'=>[['label'=>'Giỏ hàng','url'=>link_to('cart')],['label'=>'Đơn hàng','url'=>link_to('orders')]]]);
+    if($intent==='order_read'){
         if($role!=='customer')return bh_chat_reply('Bạn đăng nhập để mình kiểm tra đơn hàng của bạn nhé!',['links'=>[['label'=>'Đăng nhập','url'=>link_to('login')]]]);
         $code='';if(preg_match('/\bBH[A-Z0-9]{8,22}\b/i',$q,$m))$code=strtoupper($m[0]);elseif(($ctx['page']??'')==='order')$code=(string)($ctx['code']??'');elseif(preg_match('/\bdon (?:nay|do)\b/',$n))$code=(string)($ctx['last_order_code']??'');
         $args=[$uid];$filter='';
         if($code!==''){if(!preg_match('/^[A-Za-z0-9_-]{1,24}$/D',$code))throw new DomainException('Mã đơn không hợp lệ.');$filter=' AND order_code=?';$args[]=$code;}
         elseif(str_contains($n,'dang giao'))$filter=" AND order_status='SHIPPING'";
         elseif(str_contains($n,'chua thanh toan'))$filter=" AND payment_status='UNPAID' AND order_status<>'CANCELLED'";
-        $limit=preg_match('/\bdon (?:moi nhat|gan nhat)\b/',$n)?1:5;
+        $limit=preg_match('/\bdon (?:moi nhat|gan nhat|hoi nay|vua dat)\b/',$n)?1:5;
         $orders=rows('SELECT id,order_code,order_status,payment_method,payment_status,payment_review_status,payment_reported_at,total_amount,tracking_code,cancel_reason FROM tbl_orders WHERE user_id=?'.$filter.' ORDER BY id DESC LIMIT '.$limit,$args);
         if(!$orders)return bh_chat_reply('Mình chưa tìm thấy đơn hàng này trong tài khoản của bạn. Bạn kiểm tra lại mã đơn giúp mình nhé.');
         $lines=[];$links=[];foreach($orders as $o){$can=customer_order_action_options($o);$lines[]=$o['order_code'].' · '.order_status_label($o['order_status']).' · '.money((int)$o['total_amount']).' · '.payment_method_label($o['payment_method']).' · '.payment_state_summary($o)['label'].'. '.($can['can_cancel']?'Có thể hủy ngay.':'Không thể tự hủy.').($o['tracking_code']?' Mã vận đơn: '.$o['tracking_code']:'');$links[]=['label'=>'Đơn '.$o['order_code'],'url'=>link_to('order',['code'=>$o['order_code']])];}
