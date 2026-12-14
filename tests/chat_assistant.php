@@ -37,6 +37,7 @@ $public=bh_chat_public_context($bounded);
 ca(count($bounded)<=8&&count($bounded)===count($public),'candidate count bounded and validation matches transmitted products');
 ca($bounded[0]['id']===80&&in_array(2,array_column($bounded,'id'),true)&&in_array(1,array_column($bounded,'id'),true),'relevant product and conversation context prioritized');
 ca(strlen(json_encode($public,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))<=6500,'public catalog bytes bounded');
+ca(bh_chat_model_reply(json_encode(['answer'=>'Chỉ có 8 sản phẩm được cung cấp trong ngữ cảnh.','product_ids'=>[]],JSON_UNESCAPED_UNICODE),$bounded)===null,'internal retrieval count is not a customer answer');
 ca(!isset($public[0]['specifications']['Unsafe'])&&strlen($public[0]['specifications']['RAM'])<=240,'unsafe and oversized specs excluded or bounded');
 
 

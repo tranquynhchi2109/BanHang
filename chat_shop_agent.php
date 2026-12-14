@@ -359,6 +359,115 @@ function bh_agent_method(string $n): string {
     return $cod===$bank?'':($cod?'COD':'BANK');
 }
 
+
+/** Strip conversational greetings for intent routing only; keep the original
+ * message for privacy checks and preserve product names, reasons and accents. */
+function bh_agent_command_text(string $q): string {
+    return trim(preg_replace('/^\s*(?:(?:ê|e|hey|alo|nè|ne|ơi|oi|bạn ơi|ban oi|mày ơi|may oi|ad ơi|shop ơi|shop oi|xin chào|xin chao|chào|chao)\b[\s,!.:;-]*)+/iu','',$q)??$q);
+}
+
+/** Broad purchase requests are resolved locally, never by the public AI.
+ * Scope is an explicit choice, not an authorization to create an order. */
+function bh_agent_purchase_scope(array $p,string $q,array &$state): ?array {
+    if(!bh_agent_allowed($p)||bh_chat_guard($q)||bh_chat_sensitive($q))return null;
+    $n=trim(preg_replace('/[,.!?]+/',' ',bh_chat_norm(bh_agent_command_text($q))));
+    $n=preg_replace('/\s+/',' ',$n);
+    $follow=$state['agent_scope']??null;
+    unset($state['agent_scope']);
+    $active=is_array($follow)&&($follow['expires']??0)>=time();
+    $buy=(bool)preg_match('/^(?:(?:toi|minh|tao|cho minh|cho tao|giup minh|giup tao|hay|muon|can|toi can|minh can)\s+)*(?:dat hang|dat don|dat mua|mua|chot|dat|thanh toan)\b/',$n);
+    $all=(bool)preg_match('/\b(?:tat ca|toan bo|het|ca gio|tron gio)\b/',$n);
+    $cart=(bool)preg_match('/\b(?:gio hang|gio cua|gio)\b/',$n);
+    $catalog=(bool)preg_match('/\b(?:cua hang|danh muc|shop|website|tren web)\b/',$n);
+    $recent=(bool)preg_match('/\b(?:vua gioi thieu|vua xem|vua goi y|danh sach|cac mau tren)\b/',$n);
+    $choice=$active&&preg_match('/^(?:(?:tat ca|toan bo|het|trong|ca|san pham|cac san pham|nhung san pham)\s+)*(?:gio(?: hang)?|cua hang|danh muc|shop|danh sach|cac mau vua gioi thieu|san pham vua gioi thieu)(?:\s+(?:cua toi|cua minh|cua tao|nhe|nha|luon|cod|vietqr|chuyen khoan))*$/',$n);
+    if(!$choice&&!($buy&&$all))return null;
+    // Reject requests that combine an uncertain scope with another mutation.
+    if(preg_match('/\b(?:khong|dung|chua|neu|vi du|gia su|tru|ngoai|xoa|bo|them|doi|tang|giam|huy|va|kem|cung voi)\b/',preg_replace('/\btoan bo\b/','tat ca',$n)))
+        return bh_agent_reply('Mình chưa xác định được đầy đủ yêu cầu. Bạn chọn rõ sản phẩm hoặc giỏ hàng muốn đặt nhé. Chưa thay đổi gì.');
+    if((int)$cart+(int)$catalog+(int)$recent>1)
+        return bh_agent_reply('Bạn muốn đặt toàn bộ giỏ hàng hay chọn các sản phẩm từ danh mục? Chưa thay đổi gì.');
+    if($cart){
+        unset($state['agent_followup']);
+        if(empty($_SESSION['cart']))return bh_agent_reply('Giỏ hàng của bạn đang trống. Bạn chọn sản phẩm trước nhé.',['links'=>[['label'=>'Xem giỏ hàng','url'=>link_to('cart')]]]);
+        return bh_agent_checkout($p,$state,bh_agent_method($n)?:($active?(string)($follow['method']??''):''));
+    }
+    if($catalog||$recent){
+        unset($state['agent_followup']);
+        return bh_agent_reply($catalog?'Để tránh đặt nhầm, mình không tự chọn toàn bộ sản phẩm trong cửa hàng. Bạn chọn danh mục, sản phẩm, phiên bản và số lượng cần mua nhé. Chưa tạo đơn.':'Bạn muốn lấy những mẫu nào trong danh sách vừa xem? Hãy chọn sản phẩm, phiên bản và số lượng cụ thể. Chưa tạo đơn.');
+    }
+    unset($state['agent_followup']);
+    $state['agent_scope']=['expires'=>time()+300,'method'=>bh_agent_method($n)];
+    return bh_agent_reply('Bạn muốn đặt tất cả sản phẩm trong giỏ hàng, tất cả mẫu vừa được giới thiệu, hay chọn sản phẩm từ toàn bộ danh mục cửa hàng? Bạn có thể trả lời “trong giỏ hàng” hoặc “toàn bộ cửa hàng”. Mình chưa thay đổi giỏ hay tạo đơn.');
+}
+
+/** Explicit browsing and counts query the entire published catalog locally.
+ * Only one bounded page of cards is returned; the cursor lives in the session. */
+function bh_agent_catalog_browse(array $p,string $q,array &$state,?array $catalog=null): ?array {
+    if(!bh_agent_allowed($p)||!bh_chat_can_send_public($q)||mb_strlen($q)>400)return null;
+    $n=bh_chat_norm(bh_agent_command_text($q));
+    $n=trim(preg_replace('/\s+/',' ',preg_replace('/[,.]+/',' ',$n)));
+    $previous=$state['agent_catalog_browse']??null;
+    $page=1;$countOnly=false;$filter='';
+    $next=preg_match('/^(?:xem |cho (?:toi|minh|tao) xem )?(?:trang (?:tiep|sau|truoc)|xem them|tiep theo|xem tiep|tiep|trang \d+)(?: nhe| nha| di)?$/',$n);
+    if($next){
+        if(!is_array($previous)||($previous['expires']??0)<time())return bh_agent_reply('Bạn muốn xem danh mục nào? Ví dụ: “Xem tất cả điện thoại”.');
+        $filter=(string)$previous['filter'];$page=(int)$previous['page'];
+        if(preg_match('/\btrang (\d+)\b/',$n,$m))$page=max(1,min(100000,(int)$m[1]));
+        else $page=max(1,$page+(str_contains($n,'truoc')?-1:1));
+    }else{
+        unset($state['agent_catalog_browse']);
+        // Only explicit list/count requests; ordinary advice and purchases keep their own routes.
+        if(preg_match('/\b(?:mua|dat|chot|them vao|xoa|huy|doi|don hang|gio hang|thanh toan|doanh thu|admin|quan tri)\b/',$n))return null;
+        if(preg_match('/^(?:(?:toi|minh|tao|cho toi|cho minh|cho tao|giup toi|giup minh|giup tao|hay|muon|shop|cua hang)\s+)*(?:co bao nhieu|bao nhieu|dem|tong so)\s+(.+)$/',$n,$m)&&preg_match('/\b(?:san pham|mat hang|dien thoai|laptop|may tinh bang|tai nghe|dong ho|phu kien|samsung|apple|asus|dell|lenovo|iphone|ipad)\b/',$m[1])){
+            $countOnly=true;$filter=$m[1];
+        }elseif(preg_match('/^(?:(?:toi|minh|tao|cho toi|cho minh|cho tao|giup toi|giup minh|giup tao|hay|muon)\s+)*(?:(?:xem|tim|liet ke|hien thi|cho xem|cho biet)\s+)?(?:tat ca|toan bo|het|danh sach(?: tat ca)?)\s+(.+)$/',$n,$m)){
+            $filter=$m[1];
+        }else return null;
+        $filter=trim(preg_replace('/^(?:cac|nhung|san pham|mat hang)\s+/','',$filter));
+        $filter=trim(preg_replace('/\s+(?:trong|cua|tren|tai|o)\s+(?:cua hang|shop|website|web|banhang)(?:\s+(?:nhe|nha|di|vay))?$/','',$filter));
+        $filter=trim(preg_replace('/\s+(?:nhe|nha|di|vay|ha)$/','',$filter));
+        if(in_array($filter,['san pham','mat hang','danh muc','cua hang','shop','website','banhang',''],true))$filter='';
+        if(preg_match('/^(?:trong|cua|tren|tai|o)\s+(?:cua hang|shop|website|web|banhang)$/',$filter))$filter='';
+        if($filter!==''&&!preg_match('/\b(?:dien thoai|laptop|lap top|may tinh bang|tablet|ipad|tai nghe|loa|dong ho|phu kien|samsung|apple|asus|dell|lenovo|oppo|realme|vivo|huawei|sony|beats|anker|xiaomi|acer|hp|msi|logitech|iphone|macbook|airpods|duoi|tren|ram|ssd|gia)\b/',$filter))
+            return bh_agent_reply('Bạn muốn xem tất cả sản phẩm hay một danh mục cụ thể, chẳng hạn điện thoại hoặc laptop?');
+    }
+    $catalog=$catalog??bh_chat_catalog(true);
+    $matches=$filter===''?$catalog:bh_chat_products($filter,0,$catalog,count($catalog));
+    $total=count($matches);
+    if(!$total){unset($state['agent_catalog_browse']);return bh_agent_reply('Không tìm thấy sản phẩm phù hợp với bộ lọc này.',['source'=>'catalog']);}
+    if($countOnly)return bh_agent_reply('Có '.$total.' sản phẩm đang mở bán'.($filter===''?' trong danh mục':' phù hợp với bộ lọc của bạn').'.',['source'=>'catalog']);
+    $size=8;$pages=(int)ceil($total/$size);$page=min($pages,max(1,$page));
+    $cards=array_slice($matches,($page-1)*$size,$size);
+    $state['agent_catalog_browse']=['filter'=>$filter,'page'=>$page,'expires'=>time()+300];
+    $text='Tìm thấy '.$total.' sản phẩm đang mở bán'.($filter===''?'':' phù hợp với bộ lọc của bạn').'. Trang '.$page.'/'.$pages.' ('.(($page-1)*$size+1).'–'.min($page*$size,$total).').';
+    if($page<$pages)$text.=' Nhắn “Trang tiếp” để xem thêm.';
+    if($page>1)$text.=' Nhắn “Trang trước” để quay lại.';
+    return bh_agent_reply($text,['source'=>'catalog','products'=>$cards]);
+}
+
+/** One shared route for browser requests and regression tests. Unknown write
+ * intents fail closed instead of being answered by the public advice model. */
+function bh_agent_route_shop(array $p,string $q,array $ctx,array &$state): array {
+    if(mb_strlen(trim($q))<2||mb_strlen($q)>1000||bh_chat_sensitive($q)||bh_chat_guard($q))
+        return bh_chat_answer($p,$q,$ctx);
+    $command=bh_agent_command_text($q);
+    if($r=bh_agent_purchase_scope($p,$command,$state))return $r;
+    if($r=bh_agent_catalog_browse($p,$command,$state))return $r;
+    // The plain checkout verb must not silently discard a named product or
+    // other unparsed qualifier and place a different cart order.
+    $n=bh_chat_norm($command);
+    if(preg_match('/^(?:(?:toi|minh|tao|cho minh|cho tao|giup minh|giup tao|hay|muon|can)\s+)*(?:dat hang|dat don)\s+(.+)$/',$n,$m)
+        &&!preg_match('/^(?:(?:gio hang|gio|cod|vietqr|chuyen khoan|bank|tien mat|khi nhan hang|luon|nhe|nha|di|bang|thanh toan)\s*)+$/',$m[1]))
+        return bh_agent_reply('Bạn muốn mua sản phẩm cụ thể hay đặt giỏ hàng hiện tại? Nếu mua sản phẩm, hãy ghi “Mua ngay” kèm tên, phiên bản và số lượng. Chưa tạo đơn.');
+    $r=bh_agent_cart_compound($p,$command,$state,$ctx)??bh_agent_multi_command($p,$command,$ctx,$state)??bh_agent_command($p,$command,$ctx,$state);
+    if($r!==null)return $r;
+    $n=bh_chat_norm($command);
+    if(preg_match('/^(?:(?:toi|minh|tao|cho minh|cho tao|giup minh|giup tao|hay|muon|can)\s+)*(?:dat hang|dat don|dat mua|mua ngay|huy don|thanh toan gio hang|chot)\b/',$n))
+        return bh_agent_reply('Mình chưa xác định rõ thao tác hoặc sản phẩm bạn muốn đặt. Bạn có thể chọn sản phẩm, phiên bản, số lượng hoặc nói “Đặt hết giỏ hàng”. Chưa tạo đơn hay thay đổi giỏ.');
+    return bh_chat_catalog_answer($command,$ctx)??bh_agent_read_tool($p,$command,$ctx)??(bh_chat_spec_constraints(bh_chat_norm($command))?bh_chat_catalog_answer($command,array_replace($ctx,['allow_ai'=>false])):null)??bh_chat_answer($p,$q,$ctx);
+}
+
 function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
     if (!bh_agent_allowed($p) || bh_chat_sensitive($q) || bh_chat_guard($q) || mb_strlen($q)>1000) return null;
     $n=bh_chat_norm($q);

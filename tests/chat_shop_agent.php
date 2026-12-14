@@ -23,6 +23,50 @@ try{
     agent_ok(!bh_agent_allowed($admin),'admin cannot invoke shop writes');
     agent_ok(bh_agent_command($admin,'Đặt hàng COD',[],$s)===null,'admin command not routed');
     agent_ok(!isset(bh_agent_checkout($guest,$s,'COD')['agent_confirmation']),'guest cannot order');
+
+    // Broad checkout intent must not be passed to the public model or choose a scope.
+    $scope=[];
+    foreach(['ê tao muốn đặt hàng tất cả','Ê, tao muốn mua toàn bộ','Mua tất cả'] as $phrase){
+        $r=bh_agent_route_shop($p,$phrase,['allow_ai'=>false],$scope);
+        agent_ok(isset($scope['agent_scope'])&&str_contains($r['text'],'trong giỏ hàng')&&!isset($r['agent_confirmation']),'ambiguous all purchase asks scope: '.$phrase);
+    }
+    $r=bh_agent_route_shop($p,'trong giỏ hàng',[],$scope);
+    agent_ok(str_contains($r['text'],'đang trống')&&$_SESSION['cart']===[],'empty cart handled before payment');
+    $r=bh_agent_route_shop($p,'Ê tao muốn mua tất cả sản phẩm trong cửa hàng',[],$scope);
+    agent_ok(!isset($r['agent_confirmation'])&&str_contains($r['text'],'không tự chọn'),'whole catalog not auto purchased');
+    $_SESSION['cart']=[cart_key($pid,'BASE')=>2];
+    $r=bh_agent_route_shop($p,'ê tao muốn đặt hàng tất cả',[],$scope);
+    agent_ok(!isset($r['agent_confirmation'])&&count($_SESSION['cart'])===1,'nonempty cart still asks ambiguous scope');
+    $r=bh_agent_route_shop($p,'trong giỏ hàng',[],$scope);
+    agent_ok(!empty($r['agent_payment_choice'])&&!isset($r['agent_confirmation']),'explicit cart scope requests payment');
+    $r=bh_agent_route_shop($p,'COD',[],$scope);
+    agent_ok(isset($r['agent_confirmation'])&&isset($r['agent_checkout_draft'])&&$_SESSION['cart'][cart_key($pid,'BASE')]===2,'checkout still needs separate confirmation');
+    $scope=[];
+    $r=bh_agent_route_shop($p,'Mua hết giỏ hàng và 2 tai nghe',[],$scope);
+    agent_ok(!isset($r['agent_confirmation'])&&!isset($r['agent_payment_choice']),'compound bulk scope cannot ignore extra item');
+    $r=bh_agent_route_shop($p,'Đặt hàng Agent Laptop '.$tag,[],$scope);
+    agent_ok(!isset($r['agent_confirmation'])&&!isset($r['agent_payment_choice']),'named checkout never silently uses whole cart');
+    $guestScope=[];
+    $r=bh_agent_route_shop($guest,'Mua hết giỏ hàng COD',[],$guestScope);
+    agent_ok(!isset($r['agent_confirmation'])&&str_contains($r['text'],'đăng nhập'),'guest checkout remains blocked');
+    $scope=[];$_SESSION['cart']=[];
+    $fixture=[];
+    for($i=1;$i<=80;$i++)$fixture[]=['id'=>$i,'name'=>'Laptop fixture '.$i,'category'=>'Laptop','price'=>15000000,'price_text'=>'15 triệu','stock'=>'Còn hàng','variants'=>[],'specs'=>[]];
+    $r=bh_agent_catalog_browse($guest,'Có bao nhiêu sản phẩm?',$scope,$fixture);
+    agent_ok(str_contains($r['text'],'80 sản phẩm')&&empty($r['products']),'catalog count independent of AI context');
+    $r=bh_agent_catalog_browse($guest,'Ê cho tao xem toàn bộ laptop',$scope,$fixture);
+    agent_ok(count($r['products'])===8&&str_contains($r['text'],'80 sản phẩm')&&str_contains($r['text'],'1/10'),'catalog first page');
+    $first=array_column($r['products'],'id');
+    $r=bh_agent_catalog_browse($guest,'Trang tiếp',$scope,$fixture);
+    agent_ok(count($r['products'])===8&&!array_intersect($first,array_column($r['products'],'id'))&&str_contains($r['text'],'2/10'),'catalog next page');
+    $r=bh_agent_catalog_browse($guest,'Trang 10',$scope,$fixture);
+    agent_ok(count($r['products'])===8&&str_contains($r['text'],'10/10'),'catalog last page');
+    $fixture[79]['price']=25000000;
+    $r=bh_agent_catalog_browse($guest,'Tìm hết laptop dưới 20 triệu',$scope,$fixture);
+    agent_ok(str_contains($r['text'],'79 sản phẩm')&&max(array_column($r['products'],'price'))<=20000000,'explicit catalog budget across all matches');
+    agent_ok(bh_agent_catalog_browse($guest,'Doanh thu toàn hệ thống',$scope,$fixture)===null,'no admin browsing');
+    agent_ok(bh_agent_catalog_browse($guest,'Xem tất cả đơn hàng',$scope,$fixture)===null,'no private browsing');
+
     $r=bh_agent_prepare_cart($p,$s,'add',$pid,'BASE',2);$t=$r['agent_confirmation']['token'];
     agent_ok($_SESSION['cart']===[],'preview has no mutation');
     agent_refuses(fn()=>bh_agent_confirm($guest,$s,$t,true),'token scoped to principal');
