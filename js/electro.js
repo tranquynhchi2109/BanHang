@@ -91,6 +91,17 @@
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(data));}catch{}update();};
   const render=()=>{const list=dialog?.querySelector('[data-ret-wish-list]');if(!list)return;list.replaceChildren();const entries=Object.entries(data).filter(([id,v])=>/^\d+$/.test(id)&&v&&typeof v.name==='string');if(!entries.length){list.textContent='Chưa có sản phẩm yêu thích.';return;}entries.forEach(([id,v])=>{const row=document.createElement('div'),a=document.createElement('a'),b=document.createElement('button');a.textContent=v.name;a.href='index.php?page=product&id='+encodeURIComponent(id);b.textContent='Xóa';b.type='button';b.addEventListener('click',()=>{delete data[id];save();render();});row.append(a,b);list.append(row);});};
   document.querySelectorAll('[data-ret-wish]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.retWish;if(Object.hasOwn(data,id))delete data[id];else data[id]={name:b.dataset.retName};save();}));
-  document.querySelector('[data-ret-wish-open]')?.addEventListener('click',()=>{render();if(dialog&&!dialog.open)dialog.showModal();});
+  document.querySelectorAll('[data-ret-wish-open]').forEach(b=>b.addEventListener('click',()=>{render();if(dialog&&!dialog.open)dialog.showModal();}));
   dialog?.querySelector('[data-ret-wish-close]')?.addEventListener('click',()=>dialog.close());update();
+})();
+
+(() => {
+ 'use strict';
+ const account=document.querySelector('[data-ep-account]');if(!account)return;
+ const trigger=account.querySelector('summary');
+ const close=(focus=false)=>{if(!account.open)return;account.open=false;if(focus)trigger.focus();};
+ document.addEventListener('click',e=>{if(!account.contains(e.target))close();});
+ document.addEventListener('focusin',e=>{if(!account.contains(e.target))close();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&account.open){e.preventDefault();close(true);}});
+ account.querySelector('[data-ret-wish-open]')?.addEventListener('click',()=>close());
 })();

@@ -49,6 +49,24 @@ try{
     foreach(['home'=>'Nâng tầm','products'=>'Khám phá sản phẩm','news'=>'Tin công nghệ','contact'=>'Gửi yêu cầu hỗ trợ','register'=>'Tạo tài khoản']as$route=>$needle)$page('/index.php?page='.$route,$guest,$needle);
     $login=$page('/index.php?page=login',$customer,'Đăng nhập');
     $redirect('/index.php',$customer,['_csrf'=>$csrf($login),'action'=>'login','email'=>$email,'password'=>$password],'/index.php?page=account');
+    // Header identity must be session-scoped and safe even with a long or HTML-like name.
+    $guestHeader=$page('/index.php?page=home',$guest,'data-account-state="guest"');
+    if(str_contains($guestHeader,'HTTP Test Customer')||!str_contains($guestHeader,'Đăng nhập / Đăng ký'))throw new RuntimeException('Guest account identity mismatch');
+    $customerHeader=$page('/index.php?page=home',$customer,'data-account-state="customer"');
+    if(!str_contains($customerHeader,'<strong data-account-name>HTTP Test Customer</strong>')||!str_contains($customerHeader,'class="ep-account-avatar" aria-hidden="true">H</span>')||!str_contains($customerHeader,'class="ep-account-logout"'))throw new RuntimeException('Customer account identity mismatch');
+    $unusual='Đặng <b>QA</b> '.str_repeat('Tên dài ',6);
+    run('UPDATE tbl_dangky SET tenkhachhang=? WHERE id_dangky=?',[$unusual,$uid]);
+    $escapedHeader=$page('/index.php?page=home',$customer,'data-account-state="customer"');
+    if(!str_contains($escapedHeader,'<strong data-account-name>'.h($unusual).'</strong>')||str_contains($escapedHeader,'<strong data-account-name>'.$unusual.'</strong>')||!str_contains($escapedHeader,'class="ep-account-avatar" aria-hidden="true">Đ</span>'))throw new RuntimeException('Unsafe or incorrect header name');
+    run('UPDATE tbl_dangky SET tenkhachhang=? WHERE id_dangky=?',['HTTP Test Customer',$uid]);
+    // Log out through the exact POST route used by the new menu and verify identity disappears.
+    $logoutJar=[];$logoutLogin=$page('/index.php?page=login',$logoutJar,'Đăng nhập');
+    $redirect('/index.php',$logoutJar,['_csrf'=>$csrf($logoutLogin),'action'=>'login','email'=>$email,'password'=>$password],'/index.php?page=account');
+    $logoutPage=$page('/index.php?page=home',$logoutJar,'data-account-state="customer"');
+    $redirect('/index.php',$logoutJar,['_csrf'=>$csrf($logoutPage),'action'=>'logout'],'/index.php?page=home');
+    $logoutGuest=$page('/index.php?page=home',$logoutJar,'data-account-state="guest"');
+    if(str_contains($logoutGuest,'<strong data-account-name>HTTP Test Customer</strong>'))throw new RuntimeException('Identity persisted after logout');
+    echo "PASS HTTP account menu guest, customer, Vietnamese initial, escaped name and logout\n";
     $product=$page('/index.php?page=product&id='.$pid,$customer,'Chọn dung lượng');
     $redirect('/index.php',$customer,['_csrf'=>$csrf($product),'action'=>'add_cart','product_id'=>$pid,'variant'=>'128GB','qty'=>1],'/index.php?page=cart');
     foreach(['cart'=>'Sản phẩm đã chọn','checkout'=>'checkout-form','account'=>'Thông tin cá nhân','password'=>'Đổi mật khẩu','orders'=>'Đơn hàng của tôi','notifications'=>'Thông báo','contact'=>'Yêu cầu của tôi']as$route=>$needle)$page('/index.php?page='.$route,$customer,$needle);

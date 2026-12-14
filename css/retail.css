@@ -39,3 +39,34 @@ body.ep{--yellow:#ffda24;--bg:#f3f4f6;--ink:#17202b;--navy:#20272e;--red:#d92b25
 .ret-spec-table{display:grid;grid-template-columns:minmax(110px,1fr) 2.6fr;margin:0}.ret-spec-table dt,.ret-spec-table dd{margin:0;padding:12px 14px;border-bottom:1px solid #e8eaed;overflow-wrap:anywhere}.ret-spec-table dt{font-weight:600;background:#f6f7f9}.ret-spec-table dd{background:white}.ret-spec-table dt:last-of-type,.ret-spec-table dd:last-of-type{border-bottom:0}.product-specs{padding:0;overflow:hidden}@media(max-width:600px){.ret-spec-table{grid-template-columns:minmax(95px,1fr) 1.7fr}.ret-spec-table dt,.ret-spec-table dd{padding:10px}}
 
 #product-specifications{scroll-margin-top:170px}.ret-spec-highlights{display:grid;grid-template-columns:minmax(105px,auto) 1fr;gap:8px 14px;margin:18px 0 8px;font-size:14px}.ret-spec-highlights dt{font-weight:600;color:#354359}.ret-spec-highlights dd{margin:0;overflow-wrap:anywhere}.ret-spec-heading{font-size:15px;margin:0;padding:13px 15px;border-bottom:1px solid #e8eaed}.product-specs+.product-specs{margin-top:14px}.ret-spec-scope{font-size:12px;margin-top:10px}
+
+/* Account disclosure: identity is readable on desktop; icon/avatar stays compact on mobile. */
+.ep .ep-account-menu{position:relative;flex:none;min-width:0;color:var(--ink)}
+.ep .ep-account-trigger{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:5px 3px;border-radius:8px;min-height:44px;max-width:192px}
+.ep .ep-account-trigger::-webkit-details-marker{display:none}
+.ep .ep-account-trigger::marker{content:""}
+.ep .ep-account-trigger:hover,.ep .ep-account-menu[open] .ep-account-trigger{background:rgba(32,39,46,.07)}
+.ep .ep-account-trigger:focus-visible,.ep .ep-account-popover a:focus-visible,.ep .ep-account-popover button:focus-visible{outline:2px solid #174a8b;outline-offset:2px}
+.ep .ep-account-avatar{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:#20272e;color:#fff;font-weight:800;font-size:16px}
+.ep .ep-account-guest-icon,.ep .ep-account-arrow{display:flex;align-items:center;flex:none}
+.ep .ep-account-arrow .ep-icon{width:15px;height:15px}
+.ep .ep-account-menu[open] .ep-account-arrow{transform:rotate(180deg)}
+.ep .ep-account-caption{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.ep .ep-account-caption small{font-size:10px;font-weight:500;color:#454128}
+.ep .ep-account-caption strong{font-size:12px;display:block;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ep .ep-account-popover{position:absolute;right:0;top:calc(100% + 9px);width:266px;max-width:calc(100vw - 24px);max-height:min(420px,75dvh);overflow:auto;overscroll-behavior:contain;background:white;border:1px solid #e5e7eb;border-radius:13px;box-shadow:0 18px 48px #18233225;padding:7px;z-index:95;color:#20272e;white-space:normal}
+.ep .ep-account-heading{padding:11px 12px 13px;border-bottom:1px solid #eceef0;margin-bottom:4px}
+.ep .ep-account-heading strong{display:block;overflow-wrap:anywhere;font-size:15px;line-height:1.4}
+.ep .ep-account-heading small{font-size:11px;color:#64748b}
+.ep .ep-account-popover a,.ep .ep-account-popover button{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:9px 12px;border:0;border-radius:7px;background:white;color:#20272e;text-align:left;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.ep .ep-account-popover a span,.ep .ep-account-popover button span{display:inline;white-space:normal}
+.ep .ep-account-popover .ep-icon{width:18px;height:18px;flex:none}
+.ep .ep-account-popover a:hover,.ep .ep-account-popover button:hover{background:#fff6cc;color:#20272e}
+.ep .ep-account-popover form{border-top:1px solid #eceef0;margin:5px 0 0;padding-top:5px}
+.ep .ep-account-popover .ep-account-logout{color:#b42318}
+.ep .ep-account-popover .ep-account-logout:hover{background:#fff0ef;color:#b42318}
+.ep .ep-account-popover .ep-account-login{background:#ffdb21;font-weight:800}
+@media(max-width:1150px){.ep .ep-account-caption strong{max-width:105px}.ep .header__main{gap:18px}.ep .search{min-width:0}}
+@media(max-width:1000px){.ep .ep-account-caption{display:none}.ep .ep-account-trigger{gap:3px;padding:4px 2px}.ep .ep-account-avatar{width:32px;height:32px;flex-basis:32px;font-size:14px}}
+@media(max-width:850px){.ep .ep-account-popover{position:fixed;right:12px;top:76px;width:266px;max-height:calc(100dvh - 88px)}.ep .ep-account-popover a span{display:inline}.ep .ep-account-trigger{min-width:36px}.ep .ep-account-arrow{display:none}}
+@media(max-width:390px){.ep .header__links{gap:7px}.ep .ep-account-trigger{padding:3px 0;min-width:32px}}

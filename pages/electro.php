@@ -5,6 +5,10 @@ function ep_icon(string $name): string {
     $paths = [
       'search'=>'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
       'user'=>'<circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+      'down'=>'<path d="m6 9 6 6 6-6"/>',
+      'heart'=>'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
+      'lock'=>'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/>',
+      'logout'=>'<path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
       'cart'=>'<path d="M3 3h2l2.5 12h11l3-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>',
       'menu'=>'<path d="M4 6h16M4 12h16M4 18h16"/>',
       'arrow'=>'<path d="M4 12h16m-6-6 6 6-6 6"/>',
@@ -24,6 +28,32 @@ function ep_icon(string $name): string {
     ];
     return '<svg class="ep-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'.($paths[$name]??$paths['box']).'</svg>';
 }
+
+// The current session's customer record is the only source of account identity.
+function ep_header_account(?array $user): void {
+    $name=$user?trim((string)($user['tenkhachhang']??'')):'';
+    if($user&&$name==='')$name='Khách hàng';
+    $initial='K';
+    if($user&&preg_match('/\p{L}/u',$name,$first))$initial=mb_strtoupper($first[0],'UTF-8');
+    echo '<details class="ep-account-menu" data-ep-account data-account-state="'.($user?'customer':'guest').'">';
+    echo '<summary class="ep-account-trigger" aria-label="'.h($user?'Tài khoản của '.$name:'Đăng nhập hoặc đăng ký').'">';
+    if($user)echo '<span class="ep-account-avatar" aria-hidden="true">'.h($initial).'</span>';
+    else echo '<span class="ep-account-guest-icon">'.ep_icon('user').'</span>';
+    echo '<span class="ep-account-caption"><small>'.($user?'Xin chào,':'Chào mừng bạn').'</small><strong data-account-name>'.h($user?$name:'Đăng nhập / Đăng ký').'</strong></span><span class="ep-account-arrow">'.ep_icon('down').'</span></summary>';
+    echo '<div class="ep-account-popover"><div class="ep-account-heading"><strong>'.h($user?$name:'Tài khoản BanHang').'</strong><small>'.($user?'Bạn đang đăng nhập':'Chào mừng bạn đến BanHang').'</small></div>';
+    if($user){
+        $items=[['account','user','Thông tin cá nhân'],['orders','box','Đơn hàng của tôi'],['notifications','bell','Thông báo'],['contact','head','Hỗ trợ khách hàng'],['password','lock','Đổi mật khẩu']];
+        foreach($items as [$route,$icon,$label])echo '<a href="'.h(link_to($route)).'">'.ep_icon($icon).'<span>'.h($label).'</span></a>';
+        echo '<button type="button" data-ret-wish-open>'.ep_icon('heart').'<span>Sản phẩm yêu thích</span></button>';
+        echo '<form method="post" action="'.h(project_url('index.php')).'">'.csrf_field().'<input type="hidden" name="action" value="logout"><button class="ep-account-logout" type="submit">'.ep_icon('logout').'<span>Đăng xuất</span></button></form>';
+    }else{
+        echo '<a class="ep-account-login" href="'.h(link_to('login')).'">'.ep_icon('user').'<span>Đăng nhập</span></a>';
+        echo '<a href="'.h(link_to('register')).'">'.ep_icon('arrow').'<span>Tạo tài khoản</span></a>';
+        echo '<a href="'.h(link_to('contact')).'">'.ep_icon('head').'<span>Hỗ trợ khách hàng</span></a>';
+    }
+    echo '</div></details>';
+}
+
 function ep_categories(): array {
     static $cats=null;
     if ($cats===null) $cats=rows("SELECT id_danhmuc,tendanhmuc FROM tbl_danhmuc WHERE tendanhmuc NOT LIKE '[DEMO]%' ORDER BY thutu,id_danhmuc");
@@ -191,7 +221,7 @@ function ep_page_head(string $title): void
         echo '</div><div class="notif-dropdown__foot"><a href="' . link_to('notifications') . '">Xem tất cả thông báo →</a></div></div></div>';
     }
     echo '<a class="ret-header-orders" href="'.h(link_to('orders')).'">'.ep_icon('box').'<span>Đơn hàng</span></a><button type="button" class="ret-header-wish" data-ret-wish-open aria-label="Sản phẩm yêu thích"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>';
-    echo '<a class="ep-header-account" aria-label="Tài khoản" href="' . link_to($user ? 'account' : 'login') . '">' . ep_icon('user') . '<span>Tài khoản</span></a>';
+    ep_header_account($user);
     echo '<a href="' . link_to('cart') . '" data-ep-cart aria-label="Giỏ hàng: ' . $count . ' sản phẩm">' . ep_icon('cart') . '<span>Giỏ hàng</span><b class="ep-count">' . $count . '</b></a>';
     echo '<button class="mobile-toggle" type="button" aria-label="Mở menu" data-menu-toggle>☰</button></div></div>';
     echo '<div class="ep-nav-band"><nav class="nav container" id="mobile-nav" aria-label="Điều hướng chính">';
