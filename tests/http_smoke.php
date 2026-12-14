@@ -54,7 +54,7 @@ try{
     if(str_contains($guestHeader,'HTTP Test Customer')||!str_contains($guestHeader,'Đăng nhập / Đăng ký'))throw new RuntimeException('Guest account identity mismatch');
     $customerHeader=$page('/index.php?page=home',$customer,'data-account-state="customer"');
     if(!str_contains($customerHeader,'<strong data-account-name>HTTP Test Customer</strong>')||!str_contains($customerHeader,'class="ep-account-avatar" aria-hidden="true">H</span>')||!str_contains($customerHeader,'class="ep-account-logout"'))throw new RuntimeException('Customer account identity mismatch');
-    $unusual='Đặng <b>QA</b> '.str_repeat('Tên dài ',6);
+    $unusual=trim('Đặng <b>QA</b> '.str_repeat('Tên dài ',6));
     run('UPDATE tbl_dangky SET tenkhachhang=? WHERE id_dangky=?',[$unusual,$uid]);
     $escapedHeader=$page('/index.php?page=home',$customer,'data-account-state="customer"');
     if(!str_contains($escapedHeader,'<strong data-account-name>'.h($unusual).'</strong>')||str_contains($escapedHeader,'<strong data-account-name>'.$unusual.'</strong>')||!str_contains($escapedHeader,'class="ep-account-avatar" aria-hidden="true">Đ</span>'))throw new RuntimeException('Unsafe or incorrect header name');
