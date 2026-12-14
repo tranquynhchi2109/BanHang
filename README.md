@@ -336,7 +336,7 @@ cd web_banhang
 > [!CAUTION]
 > Nếu database **đã chứa dữ liệu**, hãy **Export/Backup toàn bộ** trước khi nâng cấp. Đừng import SQL mẫu cũ, đừng xóa bảng để "cài lại" và đừng đưa file backup có dữ liệu khách hàng lên GitHub.
 
-**4. Import đúng file duy nhất** [`banhang.sql`](banhang.sql) vào database đã chọn qua tab **Import** của phpMyAdmin.
+**4. Import đúng file duy nhất** [`banhang.sql`](banhang.sql) vào database đã chọn qua tab **Import** của phpMyAdmin. Database local mới rỗng tự có 80 SKU tham chiếu, 240 đơn và 480 dòng chi tiết giả lập, 20 khách mẫu; database đã dùng chỉ nâng cấp cấu trúc. Không nhập thêm SQL khác. Tài khoản quản trị và API AI vẫn cấu hình riêng, không có mật khẩu dùng chung.
 
 Bạn cũng có thể dùng CLI (sau khi bảo đảm database đích đã được tạo):
 
@@ -399,7 +399,7 @@ Railway chạy Dockerfile với PHP 8.3-FPM, Nginx và dịch vụ MySQL. `deplo
 | `BANHANG_BOOTSTRAP` | Điều khiển bootstrap theo cấu hình deploy |
 | `CHAT_AI_ENABLED`, `CHAT_API_URL`, `CHAT_API_KEY`, `CHAT_MODEL` | Cấu hình trợ lý AI |
 
-`banhang.sql` là file chuẩn tạo/nâng cấp schema. `web_mysqli.sql` là snapshot mẫu đã làm sạch, chỉ dùng khi khởi tạo DB rỗng; không import đè database đang phục vụ. Seed 240 đơn là tùy chọn riêng cho demo/test. Bootstrap bổ sung dữ liệu theo điều kiện và không chủ động ghi đè đơn hàng hay cấu hình ngân hàng đã chỉnh. Luôn sao lưu trước khi nâng cấp.
+`banhang.sql` là file chuẩn tạo/nâng cấp schema. Dữ liệu demo đã hợp nhất vào `banhang.sql`, chỉ tự nạp khi database local `web_mysqli` hoặc `web_mysqli_demo` chưa có sản phẩm, khách, đơn hoặc quản trị viên. Railway giữ quy trình khởi tạo riêng không nạp đơn giả. Bootstrap bổ sung dữ liệu theo điều kiện và không chủ động ghi đè đơn hàng hay cấu hình ngân hàng đã chỉnh. Luôn sao lưu trước khi nâng cấp.
 
 Khởi tạo Admin khi bảng quản trị rỗng: cấu hình `BANHANG_INIT_ADMIN=1`, `BANHANG_INIT_ADMIN_USER` và `BANHANG_INIT_ADMIN_HASH` (giá trị PHP `password_hash`), xác minh sau deploy rồi tắt/xóa các biến khởi tạo. Không công bố tài khoản hoặc mật khẩu Admin dùng chung. Admin có thể đổi tên đăng nhập và mật khẩu tại **Cấu hình → Tài khoản quản trị**, xác minh mật khẩu hiện tại; mật khẩu mới tối thiểu 12 ký tự ASCII, tối đa 72 byte; đăng nhập lại sau khi lưu.
 
@@ -533,12 +533,9 @@ flowchart TB
     W --> SMTP["SMTP (tùy chọn)"]
 ```
 
-### 🧪 Bộ dữ liệu demo nhiều đơn hàng (tùy chọn)
+### 🧪 Dữ liệu demo tích hợp trong một file SQL
 
-Đồ án môn học có sẵn [file SQL nạp dữ liệu cửa hàng](database/seed_demo_orders.sql): **50 sản phẩm seed đang mở bán có hình ảnh** (bộ seed độc lập với danh mục tham chiếu 80 SKU), **240 đơn hàng mẫu**, **480 dòng chi tiết đơn** và **20 khách hàng giả lập** để thử cả giao diện mua sắm lẫn Admin. Sản phẩm thuộc danh mục chung, không có chữ `[DEMO]` trên tên; nếu đã import bản seed cũ, import lại file mới sẽ kích hoạt sản phẩm tại đúng ID ban đầu và giữ lịch sử đơn hàng. Xem [hướng dẫn import vào XAMPP](database/README.md).
-
-> [!CAUTION]
-> Đây là **dữ liệu giả** có cả trạng thái PAID mô phỏng, **không phải doanh thu thật**. File seed **không được chạy tự động bởi banhang.sql**. Nên dùng database riêng web_mysqli_demo; trước khi chủ động nhập vào database local hiện có, phải backup và bật opt-in trong file seed.
+Import [banhang.sql](banhang.sql) một lần vào database local mới `web_mysqli` hoặc `web_mysqli_demo`: 80 SKU tham chiếu, 240 đơn hàng giả lập, 480 dòng chi tiết và 20 khách mẫu không đăng nhập được. Database đang có dữ liệu chỉ nâng cấp schema mặc định. Muốn chủ động nạp dữ liệu demo vào database học tập riêng, xem [hướng dẫn](database/README.md). Không nạp vào hệ thống đang kinh doanh. Ảnh mở rộng và font có thể tải bằng `php deploy/catalog-download.php` và `php deploy/font-download.php` khi chạy local.
 
 <a id="database"></a>
 ## 🗄️ Dữ liệu, tồn kho & giá theo dung lượng

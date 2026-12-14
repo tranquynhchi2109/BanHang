@@ -121,7 +121,7 @@ jobs:
 
       - name: Seed optional demo orders and verify idempotency
         run: |
-          mysql -h127.0.0.1 -uroot web_mysqli_test < database/seed_demo_orders.sql
+          (printf 'SET @bh_seed_demo=1;\n'; cat banhang.sql) | mysql -h127.0.0.1 -uroot web_mysqli_test
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT COUNT(*) FROM tbl_orders WHERE order_code LIKE 'BHDEMO%'")" = '240'
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT COUNT(*) FROM tbl_order_items i JOIN tbl_orders o ON o.id=i.order_id WHERE o.order_code LIKE 'BHDEMO%'")" = '480'
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT COUNT(*) FROM tbl_dangky WHERE email LIKE 'banhang-demo-%@example.invalid'")" = '20'
@@ -135,7 +135,7 @@ jobs:
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT COUNT(*) FROM tbl_orders WHERE order_code LIKE 'BHDEMO%' AND order_status='CANCELLED'")" = '40'
           stock_before="$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT SUM(soluong) FROM tbl_sanpham WHERE masp LIKE 'BH-TECH-P%'")"
           movement_before="$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT COUNT(*) FROM tbl_inventory_movements m JOIN tbl_orders o ON o.id=m.order_id WHERE o.order_code LIKE 'BHDEMO%'")"
-          mysql -h127.0.0.1 -uroot web_mysqli_test < database/seed_demo_orders.sql
+          (printf 'SET @bh_seed_demo=1;\n'; cat banhang.sql) | mysql -h127.0.0.1 -uroot web_mysqli_test
           test "$stock_before" = "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT SUM(soluong) FROM tbl_sanpham WHERE masp LIKE 'BH-TECH-P%'")"
           test "$movement_before" = "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT COUNT(*) FROM tbl_inventory_movements m JOIN tbl_orders o ON o.id=m.order_id WHERE o.order_code LIKE 'BHDEMO%'")"
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT COUNT(*) FROM tbl_orders WHERE order_code LIKE 'BHDEMO%'")" = '240'
@@ -150,9 +150,29 @@ jobs:
           mysql -h127.0.0.1 -uroot web_mysqli_collation_test < banhang.sql
           mysql -h127.0.0.1 -uroot web_mysqli_collation_test -e "ALTER TABLE tbl_danhmuc CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
           mysql -h127.0.0.1 -uroot web_mysqli_collation_test -e "ALTER TABLE tbl_dangky CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
-          mysql -h127.0.0.1 -uroot web_mysqli_collation_test < database/seed_demo_orders.sql
+          (printf 'SET @bh_seed_demo=1;\n'; cat banhang.sql) | mysql -h127.0.0.1 -uroot web_mysqli_collation_test
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_collation_test -e "SELECT COUNT(*) FROM tbl_orders WHERE order_code LIKE 'BHDEMO%'")" = '240'
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_collation_test -e "SELECT COUNT(*) FROM tbl_order_items i JOIN tbl_orders o ON o.id=i.order_id WHERE o.order_code LIKE 'BHDEMO%'")" = '480'
-          mysql -h127.0.0.1 -uroot web_mysqli_collation_test < database/seed_demo_orders.sql
+          (printf 'SET @bh_seed_demo=1;\n'; cat banhang.sql) | mysql -h127.0.0.1 -uroot web_mysqli_collation_test
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_collation_test -e "SELECT COUNT(*) FROM tbl_orders WHERE order_code LIKE 'BHDEMO%'")" = '240'
           echo "Legacy general_ci + new unicode_ci joined successfully without changing real schema"
+
+      - name: Verify single SQL fresh XAMPP install and safe re-import
+        run: |
+          mysql -h127.0.0.1 -uroot -e "CREATE DATABASE web_mysqli_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE bh_schema_only CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+          mysql -h127.0.0.1 -uroot web_mysqli_demo < banhang.sql
+          test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_demo -e "SELECT COUNT(*) FROM tbl_sanpham WHERE tinhtrang=1")" = '80'
+          test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_demo -e "SELECT COUNT(*) FROM tbl_orders WHERE order_code LIKE 'BHDEMO%'")" = '240'
+          test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_demo -e "SELECT COUNT(*) FROM tbl_order_items")" = '480'
+          test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_demo -e "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('tbl_chat_rate','tbl_chat_usage','tbl_support_requests','tbl_support_messages')")" = '4'
+          mysql -h127.0.0.1 -uroot web_mysqli_demo -e "UPDATE tbl_sanpham SET giasp=12345678,soluong=42 WHERE masp='BH-TECH-P001'; UPDATE tbl_settings SET setting_value='fixture-preserve' WHERE setting_key='bank_account';"
+          mysql -h127.0.0.1 -uroot web_mysqli_demo < banhang.sql
+          test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_demo -e "SELECT COUNT(*) FROM tbl_sanpham WHERE tinhtrang=1")" = '80'
+          test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_demo -e "SELECT COUNT(*) FROM tbl_orders")" = '240'
+          test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_demo -e "SELECT COUNT(*) FROM tbl_sanpham WHERE masp='BH-TECH-P001' AND giasp=12345678 AND soluong=42")" = '1'
+          test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_demo -e "SELECT setting_value FROM tbl_settings WHERE setting_key='bank_account'")" = 'fixture-preserve'
+          mysql -h127.0.0.1 -uroot bh_schema_only < banhang.sql
+          test "$(mysql -h127.0.0.1 -uroot -N -s bh_schema_only -e "SELECT COUNT(*) FROM tbl_orders")" = '0'
+          test "$(mysql -h127.0.0.1 -uroot -N -s bh_schema_only -e "SELECT COUNT(*) FROM tbl_sanpham")" = '0'
+          test "$(git ls-files '*.sql' | wc -l)" = '1'
+          echo "PASS single-file XAMPP initialization: 80 SKUs, 240 demo orders, 480 lines; upgrade preserves data; other schemas do not auto-seed"
