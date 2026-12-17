@@ -217,6 +217,9 @@ CROSS JOIN (
 LEFT JOIN bh_capacity_rules r ON r.model=LOWER(TRIM(CONVERT(p.tensanpham USING utf8mb4))) COLLATE utf8mb4_unicode_ci
 WHERE LOWER(c.tendanhmuc) LIKE '%điện thoại%' AND p.giasp>0
  AND (r.model IS NULL OR FIND_IN_SET(CONVERT(cap.variant_code USING utf8mb4) COLLATE utf8mb4_unicode_ci,r.codes)>0)
+ -- A legacy demo SKU is renamed later in the seed. Resolve its real model
+ -- there, before creating any prices for the placeholder name.
+ AND NOT (COALESCE(@bh_seed_demo,0)=1 AND p.masp LIKE 'BH-DEMO-P%')
  AND NOT EXISTS (SELECT 1 FROM tbl_product_variants old WHERE old.product_id=p.id_sanpham);
 
 INSERT IGNORE INTO tbl_settings(setting_key,setting_value) VALUES
