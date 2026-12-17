@@ -261,7 +261,7 @@ function bh_admin_agent_confirm(array $p,array &$state,string $token,bool $ack):
                     run('UPDATE tbl_sanpham SET tinhtrang=? WHERE id_sanpham=?',[$d['visible'],$id]);
                 }else{
                     if(variant_price($product,$d['variant'],true)!==$d['old'])throw new DomainException('Giá sản phẩm đã thay đổi.');
-                    if($d['variant']==='BASE'||$d['variant']==='128GB')run('UPDATE tbl_sanpham SET giasp=? WHERE id_sanpham=?',[$d['price'],$id]);
+                    if($d['variant']==='BASE'||$d['variant']===array_key_first(available_variants($id)))run('UPDATE tbl_sanpham SET giasp=? WHERE id_sanpham=?',[$d['price'],$id]);
                     if($d['variant']!=='BASE')run('UPDATE tbl_product_variants SET price=? WHERE product_id=? AND variant_code=? AND is_active=1',[$d['price'],$id,$d['variant']]);
                 }
                 db()->commit();

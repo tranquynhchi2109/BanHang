@@ -121,12 +121,12 @@ try{
     run('INSERT INTO tbl_admin(username,password,admin_status) VALUES (?,?,1)',['chat-'.$s,password_hash('TestPassword123!',PASSWORD_DEFAULT)]);$admin=(int)db()->lastInsertId();
     $code='BH'.strtoupper($s);
     run('INSERT INTO tbl_orders(order_code,user_id,customer_name,phone,delivery_address,total_amount) VALUES (?,?,?,?,?,?)',[$code,$uid,'CI','0900000000','Test',1000]);$order=(int)db()->lastInsertId();
-    $_SESSION['customer_id']=$uid;$p=bh_chat_principal('shop');
+    bind_customer_session($uid,row('SELECT matkhau FROM tbl_dangky WHERE id_dangky=?',[$uid])['matkhau']);$p=bh_chat_principal('shop');
     ca($p['id']===$uid,'session principal');
     ca(str_contains(bh_chat_answer($p,'Đơn hàng '.$code)['text'],$code),'owner sees own order');
     ca(empty(bh_chat_answer($p,'mời bạn đặt 1 đơn hàng radom')['agent_orders']),'unhandled order creation never becomes order read');
     ca(str_contains(bh_chat_answer($p,'Đơn mới nhất của mình tới đâu rồi?')['text'],$code),'natural latest order lookup stays in own account');
-    $_SESSION['customer_id']=$other;$p2=bh_chat_principal('shop');
+    bind_customer_session($other,row('SELECT matkhau FROM tbl_dangky WHERE id_dangky=?',[$other])['matkhau']);$p2=bh_chat_principal('shop');
     ca(!str_contains(bh_chat_answer($p2,'Đơn hàng '.$code)['text'],$code),'other customer cannot see order');
     ca(!str_contains(bh_chat_answer($p2,'Đơn này đến đâu rồi?',['page'=>'order','code'=>$code])['text'],$code),'tampered context blocked');
     $ticket=support_create($uid,'Chat support','Please help with test.');
@@ -143,7 +143,7 @@ try{
     try{bh_chat_rate($key,60,1);throw new RuntimeException('rate bypass');}catch(DomainException $e){echo "PASS chat rate limit\n";}
     run('DELETE FROM tbl_chat_rate WHERE rate_key=?',[hash('sha256',$key)]);
 }finally{
-    unset($_SESSION['customer_id'],$_SESSION['admin_id'],$_SESSION['admin_credential_stamp']);
+    unset($_SESSION['customer_id'],$_SESSION['customer_credential_stamp'],$_SESSION['admin_id'],$_SESSION['admin_credential_stamp']);
     if($ticket)run('DELETE FROM tbl_support_requests WHERE id=?',[$ticket]);
     if($order)run('DELETE FROM tbl_orders WHERE id=?',[$order]);
     foreach([$uid,$other]as$id)if($id){run('DELETE FROM tbl_notifications WHERE user_id=?',[$id]);run('DELETE FROM tbl_dangky WHERE id_dangky=?',[$id]);}

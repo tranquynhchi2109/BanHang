@@ -159,11 +159,48 @@ CREATE TABLE IF NOT EXISTS tbl_product_variants (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- Seed real records for all four capacities at the EXACT prices
 -- displayed by the former PHP frontend (not independently verified market prices).
--- Legacy frontend formula: 128GB base; 256GB +2m; 512GB +5m; 1TB +10m.
--- Samsung S24 Ultra: 27,500,000 (128GB) and 37,500,000 (1TB).
--- Never overwrite previously saved admin prices or disabled variants:
--- UNIQUE(product_id,variant_code) + INSERT IGNORE preserves existing records.
--- Verify prices in Admin before accepting real customer payments.
+-- Mirror BH_MODEL_CAPACITIES for seed data only. Never rewrite existing
+-- prices, stock, disabled capacities or historical purchases on upgrade.
+DROP TEMPORARY TABLE IF EXISTS bh_capacity_rules;
+CREATE TEMPORARY TABLE bh_capacity_rules (
+ model VARCHAR(100) COLLATE utf8mb4_unicode_ci PRIMARY KEY,
+ codes VARCHAR(40) NOT NULL
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+INSERT INTO bh_capacity_rules(model,codes) VALUES
+ ('iphone 12','128GB,256GB'),
+ ('samsung galaxy s21','128GB,256GB'),
+ ('samsung galaxy a16','128GB,256GB'),
+ ('iphone 12 pro max','128GB,256GB,512GB'),
+ ('iphone 13','128GB,256GB,512GB'),
+ ('iphone 14','128GB,256GB,512GB'),
+ ('iphone 14 plus','128GB,256GB,512GB'),
+ ('iphone 15','128GB,256GB,512GB'),
+ ('iphone 15 plus','128GB,256GB,512GB'),
+ ('iphone 16','128GB,256GB,512GB'),
+ ('iphone 16 plus','128GB,256GB,512GB'),
+ ('samsung galaxy s24','128GB,256GB,512GB'),
+ ('samsung galaxy s25','128GB,256GB,512GB'),
+ ('iphone 17','256GB,512GB'),
+ ('samsung galaxy z flip7','256GB,512GB'),
+ ('oppo reno 14','256GB,512GB'),
+ ('oppo reno14','256GB,512GB'),
+ ('iphone 15 pro max','256GB,512GB,1TB'),
+ ('iphone 16 pro max','256GB,512GB,1TB'),
+ ('iphone 17 pro','256GB,512GB,1TB'),
+ ('iphone 17 pro max','256GB,512GB,1TB'),
+ ('samsung galaxy s24 ultra','256GB,512GB,1TB'),
+ ('samsung galaxy z fold6','256GB,512GB,1TB'),
+ ('samsung galaxy s10','128GB,512GB'),
+ ('oppo a5x','128GB'),
+ ('oppo a57','128GB'),
+ ('oppo f19 pro+','128GB'),
+ ('realme c35','128GB'),
+ ('realme x','128GB'),
+ ('realme xt','128GB'),
+ ('vivo s1','128GB'),
+ ('vivo x21','128GB');
+
+-- Migrate a legacy product only when it has no capacity records at all.
 INSERT IGNORE INTO tbl_product_variants (product_id,variant_code,price,is_active)
 SELECT p.id_sanpham,
        cap.variant_code,
@@ -177,7 +214,10 @@ CROSS JOIN (
  UNION ALL SELECT '512GB', 5000000
  UNION ALL SELECT '1TB', 10000000
 ) AS cap
-WHERE LOWER(c.tendanhmuc) LIKE '%điện thoại%' AND p.giasp>0;
+LEFT JOIN bh_capacity_rules r ON r.model=LOWER(TRIM(CONVERT(p.tensanpham USING utf8mb4))) COLLATE utf8mb4_unicode_ci
+WHERE LOWER(c.tendanhmuc) LIKE '%điện thoại%' AND p.giasp>0
+ AND (r.model IS NULL OR FIND_IN_SET(CONVERT(cap.variant_code USING utf8mb4) COLLATE utf8mb4_unicode_ci,r.codes)>0)
+ AND NOT EXISTS (SELECT 1 FROM tbl_product_variants old WHERE old.product_id=p.id_sanpham);
 
 INSERT IGNORE INTO tbl_settings(setting_key,setting_value) VALUES
  ('store_name','BanHang Tech Store'),('support_email',''),('bank_name','');
@@ -892,7 +932,9 @@ FROM bh_demo_products p CROSS JOIN (
  SELECT '128GB' AS variant,0 AS extra UNION ALL SELECT '256GB',2000000
  UNION ALL SELECT '512GB',5000000 UNION ALL SELECT '1TB',10000000
 ) v
-WHERE p.is_phone=1 AND NOT EXISTS(
+LEFT JOIN bh_capacity_rules r ON r.model=LOWER(TRIM(CONVERT(p.product_name USING utf8mb4))) COLLATE utf8mb4_unicode_ci
+WHERE p.is_phone=1 AND (r.model IS NULL OR FIND_IN_SET(CONVERT(v.variant USING utf8mb4) COLLATE utf8mb4_unicode_ci,r.codes)>0)
+AND NOT EXISTS(
  SELECT 1 FROM tbl_product_variants pv
  WHERE pv.product_id=p.product_id AND pv.variant_code COLLATE utf8mb4_unicode_ci = v.variant COLLATE utf8mb4_unicode_ci
 );
@@ -916,15 +958,22 @@ WHERE s.n<=20;
 -- Stable 1-3 item lines per order across the full course-project catalog.
 INSERT INTO bh_demo_lines(n,line_no,product_id,product_name,variant_label,quantity,unit_price)
 SELECT s.n,x.line_no,p.product_id,p.product_name,
- IF(p.is_phone=1,ELT(MOD(s.n+x.line_no,4)+1,'128GB','256GB','512GB','1TB'),'BASE'),
+ IF(p.is_phone=1,v.variant_code,'BASE'),
  IF(MOD(s.n+x.line_no,8)=0,2,1),
  IF(p.is_phone=1,v.price,p.base_price)
 FROM bh_demo_nums s
 JOIN (SELECT 1 AS line_no UNION ALL SELECT 2 UNION ALL SELECT 3) x
  ON x.line_no<=1+MOD(s.n,3)
 JOIN bh_demo_products p ON p.n=1+MOD(s.n*7+x.line_no*5,50)
+LEFT JOIN bh_capacity_rules r ON r.model=LOWER(TRIM(CONVERT(p.product_name USING utf8mb4))) COLLATE utf8mb4_unicode_ci
 LEFT JOIN tbl_product_variants v ON v.product_id=p.product_id
- AND v.variant_code=ELT(MOD(s.n+x.line_no,4)+1,'128GB','256GB','512GB','1TB');
+ AND v.variant_code=(
+   SELECT vv.variant_code FROM tbl_product_variants vv
+   WHERE vv.product_id=p.product_id AND vv.is_active=1 AND vv.price>0
+     AND (r.model IS NULL OR FIND_IN_SET(CONVERT(vv.variant_code USING utf8mb4) COLLATE utf8mb4_unicode_ci,r.codes)>0)
+   ORDER BY MOD(FIELD(vv.variant_code,'128GB','256GB','512GB','1TB')+s.n+x.line_no,4),vv.id LIMIT 1
+ );
+DROP TEMPORARY TABLE IF EXISTS bh_capacity_rules;
 
 -- 240 orders over past 12-115 days; all data explicitly labelled DEMO.
 -- Status pattern: 60 PENDING, 40 CONFIRMED, 20 PREPARING,
@@ -1152,11 +1201,9 @@ CREATE TEMPORARY TABLE bh_extra_variants(
  sku VARCHAR(100),variant VARCHAR(20),price BIGINT,PRIMARY KEY(sku,variant)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO bh_extra_variants VALUES
-('IP15PM','128GB',29990000),
 ('IP15PM','256GB',31990000),
 ('IP15PM','512GB',34990000),
 ('IP15PM','1TB',39990000),
-('SSS24U','128GB',27500000),
 ('SSS24U','256GB',29500000),
 ('SSS24U','512GB',32500000),
 ('SSS24U','1TB',37500000),

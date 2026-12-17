@@ -96,7 +96,16 @@ try {
                 $isPhone=is_phone_product($categoryData);
                 $capacityPrices=[];
                 if ($isPhone) {
-                    foreach (['256GB','512GB','1TB'] as $capacity) {
+                    $allowed=phone_capacities($name);
+                    $primary=(string)($_POST['primary_capacity']??'');
+                    if ($primary==='') {
+                        $primary=$allowed[0];
+                        $custom=trim((string)($_POST['variant_'.$primary]??''));
+                        if ($custom!=='') $price=as_int($custom,1,2000000000);
+                    }
+                    if (!in_array($primary,$allowed,true)) throw new DomainException('Tên máy mới không hỗ trợ dung lượng gốc đã chọn. Kiểm tra lại bảng giá.');
+                    foreach ($allowed as $capacity) {
+                        if ($capacity===$primary) continue;
                         $raw=trim((string)($_POST['variant_'.$capacity]??''));
                         $capacityPrices[$capacity]=$raw===''?null:as_int($raw,1,2000000000);
                     }
@@ -121,7 +130,7 @@ try {
                     }
                     if ($isPhone) {
                         run('INSERT INTO tbl_product_variants(product_id,variant_code,price,is_active) VALUES (?,?,?,1)
-                             ON DUPLICATE KEY UPDATE price=VALUES(price),is_active=1',[$id,'128GB',$price]);
+                             ON DUPLICATE KEY UPDATE price=VALUES(price),is_active=1',[$id,$primary,$price]);
                         foreach ($capacityPrices as $capacity=>$capacityPrice) {
                             if ($capacityPrice===null) {
                                 run('UPDATE tbl_product_variants SET is_active=0 WHERE product_id=? AND variant_code=?',[$id,$capacity]);
@@ -531,6 +540,7 @@ elseif ($page==='products') {
         $priceHtml='<strong>'.money((int)$p['giasp']).'</strong>';
         if (is_phone_product($p)) {
             $vars=available_variants((int)$p['id_sanpham']);
+            $priceHtml=$vars?'<strong>'.money(reset($vars)).'</strong>':'Chưa có giá';
             if ($vars) {
                 $parts=[];
                 foreach ($vars as $vc=>$vp) $parts[]=$vc.': '.money($vp);
@@ -557,12 +567,15 @@ elseif ($page==='product_form') {
     }
     echo '</select></label><label class="field-group">Thông số kỹ thuật (mỗi dòng một mục, ví dụ CPU: Intel Core i5) <textarea class="field" name="summary" maxlength="10000">'.h(strip_tags(str_ireplace(['<br>','<br/>','<br />'],"\n",$p['tomtat']??''))).'</textarea></label>';
     echo '<label class="field-group">Nội dung <textarea class="field" name="description" rows="9" maxlength="200000">'.h(strip_tags($p['noidung']??'')).'</textarea></label></div><div>';
-    echo '<label class="field-group">Giá gốc / 128GB (VND) <input class="field" type="number" min="1" max="2000000000" name="price" required value="'.h($p['giasp']??'').'"></label>';
-    $dbVariants=$id?rows('SELECT variant_code,price FROM tbl_product_variants WHERE product_id=? AND is_active=1',[$id]):[];
-    $variantValues=[];
-    foreach ($dbVariants as $v) $variantValues[(string)$v['variant_code']]=(int)$v['price'];
-    echo '<div class="variant-admin"><h3>Giá từng dung lượng điện thoại</h3><p class="hint">Chỉ áp dụng cho danh mục Điện thoại. Dung lượng để trống sẽ không mở bán. Tồn kho hiện được chia sẻ chung giữa các dung lượng tại trường Tồn kho bên dưới.</p>';
-    foreach (['256GB','512GB','1TB'] as $capacity) {
+    $variantValues=$id?available_variants($id):[];
+    $allowed=phone_capacities($p['tensanpham']??'');
+    $primary=array_key_first($variantValues)??($id?$allowed[0]:'');
+    $basePrice=$variantValues[$primary]??$p['giasp']??'';
+    echo '<input type="hidden" name="primary_capacity" value="'.h($primary).'">';
+    echo '<label class="field-group">Giá gốc'.($variantValues?' / '.h($primary):'').' (VND) <input class="field" type="number" min="1" max="2000000000" name="price" required value="'.h($basePrice).'"></label>';
+    echo '<div class="variant-admin"><h3>Giá từng dung lượng điện thoại</h3><p class="hint">Chỉ áp dụng cho điện thoại. Khi thêm mới, giá gốc áp dụng cho dung lượng nhỏ nhất của mẫu máy, trừ khi nhập giá riêng bên dưới. Dung lượng bổ sung để trống sẽ không mở bán. Tồn kho hiện được chia sẻ chung giữa các dung lượng tại trường Tồn kho bên dưới.</p>';
+    foreach ($allowed as $capacity) {
+        if ($capacity===$primary) continue;
         echo '<label class="field-group">'.h($capacity).' (VND) <input class="field" name="variant_'.h($capacity).'" type="number" min="1" max="2000000000" placeholder="Để trống nếu chưa mở bán" value="'.h($variantValues[$capacity]??'').'"></label>';
     }
     echo '</div>';

@@ -67,7 +67,7 @@ function ep_category_icon(string $label): string {
 }
 function ep_catalog(): array {
     static $products=null;
-    if ($products===null) $products=rows('SELECT p.id_sanpham,p.tensanpham,p.giasp,p.hinhanh,p.soluong,p.id_danhmuc,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE p.tinhtrang=1 ORDER BY p.id_sanpham DESC LIMIT 160');
+    if ($products===null) $products=rows('SELECT '.BH_LIST_FIELDS.catalog_from().' WHERE '.catalog_visibility().' ORDER BY p.id_sanpham DESC LIMIT 160');
     return $products;
 }
 function ep_pick(string $category,string $preferred=''): ?array {
@@ -81,11 +81,10 @@ function ep_media(array $p, bool $eager=false): string {
     return '<img '.($eager?'loading="eager" fetchpriority="high"':'loading="lazy"').' decoding="async" data-ep-photo src="'.h($url).'" alt="'.h($p['tensanpham']).'">';
 }
 function ep_card(array $p): void {
-    $id=(int)$p['id_sanpham'];$variant=is_phone_product($p)?'128GB':'BASE';$price=null;
-    try{$price=variant_price($p,$variant);}catch(DomainException $e){}
-    $stock=(int)$p['soluong'];$href=h(link_to('product',['id'=>$id]));
+    $id=(int)$p['id_sanpham'];[$variant,$price]=catalog_card_price($p);
+    $stock=(int)$p['soluong'];$href=h(product_variant_link($id,$variant));
     echo '<article class="product-card ep-card"><div class="ret-card-top"><span class="ep-card-tag">'.($stock>0?'Còn hàng':'Hết hàng').'</span><button type="button" class="ret-wish" data-ret-wish="'.$id.'" data-ret-name="'.h($p['tensanpham']).'" data-ret-url="'.$href.'" aria-label="Lưu sản phẩm" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></svg></button></div><a class="product-card__image" href="'.$href.'">'.ep_media($p).'</a>';
-    echo '<h3><a href="'.$href.'">'.h($p['tensanpham']).'</a></h3><div class="ret-spec"><span>'.h($p['tendanhmuc']).'</span>'.($variant!=='BASE'?'<span>128GB</span>':'').'</div><strong class="ret-price">'.($price===null?'Chưa có giá':money($price)).'</strong><p class="ep-stock">'.($stock>0?'Còn '.$stock.' sản phẩm':'Tạm hết hàng').'</p><div class="ret-card-actions"><a href="'.$href.'">Xem chi tiết</a>';
+    echo '<h3><a href="'.$href.'">'.h($p['tensanpham']).'</a></h3><div class="ret-spec"><span>'.h($p['tendanhmuc']).'</span>'.($variant!=='BASE'&&$variant!==''?'<span>'.h($variant).'</span>':'').'</div><strong class="ret-price">'.($price===null?'Chưa có giá':money($price)).'</strong><p class="ep-stock">'.($stock>0?'Còn '.$stock.' sản phẩm':'Tạm hết hàng').'</p><div class="ret-card-actions"><a href="'.$href.'">Xem chi tiết</a>';
     if($price!==null&&$stock>0)echo '<form action="'.h(project_url('index.php')).'" method="post">'.csrf_field().'<input type="hidden" name="action" value="add_cart"><input type="hidden" name="product_id" value="'.$id.'"><input type="hidden" name="variant" value="'.h($variant).'"><input type="hidden" name="qty" value="1"><button type="submit" class="ret-add" aria-label="Thêm '.h($p['tensanpham']).' vào giỏ">'.ep_icon('cart').'</button></form>';
     echo '</div></article>';
 }
@@ -99,7 +98,7 @@ function ep_home(): void {
     echo '<div class="container ep-home"><section class="ep-hero-grid"><div class="ep-hero" data-ep-carousel aria-label="Bộ sưu tập nổi bật" aria-roledescription="carousel"><div class="ep-slides">';
     foreach($slides as $i=>$s){
       [$label,$title,$sub,$p,$category]=$s;
-      $price=null;if($p)try{$price=variant_price($p,is_phone_product($p)?'128GB':'BASE');}catch(DomainException $e){}
+      $price=$p?catalog_card_price($p)[1]:null;
       echo '<article class="ep-slide ep-slide--'.$i.'" data-ep-slide'.($i?' hidden':'').'><div class="ep-hero-copy"><span class="ep-kicker">'.h($label).'</span><h1>'.$title.'</h1><p>'.h($sub).'</p>';
       if($price!==null)echo '<strong class="ret-hero-price">'.money($price).'</strong>';
       echo '<a class="button ep-orange" href="'.h($p?link_to('product',['id'=>(int)$p['id_sanpham']]):link_to('products',['category'=>$category])).'">Khám phá ngay '.ep_icon('arrow').'</a></div>';
@@ -165,7 +164,7 @@ function ep_cart_drawer(): void {
     if(!$items)echo '<div class="empty-state">'.ep_icon('cart').'<h3>Giỏ hàng đang trống</h3><p>Khám phá các sản phẩm công nghệ ngay.</p></div>';
     foreach($items as $item){
       $total+=(int)$item['cart_total'];$missing=$missing||$item['cart_price_error'];
-      echo '<div class="ep-drawer-item"><a href="'.h(link_to('product',['id'=>(int)$item['id_sanpham']])).'">'.ep_media($item).'</a><div><strong>'.h($item['tensanpham']).'</strong><small>'.h($item['variant_label']).' · SL: '.(int)$item['cart_qty'].'</small><b>'.($item['cart_price_error']?'Chưa có giá':money($item['cart_total'])).'</b></div></div>';
+      echo '<div class="ep-drawer-item"><a href="'.h(product_variant_link((int)$item['id_sanpham'],$item['variant'])).'">'.ep_media($item).'</a><div><strong><a href="'.h(product_variant_link((int)$item['id_sanpham'],$item['variant'])).'">'.h($item['tensanpham']).'</a></strong><small>'.h($item['variant_label']).' · SL: '.(int)$item['cart_qty'].'</small><b>'.($item['cart_price_error']?'Chưa có giá':money($item['cart_total'])).'</b></div></div>';
     }
     echo '</div><footer><div><strong>Tạm tính</strong><strong>'.($missing?'Chưa thể tính':money($total)).'</strong></div><a class="button full" href="'.h(link_to('cart')).'">Xem giỏ hàng '.ep_icon('arrow').'</a>';
     if($items&&!$missing)echo '<a class="button ep-orange full" href="'.h(link_to('checkout')).'">Thanh toán</a>';

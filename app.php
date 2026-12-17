@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/local_env.php';
 bh_bootstrap_local_env();
+require_once __DIR__.'/catalog_rules.php';
 
 // Destructive integration tests are CLI-only and require explicit opt-in plus a
 // dedicated *_test/_testing/_ci schema. This guard runs before app initialization.
@@ -34,7 +35,9 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
-$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (bool)getenv('RAILWAY_PUBLIC_DOMAIN')
+    || parse_url((string)getenv('BANHANG_PUBLIC_URL'), PHP_URL_SCHEME)==='https';
 session_name('PHPSESSID');
 $scriptDirectory = str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php')));
 if (preg_match('~/admin$~', $scriptDirectory)) $scriptDirectory = substr($scriptDirectory, 0, -6);
@@ -171,11 +174,25 @@ function notices_html(): void
         echo '<div class="alert ' . h($item['type']) . '">' . h($item['message']) . '</div>';
     }
 }
+// Only bind a customer after verifying credentials or creating their account.
+// A password change revokes other sessions on their next authenticated request.
+function bind_customer_session(int $id,string $storedHash): void
+{
+    unset($_SESSION['id_khachhang'],$_SESSION['bh_chat']);
+    $_SESSION['customer_id']=$id;
+    $_SESSION['customer_credential_stamp']=hash('sha256',$id.':'.$storedHash);
+}
 function current_user(): ?array
 {
     $id = filter_var($_SESSION['customer_id'] ?? null, FILTER_VALIDATE_INT);
     if (!$id || $id < 1) return null;
-    return row('SELECT id_dangky,tenkhachhang,email,dienthoai,diachi FROM tbl_dangky WHERE id_dangky=?', [$id]);
+    $user=row('SELECT id_dangky,tenkhachhang,email,dienthoai,diachi,matkhau FROM tbl_dangky WHERE id_dangky=?',[$id]);
+    if (!$user || !hash_equals(hash('sha256',$id.':'.$user['matkhau']),(string)($_SESSION['customer_credential_stamp']??''))) {
+        sign_out('customer');
+        return null;
+    }
+    unset($user['matkhau']);
+    return $user;
 }
 function require_customer(): array
 {
@@ -220,10 +237,10 @@ function is_phone_product(array $product): bool
 }
 function available_variants(int $productId): array
 {
-    $items = rows('SELECT variant_code,price FROM tbl_product_variants WHERE product_id=? AND is_active=1 AND price>0', [$productId]);
-    $result = [];
-    foreach ($items as $item) $result[(string)$item['variant_code']] = (int)$item['price'];
-    return $result;
+    $items=rows('SELECT v.variant_code,v.price,p.tensanpham FROM tbl_product_variants v
+        JOIN tbl_sanpham p ON p.id_sanpham=v.product_id
+        WHERE v.product_id=? AND v.is_active=1 AND v.price>0',[$productId]);
+    return $items?sale_variants($items[0]['tensanpham'],array_column($items,'price','variant_code')):[];
 }
 /**
  * One authoritative price for listing, product detail, cart and checkout.
@@ -237,8 +254,9 @@ function variant_price(array $product, string $variant = 'BASE', bool $lock = fa
         if ($base<=0) throw new DomainException('Sản phẩm chưa có giá bán.');
         return $base;
     }
-    if ($variant === 'BASE') $variant = '128GB';
-    if (!in_array($variant, ['128GB','256GB','512GB','1TB'], true)) {
+    $name=$product['tensanpham']??(row('SELECT tensanpham FROM tbl_sanpham WHERE id_sanpham=?',[(int)$product['id_sanpham']])['tensanpham']??'');
+    if ($variant === 'BASE') $variant = array_key_first(available_variants((int)$product['id_sanpham']))??'';
+    if (!in_array($variant, phone_capacities($name), true)) {
         throw new DomainException('Dung lượng sản phẩm không hợp lệ.');
     }
     $sql = 'SELECT price FROM tbl_product_variants WHERE product_id=? AND variant_code=? AND is_active=1 AND price>0';
@@ -296,7 +314,7 @@ function sign_out(string $area): void
 {
     unset($_SESSION['bh_chat']);
     if ($area === 'admin') unset($_SESSION['admin_id'], $_SESSION['dangnhap'], $_SESSION['admin_credential_stamp']);
-    else unset($_SESSION['customer_id'], $_SESSION['id_khachhang'], $_SESSION['cart'], $_SESSION['checkout_after_login']);
+    else unset($_SESSION['customer_id'], $_SESSION['customer_credential_stamp'], $_SESSION['id_khachhang'], $_SESSION['cart'], $_SESSION['checkout_after_login']);
     session_regenerate_id(true);
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
@@ -337,12 +355,13 @@ function login_customer(string $email, string $password): bool
         return false;
     }
     if (password_needs_rehash($user['matkhau'], PASSWORD_DEFAULT)) {
-        run('UPDATE tbl_dangky SET matkhau=? WHERE id_dangky=?', [password_hash($password, PASSWORD_DEFAULT), $user['id_dangky']]);
+        $hash=password_hash($password,PASSWORD_DEFAULT);
+        if (run('UPDATE tbl_dangky SET matkhau=? WHERE id_dangky=? AND matkhau=?',[$hash,$user['id_dangky'],$user['matkhau']])!==1) return false;
+        $user['matkhau']=$hash;
     }
     successful_login('customer', $email);
     session_regenerate_id(true);
-    unset($_SESSION['bh_chat']);
-    $_SESSION['customer_id'] = (int)$user['id_dangky'];
+    bind_customer_session((int)$user['id_dangky'],$user['matkhau']);
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
     return true;
 }
@@ -946,9 +965,7 @@ function page_foot(bool $admin = false): void
 function product_card(array $product): void
 {
     $id = (int)$product['id_sanpham'];
-    $variant = is_phone_product($product) ? '128GB' : 'BASE';
-    $price = null;
-    try { $price = variant_price($product, $variant); } catch (DomainException $e) {}
+    [$variant,$price]=catalog_card_price($product);
     echo '<article class="product-card"><a class="product-card__image" href="' . link_to('product', ['id' => $id]) . '"><img loading="lazy" decoding="async" src="' . h(safe_image($product['hinhanh'])) . '" data-image-fallback="' . h(backup_image((string)($product['tendanhmuc']??''))) . '" alt="' . h($product['tensanpham']) . '"></a>';
     echo '<p class="product-card__cat">' . h($product['tendanhmuc'] ?? 'Công nghệ') . '</p><h3><a href="' . link_to('product', ['id' => $id]) . '">' . h($product['tensanpham']) . '</a></h3>';
     echo '<p class="rating">★ 4.9 <span>· Sản phẩm chính hãng</span></p><div class="product-card__bottom">';

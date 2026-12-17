@@ -16,6 +16,8 @@ try{
     $sock=stream_socket_server('tcp://127.0.0.1:0',$errno,$error);
     if(!$sock)throw new RuntimeException('Cannot allocate HTTP port');
     $addr=stream_socket_get_name($sock,false);fclose($sock);
+    // Simulate a TLS-terminating Railway proxy while the local PHP server speaks HTTP.
+    putenv('RAILWAY_PUBLIC_DOMAIN=banhang.example.invalid');
     $proc=proc_open([PHP_BINARY,'-d','output_buffering=0','-d','session.save_path='.$tmp,'-S',$addr,'-t',$root],[0=>['pipe','r'],1=>['file',$tmp.'/server.log','a'],2=>['file',$tmp.'/server.log','a']],$pipes,$root);
     if(!is_resource($proc))throw new RuntimeException('Cannot start test server');
     fclose($pipes[0]);$ready=false;
@@ -46,7 +48,29 @@ try{
         echo "PASS HTTP POST ".$post['action']."\n";
     };
     $guest=[];$customer=[];$manager=[];
+    [,,$hs]=$request('/index.php?page=home',$guest);
+    $cookie=implode("\n",preg_grep('/^Set-Cookie:\s*PHPSESSID=/i',$hs));
+    foreach(['secure','httponly','samesite=lax'] as $flag){
+        if(!str_contains(strtolower($cookie),'; '.$flag))throw new RuntimeException('Missing cookie flag '.$flag);
+    }
+    echo "PASS HTTP Secure, HttpOnly and SameSite=Lax session behind HTTPS proxy\n";
     foreach(['home'=>'Nâng tầm','products'=>'Khám phá sản phẩm','news'=>'Tin công nghệ','contact'=>'Gửi yêu cầu hỗ trợ','register'=>'Tạo tài khoản']as$route=>$needle)$page('/index.php?page='.$route,$guest,$needle);
+    // Open two actual links in the mini-cart and remove only one capacity.
+    $bag=[];
+    foreach(['128GB','256GB'] as $capacity){
+        $product=$page('/index.php?page=product&id='.$pid.'&variant='.$capacity,$bag,'Chọn dung lượng');
+        $redirect('/index.php',$bag,['_csrf'=>$csrf($product),'action'=>'add_cart','product_id'=>$pid,'variant'=>$capacity,'qty'=>1],'/index.php?page=cart');
+    }
+    $cart=$page('/index.php?page=cart',$bag,'name="remove_row"');
+    foreach(['128GB','256GB'] as $capacity){
+        if(!preg_match('~class="ep-drawer-item"><a href="([^"]*variant='.$capacity.')"~',$cart,$match))throw new RuntimeException('Missing mini-cart link for '.$capacity);
+        $detail=$page(html_entity_decode($match[1]),$bag,'Chọn dung lượng');
+        if(!preg_match('~class="variant-option active"[^>]*>'. $capacity .'<~',$detail)||!str_contains($detail,'name="variant" value="'.$capacity.'"'))throw new RuntimeException('Capacity lost on reopen');
+    }
+    $redirect('/index.php',$bag,['_csrf'=>$csrf($cart),'action'=>'cart_update','cart_key'=>cart_key($pid,'128GB'),'remove_row'=>1],'/index.php?page=cart');
+    $remaining=$page('/index.php?page=cart',$bag,'name="cart_key" value="'.cart_key($pid,'256GB').'"');
+    if(str_contains($remaining,'name="cart_key" value="'.cart_key($pid,'128GB').'"'))throw new RuntimeException('Removed capacity still present');
+    echo "PASS HTTP variant-specific drawer navigation and row removal\n";
     $login=$page('/index.php?page=login',$customer,'Đăng nhập');
     $redirect('/index.php',$customer,['_csrf'=>$csrf($login),'action'=>'login','email'=>$email,'password'=>$password],'/index.php?page=account');
     // Header identity must be session-scoped and safe even with a long or HTML-like name.
@@ -163,6 +187,17 @@ try{
     $updated=row('SELECT username,password FROM tbl_admin WHERE id_admin=?',[$aid]);
     if($updated['username']!=='rename-'.$suffix||!password_verify($new,$updated['password']))throw new RuntimeException('Username-only change failed');
     echo "PASS HTTP admin credentials and session invalidation\n";
+    $otherCustomer=[];$login=$page('/index.php?page=login',$otherCustomer,'Đăng nhập');
+    $redirect('/index.php',$otherCustomer,['_csrf'=>$csrf($login),'action'=>'login','email'=>$email,'password'=>$password],'/index.php?page=account');
+    $passwordForm=$page('/index.php?page=password',$customer,'old_password');
+    $updatedPassword='NewCustomerTestOnly123!';
+    $redirect('/index.php',$customer,['_csrf'=>$csrf($passwordForm),'action'=>'password','old_password'=>$password,
+        'new_password'=>$updatedPassword,'confirm_password'=>$updatedPassword],'/index.php?page=account');
+    $page('/index.php?page=account',$customer,'data-account-state="customer"');
+    [$denied,,$headers]=$request('/index.php?page=account',$otherCustomer);
+    if($denied!==303||!in_array('Location: /index.php?page=login',$headers,true))throw new RuntimeException('Second customer session survived password change');
+    $page('/index.php?page=home',$otherCustomer,'data-account-state="guest"');
+    echo "PASS HTTP customer password change retains current session and revokes second device\n";
 }finally{
     if(is_resource($proc)){proc_terminate($proc);proc_close($proc);}
     if($uid){run('DELETE FROM tbl_support_requests WHERE user_id=?',[$uid]);run('DELETE FROM tbl_dangky WHERE id_dangky=?',[$uid]);}

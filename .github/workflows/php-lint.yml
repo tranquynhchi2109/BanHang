@@ -52,6 +52,8 @@ jobs:
           php -l order_service.php
           php -l mailer.php
           php -l api.php
+          php -l catalog_rules.php
+          php -l tests/storefront_catalog.php
           php -l chat_shop_agent.php
           php -l chat_agent_tools.php
           php -l tests/chat_shop_agent.php
@@ -146,6 +148,7 @@ jobs:
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT COUNT(*) FROM tbl_sanpham WHERE masp LIKE 'BH-DEMO-P%'")" = '0'
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT COUNT(*) FROM tbl_order_items i JOIN tbl_orders o ON o.id=i.order_id WHERE o.order_code LIKE 'BHDEMO%' AND i.product_name LIKE '[DEMO]%'")" = '0'
           test "$(mysql -h127.0.0.1 -uroot -N -s web_mysqli_test -e "SELECT COUNT(*) FROM tbl_sanpham WHERE masp LIKE 'BH-TECH-P%' AND (hinhanh='' OR giasp<=0 OR soluong<0)")" = '0'
+          php tests/storefront_catalog.php
           echo "Course catalog: 50 active products, 240 orders, 480 items, idempotent"
 
       - name: Verify demo seed on legacy general_ci database

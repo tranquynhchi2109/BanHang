@@ -131,7 +131,7 @@ function create_order_from_cart(array $user, array $cart, array $data, ?string $
         $productMap = lock_checkout_products(db(), $requested);
         foreach ($entries as &$entry) {
             $product = $productMap[$entry['id']];
-            if (is_phone_product($product) && $entry['variant'] === 'BASE') $entry['variant'] = '128GB';
+            if (is_phone_product($product) && $entry['variant'] === 'BASE') $entry['variant'] = array_key_first(available_variants($entry['id']))??'BASE';
             if (!is_phone_product($product)) $entry['variant'] = 'BASE';
         }
         unset($entry);

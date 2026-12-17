@@ -34,7 +34,7 @@ try {
             case 'add_cart':
                 $id=as_int($_POST['product_id'] ?? 0);
                 $qty=as_int($_POST['qty'] ?? 1,1,20);
-                $p=row('SELECT p.id_sanpham,p.giasp,p.soluong,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE p.id_sanpham=? AND p.tinhtrang=1',[$id]);
+                $p=row('SELECT p.id_sanpham,p.tensanpham,p.giasp,p.soluong,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE p.id_sanpham=? AND p.tinhtrang=1',[$id]);
                 if (!$p || (int)$p['soluong']<1) throw new DomainException('Sản phẩm đã hết hàng.');
                 $variant=strtoupper(trim((string)($_POST['variant']??'BASE')));
                 if (is_phone_product($p) && !in_array($variant,['128GB','256GB','512GB','1TB'],true)) {
@@ -56,7 +56,7 @@ try {
                 $cart=$_SESSION['cart']??[];
                 $cartKey=(string)($_POST['cart_key']??'');
                 [$id,$variant]=parse_cart_key($cartKey);
-                $qty=as_int($_POST['qty']??0,0,20);
+                $qty=isset($_POST['remove_row'])?0:as_int($_POST['qty']??-1,0,20);
                 if ($id<1 || !array_key_exists($cartKey,$cart)) throw new DomainException('Dòng giỏ hàng không hợp lệ.');
                 if ($qty===0) unset($cart[$cartKey]);
                 else {
@@ -86,10 +86,11 @@ try {
                     throw new DomainException('Hãy nhập họ tên, email, số điện thoại hợp lệ và mật khẩu từ 12–72 ký tự.');
                 }
                 if (row('SELECT id_dangky FROM tbl_dangky WHERE email=?',[$email])) throw new DomainException('Email này đã được đăng ký.');
+                $hash=password_hash($password,PASSWORD_DEFAULT);
                 run('INSERT INTO tbl_dangky(tenkhachhang,email,diachi,matkhau,dienthoai) VALUES (?,?,?,?,?)',
-                    [$name,$email,'',password_hash($password,PASSWORD_DEFAULT),$phone]);
+                    [$name,$email,'',$hash,$phone]);
                 session_regenerate_id(true);
-                $_SESSION['customer_id']=(int)db()->lastInsertId();
+                bind_customer_session((int)db()->lastInsertId(),$hash);
                 $_SESSION['csrf']=bin2hex(random_bytes(32));
                 notice('Tạo tài khoản thành công!','success');
                 redirect_to(link_to(customer_login_destination()));
@@ -119,8 +120,12 @@ try {
                 if (strlen($new)<12 || strlen($new)>72 || $new!==$confirm) throw new DomainException('Mật khẩu mới phải dài 12–72 ký tự và nhập lại trùng khớp.');
                 $record=row('SELECT matkhau FROM tbl_dangky WHERE id_dangky=?',[$user['id_dangky']]);
                 if (!$record || !verify_legacy_password($old,$record['matkhau'])) throw new DomainException('Mật khẩu hiện tại không đúng.');
-                run('UPDATE tbl_dangky SET matkhau=? WHERE id_dangky=?',[password_hash($new,PASSWORD_DEFAULT),$user['id_dangky']]);
+                $hash=password_hash($new,PASSWORD_DEFAULT);
+                if (run('UPDATE tbl_dangky SET matkhau=? WHERE id_dangky=? AND matkhau=?',[$hash,$user['id_dangky'],$record['matkhau']])!==1) {
+                    throw new DomainException('Thông tin đăng nhập vừa thay đổi. Vui lòng đăng nhập lại.');
+                }
                 session_regenerate_id(true);
+                bind_customer_session((int)$user['id_dangky'],$hash);
                 $_SESSION['csrf']=bin2hex(random_bytes(32));
                 notice('Đổi mật khẩu thành công.','success');
                 redirect_to(link_to('account'));
@@ -247,7 +252,7 @@ function select_cart_items(): array
         if (!isset($map[$entry['id']])) continue;
         $item=$map[$entry['id']];
         $variant=$entry['variant'];
-        if (is_phone_product($item) && $variant==='BASE') $variant='128GB';
+        if (is_phone_product($item) && $variant==='BASE') $variant=array_key_first(available_variants($entry['id']))??'BASE';
         if (!is_phone_product($item)) $variant='BASE';
         $item['cart_key']=$entry['key'];
         $item['variant']=$variant;

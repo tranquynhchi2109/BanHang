@@ -46,7 +46,7 @@ function bh_agent_cart_lines(array $cart): array {
         [$id,$variant]=parse_cart_key((string)$key);
         if ($id<1 || !is_int($qty) || $qty<1 || $qty>20) throw new DomainException('Giỏ hàng có số lượng không hợp lệ.');
         $p=bh_agent_product($id);
-        $variant=bh_agent_variant($p,$variant==='BASE' && is_phone_product($p)?'128GB':$variant);
+        $variant=bh_agent_variant($p,$variant==='BASE' && is_phone_product($p)?(array_key_first(available_variants($id))??''):$variant);
         $requested[$id]=($requested[$id]??0)+$qty;
         if ($requested[$id]>min(20,(int)$p['soluong'])) throw new DomainException('Tồn kho không đủ cho '.$p['tensanpham'].'.');
         $price=variant_price($p,$variant);
@@ -141,12 +141,13 @@ function bh_agent_cart_view(array $p): array {
         $name='Sản phẩm #'.$id;$price=null;$error='';
         try{
             $product=bh_agent_product($id);$name=$product['tensanpham'];
-            $v=bh_agent_variant($product,$variant==='BASE'&&is_phone_product($product)?'128GB':$variant);
+            $v=bh_agent_variant($product,$variant==='BASE'&&is_phone_product($product)?(array_key_first(available_variants($id))??''):$variant);
+            $variant=$v;
             $price=variant_price($product,$v);
             if((int)$qty<1||cart_product_quantity($cart,$id)>min(20,(int)$product['soluong']))throw new DomainException('Số lượng vượt tồn kho.');
             $total+=$price*(int)$qty;
         }catch(DomainException $e){$error=$e->getMessage();$valid=false;}
-        $lines[]=['key'=>(string)$key,'id'=>$id,'variant'=>$variant,'name'=>$name,'qty'=>(int)$qty,'price'=>$price,'error'=>$error];
+        $lines[]=['key'=>(string)$key,'id'=>$id,'variant'=>$variant,'name'=>$name,'qty'=>(int)$qty,'price'=>$price,'error'=>$error,'url'=>product_variant_link($id,$variant)];
     }
     if(count($cart)>50)$valid=false;
     return bh_agent_reply($cart?($valid?'Giỏ hàng hiện tại · Tạm tính: '.money($total):'Giỏ hàng có dòng cần điều chỉnh trước khi đặt.'):'Giỏ hàng đang trống.',[
@@ -525,10 +526,25 @@ function bh_agent_route_shop(array $p,string $q,array $ctx,array &$state): array
         return bh_chat_answer($p,$q,$ctx);
     $command=bh_agent_command_text($q);
     $intent=bh_chat_intent($q);
+    $pendingCompare=$state['compare_category']??null;
+    unset($state['compare_category']);
     if($intent==='withdraw'){
         bh_agent_abandon($state);
         unset($state['agent_followup'],$state['agent_scope']);
         return bh_agent_reply('Mình đã bỏ yêu cầu đang chuẩn bị. Giỏ hàng và các đơn đã đặt không thay đổi.');
+    }
+    // Only a read-only category answer can resume a comparison. Never reuse a purchase command.
+    if(bh_agent_allowed($p)&&bh_chat_can_send_public($command)){
+        $n=bh_chat_norm($command);
+        if(($pendingCompare['expires']??0)>time()&&preg_match('/^(?:laptop|may tinh bang|tablet|dien thoai|tai nghe|phu kien|ipad|macbook)(?:[ ,]+(?:duoi|tam|khoang|toi da) \d+(?:[.,]\d+)?\s*(?:trieu|cu|tr))?[ .]*$/',$n)){
+            $command=$pendingCompare['query'].' '.$command;
+            $n=bh_chat_norm($command);
+        }
+        if(str_contains($n,'so sanh')&&!preg_match('/\b(?:mua|lay|them|dat hang|chot|xoa|huy)\b/',$n)){
+            $answer=bh_chat_catalog_answer($command,$ctx);
+            if(!empty($answer['clarify_category']))$state['compare_category']=['query'=>mb_substr($command,0,300),'expires'=>time()+300];
+            if($answer!==null)return $answer;
+        }
     }
     if($intent==='howto')return bh_chat_answer($p,$q,$ctx);
     if($intent==='delegate')return bh_agent_delegate_purchase($p,$q,$state);
@@ -628,7 +644,9 @@ function bh_agent_command(array $p,string $q,array $ctx,array &$state): ?array {
     elseif(preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay)\s+)*(?:xoa|bo)\b/',$n) && (str_contains($n,'gio')||preg_match('/\bra\b/',$n))) $mode='remove';
     elseif(preg_match('/^(?:(?:toi|minh|cho minh|giup minh|hay)\s+)*(?:cap nhat|doi|tang|giam|sua)\b/',$n) && preg_match('/\b(?:so luong|gio hang|len|xuong)\b/',$n)) $mode='set';
     if ($mode==='') {
-        if (preg_match('/^(?:xem|kiem tra|tinh tong|tong tien)(?:.{0,25})gio hang\b/',$n)) return bh_agent_cart_view($p);
+        if (preg_match('/^(?:xem|kiem tra|tinh tong|tong tien)(?:.{0,25})gio hang\b/',$n)
+            || (preg_match('/\bgio hang\b/',$n)&&preg_match('/\b(?:co gi|gom gi|tong|bao nhieu|nhung gi)\b/',$n)
+                && !preg_match('/\b(?:dat|mua|them|xoa|doi|huy|thanh toan|sua|tang|giam)\b/',$n))) return bh_agent_cart_view($p);
         return null;
     }
     if (preg_match('/\b(?:dat hang|dat don|huy don)\b/',$n)) return bh_agent_reply('Mình làm từng bước để tránh đặt nhầm. Hãy thêm sản phẩm vào giỏ trước, rồi yêu cầu đặt hàng.');

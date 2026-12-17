@@ -1,8 +1,8 @@
-@font-face{font-family:"BanHang Vietnamese";src:url("../fonts/BeVietnamPro-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
-@font-face{font-family:"BanHang Vietnamese";src:url("../fonts/BeVietnamPro-Medium.ttf") format("truetype");font-style:normal;font-weight:500;font-display:swap}
-@font-face{font-family:"BanHang Vietnamese";src:url("../fonts/BeVietnamPro-SemiBold.ttf") format("truetype");font-style:normal;font-weight:600;font-display:swap}
-@font-face{font-family:"BanHang Vietnamese";src:url("../fonts/BeVietnamPro-Bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
-@font-face{font-family:"BanHang Vietnamese";src:url("../fonts/BeVietnamPro-ExtraBold.ttf") format("truetype");font-style:normal;font-weight:800;font-display:swap}
+@font-face{font-family:"BanHang Vietnamese";src:url("../fonts/BeVietnamPro-Regular.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"BanHang Vietnamese";src:url("../fonts/BeVietnamPro-Medium.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:"BanHang Vietnamese";src:url("../fonts/BeVietnamPro-SemiBold.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap}
+@font-face{font-family:"BanHang Vietnamese";src:url("../fonts/BeVietnamPro-Bold.woff2") format("woff2");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"BanHang Vietnamese";src:url("../fonts/BeVietnamPro-ExtraBold.woff2") format("woff2");font-style:normal;font-weight:800;font-display:swap}
 :root{
  --bg:#f7f8fa;--surface:#fff;--ink:#151923;--muted:#6b7688;--navy:#101c33;
  --blue:#2563eb;--blue-dark:#1d4ed8;--mint:#c7f3a9;--line:#e7eaf0;
@@ -441,3 +441,12 @@ td{font-size:12px}.timeline{display:flex;justify-content:space-between;gap:8px;f
 .order-action-form .button { max-width: 100%; }
 .order-action-divider { height: 1px; background: #dce6f6; margin: 22px 0; }
 @media (max-width: 600px) { .order-action-panel { padding: 14px; } .order-action-form .button { width: 100%; } }
+
+.cart-item .cart-variant{display:block;margin-top:4px}
+.cart-item form{flex-wrap:wrap}
+.cart-remove{background:none;color:#a12129;border:1px solid #eac7ca;min-height:44px;padding:0 14px;font:inherit;font-weight:700;border-radius:8px;cursor:pointer}
+.cart-remove:hover,.cart-remove:focus-visible{background:#fff0f1;border-color:#a12129}
+.model-offers{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0;font-size:13px}
+.model-offers a,.model-offers span{padding:8px;border:1px solid var(--line);border-radius:6px}
+.model-offers [aria-current]{border-color:#d9ae00;background:#fff9df;font-weight:700}
+@media(max-width:560px){.cart-item .qty{max-width:70px}.cart-item form .button,.cart-remove{padding-inline:10px}}

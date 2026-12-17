@@ -45,7 +45,7 @@ function refreshMiniCart(snapshot){
     const dialog=document.querySelector('#ep-cart-dialog'),items=dialog?.querySelector('.ep-drawer-items'),foot=dialog?.querySelector('footer');
     if(!items||!foot)return;
     items.replaceChildren();let total=0,valid=true;
-    for(const l of snapshot.lines){const row=el('div',undefined,'ep-drawer-item');const body=el('div');body.append(el('strong',l.name),el('small',l.variant+' · SL: '+l.qty));if(l.error||l.price===null){valid=false;body.append(el('small',l.error||'Chưa có giá'));}else{total+=l.price*l.qty;body.append(el('b',Number(l.price*l.qty).toLocaleString('vi-VN')+' ₫'));}row.append(body);items.append(row);}
+    for(const l of snapshot.lines){const row=el('div',undefined,'ep-drawer-item');const body=el('div');const title=el('strong');title.append(link(l.name,l.url)||l.name);body.append(title,el('small',l.variant+' · SL: '+l.qty));if(l.error||l.price===null){valid=false;body.append(el('small',l.error||'Chưa có giá'));}else{total+=l.price*l.qty;body.append(el('b',Number(l.price*l.qty).toLocaleString('vi-VN')+' ₫'));}row.append(body);items.append(row);}
     if(!snapshot.lines.length)items.append(el('p','Giỏ hàng đang trống','empty-state'));
     foot.replaceChildren();const summary=el('div');summary.append(el('strong','Tạm tính'),el('strong',valid?total.toLocaleString('vi-VN')+' ₫':'Chưa thể tính'));foot.append(summary);
     const cart=link('Xem giỏ hàng',snapshot.cart_url);if(cart){cart.className='button full';foot.append(cart);}

@@ -17,12 +17,19 @@ elseif ($page==='products' || $page==='recommendations') {
     if(!in_array($brand,$brands,true))$brand='';
     $budgets=['under3'=>[0,3000000],'3to10'=>[3000000,10000000],'10to20'=>[10000000,20000000],'over20'=>[20000000,2147483647]];
     if(!isset($budgets[$budget]))$budget='';
-    $sort=(string)($_GET['sort']??'latest');
-    $sortSql=match($sort){'price_asc'=>'p.giasp ASC','price_desc'=>'p.giasp DESC','name'=>'p.tensanpham ASC',default=>'p.id_sanpham DESC'};
+    $sort=(string)($_GET['sort']??($q!==''?'relevance':'latest'));
+    $sortSql=match($sort){
+        'price_asc'=>BH_LIST_PRICE.' ASC, p.id_sanpham DESC',
+        'price_desc'=>BH_LIST_PRICE.' DESC, p.id_sanpham DESC',
+        'name'=>'p.tensanpham ASC, p.id_sanpham DESC',
+        default=>'p.id_sanpham DESC'
+    };
     $currentPage=max(1,min(999,(int)($_GET['p']??1)));
     $limit=20;$offset=($currentPage-1)*$limit;
-    $where=['p.tinhtrang=1']; $params=[];
-    if ($q!=='') { $where[]='(p.tensanpham LIKE ? OR p.masp LIKE ?)';$params[]='%'.mb_substr($q,0,120).'%';$params[]='%'.mb_substr($q,0,120).'%';}
+    $where=[catalog_visibility($q)];$params=[];$rankParams=[];
+    $rank=catalog_search($q,$where,$params,$rankParams);
+    if ($sort==='relevance') $sortSql=$rank.$sortSql;
+    else $rankParams=[];
     if ($categoryId) {$where[]='p.id_danhmuc=?';$params[]=$categoryId;}
     elseif ($category!=='') {
         $patterns=['phone'=>'%điện thoại%','laptop'=>'%laptop%','audio'=>'%tai nghe%','watch'=>'%đồng hồ%','accessories'=>'%phụ kiện%'];
@@ -32,10 +39,11 @@ elseif ($page==='products' || $page==='recommendations') {
         if($brand==='Apple'){$where[]='(p.tensanpham LIKE ? OR p.tensanpham LIKE ? OR p.tensanpham LIKE ? OR p.tensanpham LIKE ? OR p.tensanpham LIKE ? OR p.tensanpham LIKE ?)';array_push($params,'%Apple%','%iPhone%','%MacBook%','%AirPods%','%iPad%','%HomePod%');}
         else{$where[]='p.tensanpham LIKE ?';$params[]='%'.$brand.'%';}
     }
-    if($budget!==''){$where[]='p.giasp>=? AND p.giasp<?';array_push($params,...$budgets[$budget]);}
+    if($budget!==''){$where[]=BH_LIST_PRICE.' >= ? AND '.BH_LIST_PRICE.' < ?';array_push($params,...$budgets[$budget]);}
     $clause=implode(' AND ',$where);
-    $totalRow=row('SELECT COUNT(*) AS n FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE '.$clause,$params);
-    $products=rows('SELECT p.id_sanpham,p.tensanpham,p.giasp,p.hinhanh,p.soluong,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE '.$clause.' ORDER BY '.$sortSql.' LIMIT '.$limit.' OFFSET '.$offset,$params);
+    $from=catalog_from().' WHERE '.$clause;
+    $totalRow=row('SELECT COUNT(*) AS n'.$from,$params);
+    $products=rows('SELECT '.BH_LIST_FIELDS.$from.' ORDER BY '.$sortSql.' LIMIT '.$limit.' OFFSET '.$offset,array_merge($params,$rankParams));
     page_title($page==='recommendations'?'Gợi ý cho bạn':'Khám phá sản phẩm','Chọn theo thương hiệu, giá cả và nhu cầu của bạn.');
     echo '<div class="container section"><div class="catalog-layout ret-catalog"><aside class="sidebar-filter"><h3>Danh mục sản phẩm</h3><div class="ret-category-links"><a href="'.h(link_to('products')).'">Tất cả sản phẩm</a>';
     foreach (rows("SELECT id_danhmuc,tendanhmuc FROM tbl_danhmuc WHERE tendanhmuc NOT LIKE '[DEMO]%' ORDER BY thutu,id_danhmuc") as $cat) {
@@ -48,7 +56,7 @@ elseif ($page==='products' || $page==='recommendations') {
     foreach($brands as$b)echo '<option value="'.h($b).'"'.selected($brand,$b).'>'.h($b).'</option>';
     echo '</select><select class="field" aria-label="Khoảng giá" name="budget" data-auto-submit><option value="">Mọi mức giá</option>';
     foreach(['under3'=>'Dưới 3 triệu','3to10'=>'3–10 triệu','10to20'=>'10–20 triệu','over20'=>'Từ 20 triệu']as$k=>$label)echo '<option value="'.$k.'"'.selected($budget,$k).'>'.$label.'</option>';
-    echo '</select><button type="submit" class="button button--light">Lọc</button><select class="field" name="sort" data-auto-submit><option value="latest"'.selected($sort,'latest').'>Mới nhất</option><option value="price_asc"'.selected($sort,'price_asc').'>Giá tăng dần</option><option value="price_desc"'.selected($sort,'price_desc').'>Giá giảm dần</option><option value="name"'.selected($sort,'name').'>Tên A–Z</option></select></form></div>';
+    echo '</select><button type="submit" class="button button--light">Lọc</button><select class="field" name="sort" aria-label="Sắp xếp" data-auto-submit>'.($q!==''?'<option value="relevance"'.selected($sort,'relevance').'>Phù hợp nhất</option>':'').'<option value="latest"'.selected($sort,'latest').'>Mới nhất</option><option value="price_asc"'.selected($sort,'price_asc').'>Giá tăng dần</option><option value="price_desc"'.selected($sort,'price_desc').'>Giá giảm dần</option><option value="name"'.selected($sort,'name').'>Tên A–Z</option></select></form></div>';
     product_grid($products);
     $pages=(int)ceil((int)($totalRow['n']??0)/$limit);
     echo '<nav class="pagination">';
@@ -63,17 +71,29 @@ elseif ($page==='product') {
     if (!$product) {http_response_code(404);page_title('Không tìm thấy sản phẩm');}
     else {
         $isPhone=is_phone_product($product);
-        $variant=$isPhone?strtoupper((string)($_GET['variant']??'128GB')):'BASE';
         $prices=$isPhone?available_variants($id):[];
-        if ($isPhone && !in_array($variant,['128GB','256GB','512GB','1TB'],true)) $variant='128GB';
+        $requested=$isPhone?strtoupper(trim((string)($_GET['variant']??''))):'';
+        $variant=$isPhone?($requested!==''?$requested:(array_key_first($prices)??'')):'BASE';
         $displayPrice=$isPhone?($prices[$variant]??null):(int)$product['giasp'];
         echo '<div class="container section"><p class="breadcrumb"><a href="'.h(project_url('index.php')).'">Trang chủ</a> / '.h($product['tendanhmuc']).' / '.h($product['tensanpham']).'</p>';
         echo '<div class="product-detail"><div class="product-detail__photo">'.ep_media($product,true).'</div><div class="product-detail__info"><span class="badge">THIẾT BỊ CÔNG NGHỆ</span>';
         echo '<h1>'.h($product['tensanpham']).'</h1><p class="ep-stock">Giá và tồn kho được cập nhật từ cửa hàng</p>';
         echo '<p class="detail-price">'.($displayPrice===null?'Dung lượng chưa có giá bán':money($displayPrice)).'</p>';
         if ($isPhone) {
+            $offers=catalog_model_offers();
+            if(in_array($id,array_map('intval',array_column($offers,'id_sanpham')),true)){
+                echo '<div class="model-offers"><strong>Mã hàng</strong>';
+                foreach($offers as $offer){
+                    $oid=(int)$offer['id_sanpham'];
+                    $label=h($offer['masp']).' · '.(int)$offer['soluong'].' máy';
+                    if($oid===$id) echo '<span aria-current="true">'.$label.'</span>';
+                    else echo '<a href="'.h(product_variant_link($oid,$variant)).'">'.$label.'</a>';
+                }
+                echo '</div>';
+            }
+            if ($requested!=='' && !isset($prices[$requested])) echo '<p role="status">Phiên bản này không còn mở bán. Vui lòng chọn lại dung lượng.</p>';
             echo '<div class="variant-picker"><strong>Chọn dung lượng</strong><div class="variant-options">';
-            foreach (['128GB','256GB','512GB','1TB'] as $option) {
+            foreach (phone_capacities($product['tensanpham']) as $option) {
                 if (isset($prices[$option])) {
                     echo '<a class="variant-option'.($variant===$option?' active':'').'" href="'.link_to('product',['id'=>$id,'variant'=>$option]).'">'.h($option).'<small>'.money($prices[$option]).'</small></a>';
                 } else {
@@ -101,7 +121,7 @@ elseif ($page==='product') {
         if($family)echo '<p class="hint ret-spec-scope">Các cấu hình theo tài liệu sản phẩm, không phải danh sách phiên bản đang bán.</p>';
         if(!$specs)echo '<div class="surface"><p>Thông số kỹ thuật chưa được công bố trên trang này.</p></div>';
         echo '</section><section class="section"><h2>Mô tả sản phẩm</h2><div class="surface prose">'.nl2br(h(strip_tags((string)$product['noidung']))).'</div></section>';
-        $recommended=rows('SELECT p.id_sanpham,p.tensanpham,p.giasp,p.hinhanh,p.soluong,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE p.id_danhmuc=? AND p.id_sanpham<>? AND p.tinhtrang=1 ORDER BY p.id_sanpham DESC LIMIT 4',[$product['id_danhmuc'],$id]);
+        $recommended=rows('SELECT '.BH_LIST_FIELDS.catalog_from().' WHERE p.id_danhmuc=? AND p.id_sanpham<>? AND p.tensanpham<>? AND '.catalog_visibility().' ORDER BY p.id_sanpham DESC LIMIT 4',[$product['id_danhmuc'],$id,$product['tensanpham']]);
         section_header('Sản phẩm liên quan','Bạn có thể quan tâm');product_grid($recommended);
         echo '</div>';
     }
@@ -117,10 +137,11 @@ elseif ($page==='cart' || $page==='checkout') {
         echo '<h2>Sản phẩm đã chọn</h2>';
         foreach ($items as $item) {
             $id=(int)$item['id_sanpham'];
-            echo '<div class="cart-item">'.ep_media($item).'<div><strong>'.h($item['tensanpham']).'</strong>';
+            $lineUrl=h(product_variant_link($id,$item['variant']));
+            echo '<div class="cart-item"><a href="'.$lineUrl.'">'.ep_media($item).'</a><div><strong><a href="'.$lineUrl.'">'.h($item['tensanpham']).'</a></strong>';
             if ($item['variant_label']!=='') echo '<small class="cart-variant">'.h($item['variant_label']).'</small>';
             echo '<p>'.($item['cart_price_error']?'Dung lượng chưa có giá · vui lòng xóa khỏi giỏ':money((int)$item['cart_unit_price'])).'</p></div>';
-            echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="cart_update"><input type="hidden" name="product_id" value="'.$id.'"><input type="hidden" name="cart_key" value="'.h($item['cart_key']).'"><input class="field qty" name="qty" type="number" min="0" max="20" value="'.(int)$item['cart_qty'].'"><button class="button button--light">Cập nhật</button></form></div>';
+            echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="cart_update"><input type="hidden" name="product_id" value="'.$id.'"><input type="hidden" name="cart_key" value="'.h($item['cart_key']).'"><input class="field qty" aria-label="Số lượng '.h(trim($item['tensanpham'].' '.$item['variant_label'])).'" name="qty" type="number" min="0" max="20" required value="'.(int)$item['cart_qty'].'"><button class="button button--light">Cập nhật</button><button class="cart-remove" type="submit" name="remove_row" value="1" formnovalidate aria-label="Xóa '.h(trim($item['tensanpham'].' '.$item['variant_label'])).' khỏi giỏ">Xóa</button></form></div>';
         }
     } else {
         if (empty($_SESSION['checkout_token']) || !is_string($_SESSION['checkout_token'])) {

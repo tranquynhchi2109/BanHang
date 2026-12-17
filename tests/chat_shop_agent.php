@@ -17,7 +17,7 @@ try{
     $pid=(int)db()->lastInsertId();
     run('INSERT INTO tbl_dangky(tenkhachhang,email,diachi,matkhau,dienthoai) VALUES (?,?,?,?,?)',['Agent Tester','agent-'.$tag.'@example.invalid','Địa chỉ kiểm thử riêng biệt',password_hash('Agent-test12345!',PASSWORD_DEFAULT),'0901111222']);
     $uid=(int)db()->lastInsertId();
-    $_SESSION['customer_id']=$uid;$_SESSION['cart']=[];
+    bind_customer_session($uid,row('SELECT matkhau FROM tbl_dangky WHERE id_dangky=?',[$uid])['matkhau']);$_SESSION['cart']=[];
     $p=bh_chat_principal('shop');$guest=['role'=>'guest','id'=>0];$admin=['role'=>'admin','id'=>1];$s=[];
     agent_ok($p['id']===$uid,'trusted session principal');
     agent_ok(!bh_agent_allowed($admin),'admin cannot invoke shop writes');

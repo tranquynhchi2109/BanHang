@@ -90,7 +90,9 @@ function bh_chat_budget(string $n): ?int {
     return null;
 }
 function bh_chat_product_card(array $p,array $variants=[]): array {
-    $price=is_phone_product($p)?($variants['128GB']??null):(int)$p['giasp'];
+    $phone=is_phone_product($p);
+    $variants=$phone?sale_variants($p['tensanpham'],$variants):[];
+    $price=$phone?($variants?reset($variants):null):(int)$p['giasp'];
     return ['id'=>(int)$p['id_sanpham'],'name'=>$p['tensanpham'],'category'=>$p['tendanhmuc'],'price'=>$price,'price_text'=>$price>0?money($price):'Chưa có giá','stock'=>(int)$p['soluong']>0?'Còn hàng':'Hết hàng','stock_count'=>(int)$p['soluong'],'variants'=>$variants,'specs'=>catalog_product_specs((string)($p['tomtat']??'')),'image'=>safe_image($p['hinhanh']),'url'=>link_to('product',['id'=>(int)$p['id_sanpham']])];
 }
 function bh_chat_price_order(string $n): string {
@@ -102,7 +104,7 @@ function bh_chat_superlative(string $n): bool {
     return bh_chat_price_order($n)!=='' && (bool)preg_match('/\bnhat\b|\b(?:cheapest|expensive|highest price|lowest price)\b/',$n);
 }
 function bh_chat_catalog(bool $complete=false): array {
-    $all=rows('SELECT p.id_sanpham,p.tensanpham,p.giasp,p.soluong,p.hinhanh,p.tomtat,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE p.tinhtrang=1 ORDER BY p.id_sanpham DESC'.($complete?'':' LIMIT 300'));
+    $all=rows('SELECT p.id_sanpham,p.tensanpham,p.giasp,p.soluong,p.hinhanh,p.tomtat,c.tendanhmuc FROM tbl_sanpham p JOIN tbl_danhmuc c ON c.id_danhmuc=p.id_danhmuc WHERE '.catalog_visibility().' ORDER BY p.id_sanpham DESC'.($complete?'':' LIMIT 300'));
     $map=[];
     foreach(rows('SELECT v.product_id,v.variant_code,v.price FROM tbl_product_variants v JOIN tbl_sanpham p ON p.id_sanpham=v.product_id WHERE p.tinhtrang=1 AND v.is_active=1 AND v.price>0'.($complete?'':' LIMIT 2000')) as $v)$map[(int)$v['product_id']][$v['variant_code']]=(int)$v['price'];
     return array_map(static fn($p)=>bh_chat_product_card($p,$map[(int)$p['id_sanpham']]??[]),$all);
@@ -135,15 +137,19 @@ function bh_chat_spec_constraints(string $n): array {
     }
     return $out;
 }
+function bh_chat_spec_values(array $card,string $field): array {
+    $values=[];
+    foreach(($card['specs']??[]) as $key=>$raw){
+        $k=bh_chat_norm((string)$key);
+        if(!preg_match('/^(?:'.$field.'|'.($field==='ram'?'bo nho ram':'o cung ssd|luu tru ssd').')\b/',$k))continue;
+        if(!preg_match_all('/\b(\d+(?:\s*(?:\/|hoac|,)\s*\d+)*)\s*(gb|tb)\b/',bh_chat_norm(str_replace('/',',',(string)$raw)),$matches,PREG_SET_ORDER))continue;
+        foreach($matches as $m)foreach(preg_split('/\s*(?:\/|hoac|,)\s*/',$m[1]) as $v)$values[]=(int)$v*($m[2]==='tb'?1024:1);
+    }
+    return array_unique($values);
+}
 function bh_chat_matches_specs(array $card,array $constraints): bool {
     foreach($constraints as $field=>$require){
-        $values=[];
-        foreach(($card['specs']??[]) as $key=>$raw){
-            $k=bh_chat_norm((string)$key);
-            if(!preg_match('/^(?:'.$field.'|'.($field==='ram'?'bo nho ram':'o cung ssd|luu tru ssd').')\b/',$k))continue;
-            if(!preg_match_all('/\b(\d+(?:\s*(?:\/|hoac|,)\s*\d+)*)\s*(gb|tb)\b/',bh_chat_norm(str_replace('/',',',(string)$raw)),$matches,PREG_SET_ORDER))continue;
-            foreach($matches as $m)foreach(preg_split('/\s*(?:\/|hoac|,)\s*/',$m[1]) as $v)$values[]=(int)$v*($m[2]==='tb'?1024:1);
-        }
+        $values=bh_chat_spec_values($card,$field);
         if(!array_filter($values,static fn($v)=>$require['min']?$v>=$require['value']:$v===$require['value']))return false;
     }
     return true;
@@ -178,20 +184,25 @@ function bh_chat_products(string $q,int $contextId=0,?array $catalog=null,int $l
         if(!$specific&&$category===''&&$brand===''&&$budget===null&&$sort===''&&(!$tokens||$score===0))continue;
         if($card['variants']&&preg_match('/\b(128gb|256gb|512gb|1tb)\b/i',$n,$v)){
             $wanted=strtoupper($v[1]);if(!isset($card['variants'][$wanted]))continue;
+            $card['url']=product_variant_link((int)$card['id'],$wanted);
             $card['price']=$card['variants'][$wanted];$card['price_text']=money($card['price']).' · '.$wanted;
         }elseif($sort==='desc'&&!empty($card['variants'])&&$budget===null){
             $variants=$card['variants'];arsort($variants,SORT_NUMERIC);$wanted=array_key_first($variants);
-            if((int)$variants[$wanted]>(int)$card['price']){$card['price']=(int)$variants[$wanted];$card['price_text']=money($card['price']).' · '.$wanted;}
+            if((int)$variants[$wanted]>(int)$card['price']){$card['url']=product_variant_link((int)$card['id'],$wanted);$card['price']=(int)$variants[$wanted];$card['price_text']=money($card['price']).' · '.$wanted;}
         }
         if($budget!==null&&(!$card['price']||(preg_match('/\b(?:tren|tu)\s*\d/',$n)?$card['price']<$budget:$card['price']>$budget)))continue;
         if($sort!==''&&(!$card['price']||$card['stock']!=='Còn hàng'))continue;
-        $matches[]=['score'=>$score,'card'=>$card];
+        if($budget!==null&&preg_match('/\bduoi\b/',$n)&&$card['price']===$budget)continue;
+        // A range containing 16 GB is weaker evidence than a fixed 16 GB configuration.
+        $fixed=0;
+        foreach($constraints as $field=>$require)if(count(bh_chat_spec_values($card,$field))===1)$fixed++;
+        $matches[]=['score'=>$score,'fixed'=>$fixed,'card'=>$card];
     }
     if(!$specific&&$tokens&&$matches&&max(array_column($matches,'score'))>0)$matches=array_values(array_filter($matches,static fn($v)=>$v['score']>0));
     usort($matches,static function($a,$b)use($sort){
         if($sort==='desc')return ($b['card']['price']<=>$a['card']['price'])?:($a['card']['id']<=>$b['card']['id']);
         if($sort==='asc')return ($a['card']['price']<=>$b['card']['price'])?:($a['card']['id']<=>$b['card']['id']);
-        return ($b['score']<=>$a['score'])?:($a['card']['stock']!=='Còn hàng')<=>($b['card']['stock']!=='Còn hàng')?:($a['card']['price']<=>$b['card']['price']);
+        return ($b['fixed']<=>$a['fixed'])?:($b['score']<=>$a['score'])?:($a['card']['stock']!=='Còn hàng')<=>($b['card']['stock']!=='Còn hàng')?:($a['card']['price']<=>$b['card']['price']);
     });
     if(bh_chat_superlative($n))$limit=1;
     return array_column(array_slice($matches,0,$limit),'card');
@@ -383,23 +394,33 @@ function bh_chat_catalog_answer(string $q,array $ctx,?array $catalog=null): ?arr
         if(preg_match('/\b(?:vua gioi thieu|vua xem|cac mau|hai mau|ca hai|nhung mau)\b/',$n))
             $exact=array_values(array_filter($catalog,static fn($c)=>in_array((int)$c['id'],$ids,true)));
     }
-    if(!$exact&&$budget===null&&bh_chat_spec_constraints($n)&&empty($ctx['allow_ai'])){
+    $compare=str_contains($n,'so sanh');
+    $count=4;
+    if($compare&&preg_match('/\bso sanh\s+(?:giua\s+)?(hai|ba|bon|[234])\b/',$n,$m)){
+        $count=['hai'=>2,'ba'=>3,'bon'=>4][$m[1]]??(int)$m[1];
+    }
+    $typed=(bool)preg_match('/\b(?:laptop|lap top|lap trinh|may tinh xach tay|dien thoai|smartphone|iphone|macbook|may tinh bang|tablet|ipad|tai nghe|airpods|dong ho|phu kien)\b/',$n);
+    if($compare&&!$exact&&!$typed&&preg_match('/\b(?:hoc tap|di hoc|sinh vien|hoc online|hoc truc tuyen)\b/',$n)){
+        return bh_chat_reply('Bạn muốn so sánh laptop, máy tính bảng, điện thoại hay phụ kiện để học tập? Cho mình biết thêm môn học và ngân sách nếu có nhé.',['source'=>'catalog','clarify_category'=>true]);
+    }
+    if(!$compare&&!$exact&&$budget===null&&bh_chat_spec_constraints($n)&&empty($ctx['allow_ai'])){
         $exact=bh_chat_products($q,0,$catalog,4);
         if(!$exact)return bh_chat_reply('Chưa có mẫu nào có thông số niêm yết đáp ứng cấu hình đã nêu.',['source'=>'catalog']);
     }
-    if(!$exact&&$budget===null){
+    if(!$exact&&$budget===null&&!($compare&&$typed)){
         $id=($ctx['page']??'')==='product'?(int)($ctx['product_id']??0):(int)($ctx['last_product_id']??0);
         if(!$id||!preg_match('/\b(?:nay|vua|no|co ban|con hang|gia bao nhieu)\b/',$n))return null;
         $exact=array_values(array_filter($catalog,static fn($c)=>(int)$c['id']===$id));
         if(!$exact)return null;
     }
-    $cards=$exact?:bh_chat_products($q,0,$catalog,5);
+    $cards=$exact?:bh_chat_products($q,0,$catalog,$compare?count($catalog):5);
     if(!$exact){
         $cards=array_values(array_filter($cards,static fn($c)=>$c['stock']==='Còn hàng'));
         if(!$cards)return bh_chat_reply('Mình chưa tìm thấy sản phẩm còn hàng phù hợp với ngân sách này. Bạn có thể đổi hãng hoặc mức giá.',['source'=>'catalog']);
     }
     if(str_contains($n,'so sanh')&&count($exact)>4)return bh_chat_reply('Bạn chọn từ hai tới bốn sản phẩm để so sánh.');
-    $cards=array_slice($cards,0,str_contains($n,'so sanh')?4:5);
+    $cards=array_slice($cards,0,$compare?$count:5);
+    if($compare&&count($cards)<2)return bh_chat_reply('Chưa đủ hai mẫu phù hợp để so sánh. Bạn có muốn đổi mức giá hoặc cấu hình không?',['products'=>$cards,'source'=>'catalog']);
     $lines=[];
     foreach($cards as &$card){
         $variant='';
@@ -409,6 +430,7 @@ function bh_chat_catalog_answer(string $q,array $ctx,?array $catalog=null): ?arr
             continue;
         }
         if($variant!==''){
+            $card['url']=product_variant_link((int)$card['id'],$variant);
             $card['price']=$card['variants'][$variant];
             $card['price_text']=money($card['price']).' · '.$variant;
         }
@@ -421,6 +443,9 @@ function bh_chat_catalog_answer(string $q,array $ctx,?array $catalog=null): ?arr
     unset($card);
     $intro=$exact?'Thông tin niêm yết tại BanHang:':'Các mẫu còn hàng trong ngân sách của bạn:';
     if(count($cards)>1&&str_contains($n,'so sanh'))$intro='So sánh các thông tin cửa hàng đã niêm yết:';
+    if($compare&&!$exact&&bh_chat_spec_constraints($n)){
+        $intro='Mình ưu tiên mẫu có cấu hình ghi rõ, sau đó xét giá. Với mẫu có nhiều cấu hình, hãy xác nhận phiên bản trước khi mua.';
+    }
     $extra=['products'=>$cards,'source'=>'catalog'];
     if(count($cards)>=2&&str_contains($n,'so sanh')){
         $keys=[];foreach($cards as $c)foreach(array_keys($c['specs']??[]) as $k)$keys[$k]=true;
