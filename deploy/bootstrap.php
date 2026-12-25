@@ -57,6 +57,7 @@ function restoreBankSettings(PDO $pdo): void {
 
 require_once __DIR__.'/catalog-expansion.php';
 require_once __DIR__.'/catalog-specifications.php';
+require_once (is_file(__DIR__.'/admin_identity.php') ? __DIR__.'/admin_identity.php' : dirname(__DIR__).'/admin_identity.php');
 
 function productionSetup(PDO $pdo): void {
     $pdo->exec("CREATE TABLE IF NOT EXISTS tbl_support_requests (\n    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,\n    user_id INT NOT NULL,\n    subject VARCHAR(150) NOT NULL,\n    message TEXT NOT NULL,\n    status ENUM('OPEN','ANSWERED','CLOSED') NOT NULL DEFAULT 'OPEN',\n    closed_at DATETIME NULL,\n    rating TINYINT UNSIGNED NULL,\n    reply TEXT NULL,\n    replied_by INT NULL,\n    replied_at DATETIME NULL,\n    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    INDEX idx_support_user_created(user_id,created_at),\n    INDEX idx_support_status_created(status,created_at)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
@@ -69,26 +70,12 @@ function productionSetup(PDO $pdo): void {
         $pdo->exec("ALTER TABLE tbl_support_requests MODIFY status ENUM('OPEN','ANSWERED','CLOSED') NOT NULL DEFAULT 'OPEN'");
     if(!isset($supportColumns['closed_at']))$pdo->exec('ALTER TABLE tbl_support_requests ADD COLUMN closed_at DATETIME NULL');
     if(!isset($supportColumns['rating']))$pdo->exec('ALTER TABLE tbl_support_requests ADD COLUMN rating TINYINT UNSIGNED NULL');
-    // Never reset an existing admin or password on subsequent deployments.
-    if (getenv('BANHANG_INIT_ADMIN') === '1') {
-        $name = trim((string)getenv('BANHANG_INIT_ADMIN_USER'));
-        $hash = (string)getenv('BANHANG_INIT_ADMIN_HASH');
-        if (!preg_match('/^[A-Za-z0-9_.-]{3,60}$/D', $name) || !in_array(password_get_info($hash)['algoName'], ['bcrypt','argon2id','argon2i'], true) || strlen($hash)>100) {
-            throw new RuntimeException('Invalid initial admin credentials.');
-        }
-        $pdo->beginTransaction();
-        try {
-            if ((int)$pdo->query('SELECT COUNT(*) FROM tbl_admin')->fetchColumn()===0) {
-                $pdo->prepare('INSERT INTO tbl_admin(username,password,admin_status) VALUES (?,?,1)')->execute([$name,$hash]);
-                echo "Initial admin created; change the initial password after login.\n";
-            } else {
-                echo "Admin already exists; no credentials overwritten.\n";
-            }
-            $pdo->commit();
-        } catch(Throwable $e) {
-            if($pdo->inTransaction())$pdo->rollBack();
-            throw $e;
-        }
+    // Admin credential is environment-only; the database retains audit IDs.
+    if (env_admin_password() !== null) {
+        ensure_env_admin_identity($pdo);
+        echo "Single environment-backed administrator identity ready.\n";
+    } else {
+        echo "Admin sign-in disabled: ADMIN_PASSWORD is not configured.\n";
     }
     // Editorial content is safe to add only to an empty news catalog.
     if ((int)$pdo->query('SELECT COUNT(*) FROM tbl_tintuc')->fetchColumn() === 0) {

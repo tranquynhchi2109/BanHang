@@ -12,7 +12,7 @@ function bh_local_env_parse(string $contents): array
         throw new RuntimeException('Invalid local environment file.');
     }
     $allowed = array_fill_keys([
-        'DB_HOST','DB_PORT','DB_NAME','DB_USER','DB_PASS',
+        'DB_HOST','DB_PORT','DB_NAME','DB_USER','DB_PASS','ADMIN_PASSWORD',
         'CHAT_AI_ENABLED','CHAT_API_URL','CHAT_API_KEY','CHAT_MODEL',
         'SMTP_HOST','SMTP_PORT','SMTP_SECURE','SMTP_USER','SMTP_PASS',
         'SMTP_FROM_EMAIL','SMTP_FROM_NAME',

@@ -209,9 +209,9 @@ try{
     unset($s['agent_pending'],$s['agent_products'],$s['last_product_id']);
 
     agent_ok((int)row('SELECT COUNT(*) AS n FROM tbl_order_items WHERE order_id=?',[$multi['id']])['n']===2,'two order lines persisted');
-    run('INSERT INTO tbl_admin(username,password,admin_status) VALUES (?,?,1)',['agent-'.$tag,password_hash('Admin-test12345!',PASSWORD_DEFAULT)]);
-    $adminId=(int)db()->lastInsertId();
-    $_SESSION['admin_id']=$adminId;unset($_SESSION['admin_credential_stamp']);
+    putenv('ADMIN_PASSWORD=AgentFixtureOnly123!');
+    $adminId=ensure_env_admin_identity(db());
+    $_SESSION['admin_id']=$adminId;$_SESSION['admin_credential_stamp']=env_admin_stamp((string)env_admin_password());
     $admin=bh_chat_principal('admin');$adminState=[];
     $stockBefore=(int)row('SELECT soluong FROM tbl_sanpham WHERE id_sanpham=?',[$pid])['soluong'];
     $r=bh_admin_agent_command($admin,'Nhập thêm 2 cái ID '.$pid,$adminState);$token=$r['agent_confirmation']['token'];

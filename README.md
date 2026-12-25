@@ -101,7 +101,7 @@ Không cần framework hoặc Composer: local chạy với **PHP 8.2+** trên XA
 - 📰 Quản lý bài viết, tin tức và thông tin website.
 - 💬 Quản lý ticket CSKH và phản hồi theo mức độ ưu tiên.
 - 📊 Tra cứu tổng quan, doanh thu, tồn kho, đơn quá hạn bằng trợ lý quản trị chỉ đọc.
-- 🔑 Đổi tên đăng nhập và mật khẩu Admin với xác minh mật khẩu hiện tại.
+- 🔑 Một tài khoản quản trị cố định `admin`; mật khẩu chỉ cấu hình qua biến môi trường `ADMIN_PASSWORD`.
 
 </td>
 </tr>
@@ -360,7 +360,7 @@ Mở `.env` trong thư mục gốc và kiểm tra `DB_HOST`, `DB_PORT`, `DB_NAME
 | 🧑‍💻 Trang quản trị | [`http://localhost/web_banhang/admin/`](http://localhost/web_banhang/admin/) |
 | 🗄️ phpMyAdmin | [`http://localhost/phpmyadmin/`](http://localhost/phpmyadmin) |
 
-**Lưu ý:** Repo không công bố một tài khoản Admin mặc định để sử dụng chung. Hãy dùng tài khoản quản trị hợp lệ đã có trong database và thay mọi mật khẩu demo trước khi triển khai công khai.
+**Lưu ý:** Tên đăng nhập duy nhất là `admin`. Điền `ADMIN_PASSWORD` trong `.env` để bật đăng nhập quản trị; không cấu hình mật khẩu qua MySQL. Không sử dụng mật khẩu yếu khi triển khai công khai.
 
 </details>
 
@@ -397,11 +397,12 @@ Railway chạy Dockerfile với PHP 8.3-FPM, Nginx và dịch vụ MySQL. `deplo
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Kết nối MySQL; dùng secret/biến tham chiếu Railway |
 | `PORT` | Cổng dịch vụ |
 | `BANHANG_BOOTSTRAP` | Điều khiển bootstrap theo cấu hình deploy |
+| `ADMIN_PASSWORD` | Mật khẩu riêng của tài khoản `admin`; để trống sẽ vô hiệu hóa đăng nhập Admin |
 | `CHAT_AI_ENABLED`, `CHAT_API_URL`, `CHAT_API_KEY`, `CHAT_MODEL` | Cấu hình trợ lý AI |
 
 `banhang.sql` là file chuẩn tạo/nâng cấp schema. Dữ liệu demo đã hợp nhất vào `banhang.sql`, chỉ tự nạp khi database local `web_mysqli` hoặc `web_mysqli_demo` chưa có sản phẩm, khách, đơn hoặc quản trị viên. Railway giữ quy trình khởi tạo riêng không nạp đơn giả. Bootstrap bổ sung dữ liệu theo điều kiện và không chủ động ghi đè đơn hàng hay cấu hình ngân hàng đã chỉnh. Luôn sao lưu trước khi nâng cấp.
 
-Khởi tạo Admin khi bảng quản trị rỗng: cấu hình `BANHANG_INIT_ADMIN=1`, `BANHANG_INIT_ADMIN_USER` và `BANHANG_INIT_ADMIN_HASH` (giá trị PHP `password_hash`), xác minh sau deploy rồi tắt/xóa các biến khởi tạo. Không công bố tài khoản hoặc mật khẩu Admin dùng chung. Admin có thể đổi tên đăng nhập và mật khẩu tại **Cấu hình → Tài khoản quản trị**, xác minh mật khẩu hiện tại; mật khẩu mới tối thiểu 12 ký tự ASCII, tối đa 72 byte; đăng nhập lại sau khi lưu.
+Quản trị chỉ sử dụng một tài khoản có tên đăng nhập cố định `admin`. Đặt `ADMIN_PASSWORD` trong Railway Variables hoặc `.env` local; không có mật khẩu mặc định hoặc fallback từ database. Bảng `tbl_admin` chỉ giữ định danh để liên kết nhật ký nghiệp vụ; thông tin mật khẩu cũ bị xóa và các định danh khác không còn hoạt động. Đổi mật khẩu bằng cách cập nhật biến môi trường rồi redeploy; phiên đăng nhập cũ mất hiệu lực. Không ghi giá trị biến vào GitHub hoặc log. Dùng mật khẩu mạnh nếu website công khai.
 
 ### Cloudflare Workers AI — cấu hình hiện tại
 

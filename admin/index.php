@@ -73,12 +73,8 @@ try {
 
             case 'change_admin_password':
             case 'change_admin_credentials':
-                $username=(string)($_POST['new_username']??$adminUser['username']);
-                change_admin_credentials($adminId,$username,(string)($_POST['current_password']??''),(string)($_POST['new_password']??''),(string)($_POST['confirm_password']??''));
-                sign_out('admin');
-                notice('Đã cập nhật tài khoản quản trị. Hãy đăng nhập bằng thông tin mới.','success');
-                redirect_to(admin_to('login'));
-
+                throw new DomainException('Tài khoản quản trị được quản lý bằng biến môi trường ADMIN_PASSWORD trên máy chủ.');
+                
             case 'save_product':
                 $id=as_int($_POST['id']??0,0,2147483647);
                 $name=trim((string)($_POST['name']??''));
@@ -378,7 +374,7 @@ function admin_page_head(string $title): void
     echo '</aside><div class="admin-body"><header class="admin-topbar"><div class="admin-topbar__left"><button type="button" class="mobile-toggle" data-menu-toggle>☰</button><strong>BanHang Management</strong></div>';
     echo '<div class="admin-profile">';
     echo '<a class="topbar-alert'.($pendingRec>0?'':' is-hidden').'" href="'.admin_to('payments',['review'=>'REPORTED']).'" data-admin-alert-pill>🔔 Chờ đối soát: <strong data-admin-pending-rec-text>'.$pendingRec.'</strong></a>';
-    echo '<a href="'.h(admin_to('settings')).'#admin-credentials" title="Đổi tên đăng nhập hoặc mật khẩu">Quản trị viên: '.h($admin['username']).' · Tài khoản</a>';
+    echo '<a href="'.h(admin_to('settings')).'#admin-credentials" title="Thông tin tài khoản quản trị">Quản trị viên: '.h($admin['username']).' · Tài khoản</a>';
     echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="logout_admin"><button class="button button--light" type="submit">Đăng xuất</button></form></div></header><main class="admin-content">';
     echo '<div class="flash">';notices_html();echo '</div>';
 }
@@ -1246,11 +1242,7 @@ elseif ($page==='settings') {
     echo '<label class="field-group">Thông tin liên hệ hiển thị trên website <textarea class="field" name="contact_info" rows="5" maxlength="2000">'.h(strip_tags((string)($contactRow['thongtinlienhe']??''))).'</textarea></label>';
     echo '<button class="button" type="submit">Lưu cấu hình</button></form>';
 
-    $self=require_admin();
-    echo '<section class="surface admin-grid--spaced" id="admin-credentials"><h2>Tài khoản quản trị</h2><p class="hint">Đổi tên đăng nhập hoặc đổi mật khẩu quản trị của chính bạn. Sau khi lưu, hệ thống sẽ đăng xuất để bạn đăng nhập lại.</p>';
-    echo '<form method="post">'.csrf_field().'<input type="hidden" name="action" value="change_admin_credentials"><label class="field-group">Tên đăng nhập<input class="field" name="new_username" value="'.h($self['username']).'" required minlength="3" maxlength="60" pattern="[A-Za-z0-9_.\-]{3,60}" autocomplete="username"></label>';
-    echo '<label class="field-group">Mật khẩu hiện tại<input class="field" type="password" name="current_password" required autocomplete="current-password"></label><hr><h3>Đổi mật khẩu quản trị (tùy chọn)</h3><p class="hint">Nếu chỉ đổi tên đăng nhập, để trống hai ô dưới. Mật khẩu mới phải có ít nhất 12 ký tự ASCII hoặc độ dài tương đương 12–72 byte.</p>';
-    echo '<label class="field-group">Mật khẩu mới<input class="field" type="password" name="new_password" minlength="12" maxlength="72" autocomplete="new-password"></label><label class="field-group">Xác nhận mật khẩu mới<input class="field" type="password" name="confirm_password" minlength="12" maxlength="72" autocomplete="new-password"></label><button class="button" type="submit">Lưu tài khoản quản trị</button></form></section>';
+    echo '<section class="surface admin-grid--spaced" id="admin-credentials"><h2>Tài khoản quản trị</h2><p>Tên đăng nhập cố định: <strong>admin</strong>.</p><p class="hint">Mật khẩu được cấu hình duy nhất bằng biến môi trường ADMIN_PASSWORD trên máy chủ. Để thay đổi, cập nhật biến và triển khai lại; không thể tạo thêm hoặc sửa tài khoản quản trị trong website.</p></section>';
 
     echo '<section class="surface admin-grid--spaced"><h2>BanHang Assistant</h2><p>AI bên ngoài: '.(chat_configured()&&getenv('CHAT_AI_ENABLED')==='1'?'Đã có cấu hình (chưa xác nhận kết nối)':'Chưa bật').'. Tra cứu MySQL và CSKH luôn hoạt động độc lập.</p><p>Chỉ cấu hình CHAT_API_URL, CHAT_API_KEY, CHAT_MODEL và CHAT_AI_ENABLED trên máy chủ. Không hiển thị API key.</p></section>';
     // SMTP & Email Outbox monitoring panel

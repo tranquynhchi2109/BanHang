@@ -118,7 +118,8 @@ $uid=0;$other=0;$admin=0;$ticket=0;$order=0;
 try{
     $s=bin2hex(random_bytes(6));
     foreach(['a','b']as $v){run('INSERT INTO tbl_dangky(tenkhachhang,email,diachi,matkhau,dienthoai) VALUES(?,?,?,?,?)',['CI chat',"$v-$s@example.invalid",'',password_hash('TestPassword123!',PASSWORD_DEFAULT),'0900000000']);if($v==='a')$uid=(int)db()->lastInsertId();else $other=(int)db()->lastInsertId();}
-    run('INSERT INTO tbl_admin(username,password,admin_status) VALUES (?,?,1)',['chat-'.$s,password_hash('TestPassword123!',PASSWORD_DEFAULT)]);$admin=(int)db()->lastInsertId();
+    putenv('ADMIN_PASSWORD=ChatFixtureOnly123!');
+    $admin=ensure_env_admin_identity(db());
     $code='BH'.strtoupper($s);
     run('INSERT INTO tbl_orders(order_code,user_id,customer_name,phone,delivery_address,total_amount) VALUES (?,?,?,?,?,?)',[$code,$uid,'CI','0900000000','Test',1000]);$order=(int)db()->lastInsertId();
     bind_customer_session($uid,row('SELECT matkhau FROM tbl_dangky WHERE id_dangky=?',[$uid])['matkhau']);$p=bh_chat_principal('shop');
@@ -136,7 +137,7 @@ try{
     support_reply($admin,$ticket,'Second answer.');
     $thread=support_thread(row('SELECT * FROM tbl_support_requests WHERE id=?',[$ticket]));
     ca(count($thread)===4&&$thread[3]['body']==='Second answer.','two way support thread');
-    $_SESSION['admin_id']=$admin;$a=bh_chat_principal('admin');
+    $_SESSION['admin_id']=$admin;$_SESSION['admin_credential_stamp']=env_admin_stamp((string)env_admin_password());$a=bh_chat_principal('admin');
     ca($a['role']==='admin'&&str_contains(bh_chat_answer($a,'Doanh thu hôm nay')['text'],'Doanh thu'),'admin reports');
     ca(bh_chat_principal('shop')['role']==='customer','admin surface isolated');
     $key='chat-test-'.$s;bh_chat_rate($key,60,1);

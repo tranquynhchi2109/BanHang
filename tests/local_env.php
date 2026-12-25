@@ -15,6 +15,7 @@ env_ok($v['DB_PASS']===''&&$v['DB_HOST']==='127.0.0.1','BOM CRLF and empty datab
 env_ok($v['CHAT_API_URL']==='https://example.invalid/ai/v1/chat/completions'&&$v['CHAT_API_KEY']==='test#value=abc','endpoint inline comment and quoted token');
 env_ok($v['SMTP_FROM_NAME']==='BanHang Tech Store','double quoted spaces');
 env_ok(bh_local_env_parse('CHAT_API_KEY="a\"b\\\\c"')['CHAT_API_KEY']==='a"b\\c','escaped double quote and backslash');
+env_ok(bh_local_env_parse('ADMIN_PASSWORD=fixture-only')['ADMIN_PASSWORD']==='fixture-only','admin environment allowlisted');
 env_ok(bh_local_env_parse('CHAT_API_KEY=$SECRET#literal')['CHAT_API_KEY']==='$SECRET#literal','no variable expansion');
 env_ok(bh_local_env_parse("BANHANG_TEST_MODE=1\nBANHANG_BOOTSTRAP=1\nPATH=/bad\nCHAT_AI_ENABLED=1")===['CHAT_AI_ENABLED'=>'1'],'unknown keys cannot enable dangerous flags');
 env_reject("DB_NAME=first\nDB_NAME=second",'duplicate keys rejected');
